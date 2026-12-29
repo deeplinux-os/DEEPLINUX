@@ -524,6 +524,18 @@
   "hunspell": {
    "version": "1.7.6-3",
    "area": "main"
+  },
+  "light-locker": {
+   "version": "1.8.0-3+b1",
+   "area": "main"
+  },
+  "xfce4-power-manager": {
+   "version": "4.20.1-1",
+   "area": "main"
+  },
+  "libpam-modules": {
+   "version": "1.7.0-8",
+   "area": "main"
   }
  }
 }

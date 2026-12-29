@@ -120,24 +120,30 @@ def apps(w, h):
            fill=(58, 42, 106) if i == 0 else (26, 21, 42), outline=LINE, width=1)
         d.text((x + wid / 2, cy + 14), c, font=f(11), fill=INK if i == 0 else DIM, anchor="mm")
         x += wid + 8
-    # grid: column count from the width
+    # grid: the tiles scale with the viewport and the block is centred in what is left
     grid_top = cy + 44
-    avail = (w - 2 * m) - 28
-    tile = 104 if w >= 1000 else (96 if w >= 700 else 84)
-    cols = max(2, int(avail // tile))
-    cell = avail / cols
-    rows = (h - 40 - grid_top) // 96
+    grid_bottom = h - 46
+    avail_w = (w - 2 * m) - 28
+    avail_h = grid_bottom - grid_top
+    tile = 140 if w >= 1200 else (96 if w >= 700 else 84)
+    cols = max(2, min(10, int(avail_w // tile)))
+    cell = avail_w / cols
+    rows_needed = (len(TILES) + cols - 1) // cols
+    row_h = min(150.0, avail_h / max(1, rows_needed))
+    icon_sz = int(max(34, min(96, min(cell * 0.5, row_h * 0.52))))
+    label_gap = icon_sz * 0.42 + 12
+    block_h = rows_needed * row_h
+    start_y = grid_top + max(0.0, (avail_h - block_h) / 2)
     for i, (name, label) in enumerate(TILES):
-        if i >= cols * rows:
-            break
         cx = m + 14 + cell * (i % cols) + cell / 2
-        cyy = grid_top + (i // cols) * 96
-        ic = icon(name, 44)
+        cyy = start_y + (i // cols) * row_h + (row_h - icon_sz - label_gap) / 2
+        ic = icon(name, icon_sz)
         if ic is not None:
-            img.paste(ic, (int(cx - 22), int(cyy)), ic)
-        d.text((cx, cyy + 60), label, font=f(10.5), fill=INK, anchor="mm")
-    d.text((m + 14, h - 34), f"{cols} columns at {w}px wide", font=f(10), fill=FAINT, anchor="lm")
-    d.text((w - m - 14, h - 34), "PREVIEW", font=f(10, "Bold"), fill=FAINT, anchor="rm")
+            img.paste(ic, (int(cx - icon_sz / 2), int(cyy)), ic)
+        d.text((cx, cyy + icon_sz + label_gap * 0.6), label,
+               font=f(max(9, min(12, icon_sz * 0.24))), fill=INK, anchor="mm")
+    d.text((m + 14, h - 30), f"{cols} columns at {w}px wide", font=f(10), fill=FAINT, anchor="lm")
+    d.text((w - m - 14, h - 30), "PREVIEW", font=f(10, "Bold"), fill=FAINT, anchor="rm")
     return img
 
 
@@ -186,9 +192,16 @@ def login(w, h):
     by = cy + ch - 58
     rr(d, (w // 2 - 80, by, w // 2 + 80, by + 38), 10, fill=VIO)
     d.text((w // 2, by + 19), "Sign in", font=f(12, "Bold"), fill=(255, 255, 255), anchor="mm")
+    # the hints get their own surface so they never sit on a bright band of the artwork
     hint = "Enter sign in   \u00b7   Tab move   \u00b7   Esc clear"
-    d.text((w // 2, cy + ch + 30), hint, font=f(11), fill=(212, 208, 232), anchor="mm")
-    d.text((w // 2, cy + ch + 56), "DEEPLINUX OS 1.0", font=f(10, "Bold"), fill=DIM, anchor="mm")
+    hint2 = "DEEPLINUX OS 1.0"
+    box_top = cy + ch + 22
+    box_w = min(460, w - 40)
+    box_h = 62
+    rr(d, (w / 2 - box_w / 2, box_top, w / 2 + box_w / 2, box_top + box_h), 12,
+       fill=(11, 9, 18), outline=LINE, width=1)
+    d.text((w // 2, box_top + 20), hint, font=f(11), fill=(220, 216, 238), anchor="mm")
+    d.text((w // 2, box_top + 44), hint2, font=f(10, "Bold"), fill=DIM, anchor="mm")
     return img
 
 

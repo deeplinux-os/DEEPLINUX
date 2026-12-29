@@ -1,0 +1,12 @@
+Name: DEEPLINUX login lockout
+Default: yes
+Priority: 0
+Auth-Type: Primary
+Auth:
+	required			pam_faillock.so preauth
+	[success=1 default=ignore]	pam_unix.so nullok try_first_pass
+	[default=die]			pam_faillock.so authfail
+	sufficient			pam_faillock.so authsucc
+Account-Type: Primary
+Account:
+	required			pam_faillock.so

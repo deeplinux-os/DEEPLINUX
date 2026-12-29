@@ -105,3 +105,7 @@ hunspell
 gimp
 inkscape
 obs-studio
+
+## قفل الشاشة تلقائياً بعد الخمول
+light-locker
+xfce4-power-manager
