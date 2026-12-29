@@ -15,10 +15,11 @@ data loss or other harm arising from its use, to the extent the law allows.
 ## 2. Your licence to use it
 
 The DEEPLINUX layer (the der3 tool and catalogue, the branding, the build scripts
-and the documentation in this repository) is free software: you may use, study,
-change and redistribute it under the terms of the licence stated in the repository's
-licence file. Redistribution must keep the same freedoms for everyone who receives
-it, and must keep the copyright notices intact.
+and the documentation in this repository) is free software under the **GNU General
+Public License, version 3 or later (GPL-3.0-or-later)**: you may use, study, change
+and redistribute it under those terms. The full text is in `LICENSE-DEEPLINUX`.
+Redistribution must keep the same freedoms for everyone who receives it, and must
+keep the copyright notices intact.
 
 Each third-party component keeps its own licence. Nothing in these terms reduces
 the rights that those licences give you, and nothing here adds a restriction on top

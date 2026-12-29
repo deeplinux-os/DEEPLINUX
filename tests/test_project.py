@@ -309,7 +309,9 @@ class SystemConfigTest(Prepared):
 class ProductSurfaceTest(Prepared):
     """مفيش أي ذكر لكالي في أي حاجة المستخدم بيشوفها."""
 
-    ALLOW = ("0031-kali-user-setup", "config.conf.d/kali.conf", "package-lists/")
+    # المستندات القانونية لازم تسمّي المصدر الحقيقي، زي ما القانون بيطلب
+    ALLOW = ("0031-kali-user-setup", "config.conf.d/kali.conf", "package-lists/",
+             "usr/share/doc/deeplinux/")
     SCAN_DIRS = ("includes.chroot", "bootloaders", "includes.binary")
 
     def test_no_kali_on_the_surface(self):
