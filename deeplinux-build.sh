@@ -14,6 +14,7 @@ PREPARE_ONLY=0
 for a in "$@"; do
   case "$a" in
     --prepare-only) PREPARE_ONLY=1 ;;
+    --verbose) DEBUG=1 ;;              # build.sh مبياخدش --verbose؛ بيتمرر لـlb عن طريق DEBUG
     *) ARGS+=("$a") ;;
   esac
 done

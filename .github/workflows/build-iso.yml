@@ -75,7 +75,7 @@ jobs:
 
       - name: Build ISO
         run: |
-          ./build.sh --variant deeplinux --version "${DEEPLINUX_VERSION}" --verbose
+          DEBUG=1 ./build.sh --variant deeplinux --version "${DEEPLINUX_VERSION}"
 
       - name: Verify and checksum
         run: |
