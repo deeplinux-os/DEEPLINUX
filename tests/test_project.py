@@ -289,6 +289,22 @@ class SystemConfigTest(Prepared):
         b = read("build.sh")
         self.assertIn('${DISTRO_NAME:-deeplinux}', b)
 
+    def test_firefox_ships_with_telemetry_off(self):
+        """سياسة الخصوصية بتقول مفيش تليمتري، فلازم تبقى متقفلة فعلاً في الصورة."""
+        import json as _json
+        for rel in ("etc/firefox/policies/policies.json",
+                    "usr/lib/firefox-esr/distribution/policies.json"):
+            path = os.path.join(CHROOT, rel)
+            self.assertTrue(os.path.isfile(path), rel)
+            pol = _json.load(open(path, encoding="utf-8"))["policies"]
+            self.assertTrue(pol["DisableTelemetry"])
+            self.assertTrue(pol["DisableFirefoxStudies"])
+            self.assertFalse(pol["NetworkPrediction"])
+            prefs = pol["Preferences"]
+            self.assertFalse(prefs["toolkit.telemetry.enabled"]["Value"])
+            self.assertEqual(prefs["toolkit.telemetry.enabled"]["Status"], "locked")
+            self.assertFalse(prefs["datareporting.healthreport.uploadEnabled"]["Value"])
+
 
 class ProductSurfaceTest(Prepared):
     """مفيش أي ذكر لكالي في أي حاجة المستخدم بيشوفها."""

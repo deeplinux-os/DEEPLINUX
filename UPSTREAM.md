@@ -4,7 +4,7 @@ This repository is a fork of Kali's live image build scripts:
 
 - Repository: <https://gitlab.com/kalilinux/build-scripts/kali-live>
 - Commit vendored: `adb2e38941662f105b57134e0155ec468da294ad` (2026-10-12)
-- Licence: GPL-3.0 (`LICENSE`)
+- Licence: GPL-2.0 (`LICENSE`, the text vendored with the upstream tree)
 
 ## What we changed in the upstream tree
 
