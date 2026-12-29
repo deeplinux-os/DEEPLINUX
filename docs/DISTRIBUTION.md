@@ -1,0 +1,57 @@
+# DEEPLINUX 1.0 — التوزيع: المستودع، التوقيع، والنشر
+
+الهدف: إصدار جديد = أمر واحد، وكل حاجة موقّعة وقابلة للتكرار.
+
+## المفتاح
+
+- **العام** بيتنشر: `deeplinux/repo/keys/deeplinux-archive-keyring.asc` وجوه النظام في
+  `/usr/share/keyrings/deeplinux-archive-keyring.gpg`، ومكتوب على الموقع.
+- **الخاص** عمره ما يدخل الريبو ولا أي محادثة. مكانه: keyring صاحب المشروع، وفي CI
+  GitHub Secret اسمه `DEEPLINUX_GPG_KEY`.
+
+توليد مفتاح جديد (مرة واحدة، على جهاز المالك):
+
+```bash
+tools/repo_keygen.sh "DEEPLINUX OS 1.0 <dev@deeplinux.os>"
+# بيطبع المفتاح العام في الريبو، وتعليمات حفظ الخاص
+```
+
+رفع المفتاح الخاص كـSecret (مرة واحدة):
+
+```bash
+gpg --armor --export-secret-keys <KEY_ID> | gh secret set DEEPLINUX_GPG_KEY --repo deeplinux-os/DEEPLINUX
+```
+
+## الإصدار بأمر واحد
+
+```bash
+export DEEPLINUX_GPG_KEY=<KEY_ID>
+tools/build_debs.sh /tmp/debs                 # يبني حزم المشروع من شجرة الصورة
+tools/repo_publish.sh /tmp/debs /tmp/public   # يوقّع ويجهّز شجرة النشر
+```
+
+`repo_publish.sh` بيفشل لو مفيش مفتاح، وبيفشل لو التوقيع الناتج مش صحيح. مفيش
+مستودع غير موقّع بيخرج من السكربت.
+
+في CI نفس الحاجة بتحصل في `.github/workflows/apt-repo.yml` (يدوي أو على tag `v*`)،
+وبتتنشر على فرع `gh-pages` اللي GitHub Pages بيخدمه.
+
+## سطر المستودع في النظام
+
+```
+deb [signed-by=/usr/share/keyrings/deeplinux-archive-keyring.gpg] https://deeplinux-os.github.io/DEEPLINUX/apt stable main
+```
+
+## ISO
+
+- حجم الـISO حوالي 7.35 GB، وحد GitHub لأصول الإصدارات 2 GiB — فالتوزيع على SourceForge،
+  والموقع بيشاور على SourceForge مش على أصل GitHub.
+- كل إصدار لازم ينشر معاه SHA256، وصفحة الإصدارات بتتولد من `repo_publish.sh` بالـSHA256
+  الفعلي للملف.
+
+## اللي محتاج صاحب الحساب يعمله بنفسه
+
+1. تشغيل `tools/repo_keygen.sh` (أو توفير مفتاح موجود) ورفع المفتاح الخاص كـSecret.
+2. إنشاء مشروع SourceForge باسم `deeplinux` ورفع الـISO عليه، وبعدها رابط التحميل في
+   الموقع يتغيّر للرابط الحقيقي (مش هخترع رابط قبل ما المشروع يوجد).
+3. التأكد إن GitHub Pages مفعّل على فرع `gh-pages` في إعدادات المستودع.

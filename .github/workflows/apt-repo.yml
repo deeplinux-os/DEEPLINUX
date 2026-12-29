@@ -1,0 +1,70 @@
+name: APT repository
+# يبني حزم المشروع، يوقّعها بمفتاح المشروع، وينشرها على GitHub Pages.
+# المفتاح الخاص بييجي من GitHub Secret اسمه DEEPLINUX_GPG_KEY — عمره ما بيتخزن هنا.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "الإصدار"
+        required: false
+        default: "1.0"
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    name: Build, sign and publish the repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends dpkg-dev apt-utils gnupg
+
+      - name: Import the project signing key
+        env:
+          GPG_KEY: ${{ secrets.DEEPLINUX_GPG_KEY }}
+        run: |
+          if [ -z "${GPG_KEY}" ]; then
+            echo "::error::الـSecret DEEPLINUX_GPG_KEY مش موجود — مفيش توقيع، ومفيش نشر."
+            exit 1
+          fi
+          mkdir -p ~/.gnupg && chmod 700 ~/.gnupg
+          printf '%s' "${GPG_KEY}" | gpg --batch --import
+          KEY_ID=$(gpg --list-secret-keys --with-colons | awk -F: '/^sec/{print $5; exit}')
+          echo "KEY_ID=${KEY_ID}" >> "$GITHUB_ENV"
+
+      - name: Build packages
+        run: |
+          chmod +x tools/build_debs.sh
+          DEEPLINUX_VERSION="${{ github.event.inputs.version || '1.0' }}" tools/build_debs.sh /tmp/debs
+
+      - name: Export the public key into the tree
+        run: |
+          mkdir -p deeplinux/rootfs/usr/share/keyrings
+          gpg --export "${KEY_ID}" > deeplinux/rootfs/usr/share/keyrings/deeplinux-archive-keyring.gpg
+          gpg --armor --export "${KEY_ID}" > deeplinux/rootfs/usr/share/keyrings/deeplinux-archive-keyring.asc
+          tools/build_debs.sh /tmp/debs
+
+      - name: Sign and lay out the repository
+        env:
+          DEEPLINUX_GPG_KEY: ${{ env.KEY_ID }}
+          DEEPLINUX_VERSION: ${{ github.event.inputs.version || '1.0' }}
+        run: |
+          chmod +x tools/repo_publish.sh
+          tools/repo_publish.sh /tmp/debs /tmp/public
+
+      - name: Publish to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: /tmp/public
+          keep_files: true
+          commit_message: "apt: publish ${{ github.event.inputs.version || '1.0' }}"
