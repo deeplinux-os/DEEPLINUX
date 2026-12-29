@@ -1,0 +1,14 @@
+# DEEPLINUX — بروفايل Lockdown
+# مفيش شبكة خارجة خالص غير اللي إحنا بدأناه وشغال بالفعل. كل اتصال جديد بيترمي،
+# فحتى تحديث الباكدجات مش هيشتغل لحد ما ترجع لبروفايل تاني. ده مقصود.
+
+chain profile_in {
+    return
+}
+
+chain profile_out {
+    oifname "lo" accept
+    ct state established,related accept
+    counter log prefix "DEEPLINUX-FW-DROP-OUT: " level info limit rate 12/minute
+    counter drop
+}

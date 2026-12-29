@@ -1,0 +1,11 @@
+# DEEPLINUX — بروفايل Public (الافتراضي)
+# شبكة مش موثوقة: مفيش أي بورت داخل مفتوح. القواعد المشتركة في /etc/nftables.conf
+# بتسمح برد DHCP وICMP الضروري وبس.
+
+chain profile_in {
+    return
+}
+
+chain profile_out {
+    return
+}

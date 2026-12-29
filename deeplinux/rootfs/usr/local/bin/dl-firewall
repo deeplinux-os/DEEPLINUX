@@ -1,0 +1,152 @@
+#!/bin/bash
+# DEEPLINUX OS 1.0 — إدارة الجدار الناري.
+# كل حاجة هنا بتعدّل نفس القواعد اللي nftables.service بيحمّلها وقت الإقلاع،
+# فالتغيير بيفضل بعد إعادة التشغيل. مفيش حاجة بتتعمل في الذاكرة بس.
+set -u
+TABLE="inet deeplinux"
+PROFILE_DIR=/etc/deeplinux/firewall/profiles
+ACTIVE=/etc/deeplinux/firewall/active.nft
+ACTIVE_NAME=/etc/deeplinux/firewall/active
+NFT=$(command -v nft || true)
+
+say() { printf '%s\n' "$*"; }
+die() { printf 'dl-firewall: %s\n' "$*" >&2; exit 1; }
+
+need_root() { [ "$(id -u)" -eq 0 ] || die "محتاج صلاحية root (استخدم sudo)"; }
+need_nft()  { [ -n "$NFT" ] || die "nft مش متثبّت على النظام"; }
+
+reload() { "$NFT" -f /etc/nftables.conf || die "فشل تحميل القواعد — الجدار لسه على القواعد القديمة"; }
+
+cmd_status() {
+    need_nft
+    local prof svc aa
+    prof=$(cat "$ACTIVE_NAME" 2>/dev/null || echo "غير معروف")
+    svc=$(systemctl is-active nftables.service 2>/dev/null || echo unknown)
+    say "البروفايل النشط : $prof"
+    say "خدمة nftables  : $svc"
+    if command -v aa-status >/dev/null 2>&1; then
+        aa=$(aa-status --enabled 2>/dev/null && echo "مفعّل" || echo "مش مفعّل")
+        say "AppArmor       : $aa"
+    else
+        say "AppArmor       : مش متثبّت"
+    fi
+    say ""
+    say "سياسة الداخل   : $("$NFT" list chain $TABLE input 2>/dev/null | awk '/policy/{print $NF; exit}' || echo '?')"
+    say "عنوان محجوب   : $("$NFT" list set $TABLE blocked_v4 2>/dev/null | grep -c 'elements' || echo 0) مجموعة"
+    say "بورتات مفتوحة مؤقتاً:"
+    "$NFT" list set $TABLE temp_port_v4 2>/dev/null | sed -n '/elements/,/}/p' | sed 's/^/  /' || true
+}
+
+cmd_profile() {
+    need_root; need_nft
+    local name=${1:-}
+    case "$name" in
+        public|home|lockdown) ;;
+        *) die "اختار بروفايل: public أو home أو lockdown" ;;
+    esac
+    cp -f "$PROFILE_DIR/$name.nft" "$ACTIVE" || die "مش لاقي ملف البروفايل $name"
+    echo "$name" > "$ACTIVE_NAME"
+    reload
+    say "البروفايل النشط بقى: $name"
+    case "$name" in
+        public)   say "مفيش أي بورت داخل مفتوح." ;;
+        home)     say "مفتوح: mDNS (UDP 5353) للاكتشاف على الشبكة المحلية." ;;
+        lockdown) say "كل الشبكة الخارجة مقفولة لحد ما ترجع لبروفايل تاني. التحديثات مش هتشتغل." ;;
+    esac
+}
+
+cmd_block() {
+    need_root; need_nft
+    local addr=${1:-} mins=${2:-60} set
+    [ -n "$addr" ] || die "اكتب العنوان: dl-firewall block 1.2.3.4 [دقائق]"
+    case "$addr" in
+        *:*) set=blocked_v6 ;;
+        *)   set=blocked_v4 ;;
+    esac
+    "$NFT" add element $TABLE $set "{ $addr timeout ${mins}m }" \
+        || die "مقدرتش أحجب $addr"
+    say "اتحجب $addr لمدة $mins دقيقة (وبيتشال لوحده بعدها)."
+}
+
+cmd_unblock() {
+    need_root; need_nft
+    local addr=${1:-} set
+    [ -n "$addr" ] || die "اكتب العنوان: dl-firewall unblock 1.2.3.4"
+    case "$addr" in
+        *:*) set=blocked_v6 ;;
+        *)   set=blocked_v4 ;;
+    esac
+    "$NFT" delete element $TABLE $set "{ $addr }" 2>/dev/null \
+        || die "$addr مش موجود في قايمة المحجوبين"
+    say "اتشال الحجب عن $addr."
+}
+
+cmd_blocked() {
+    need_nft
+    "$NFT" list set $TABLE blocked_v4 2>/dev/null
+    "$NFT" list set $TABLE blocked_v6 2>/dev/null
+}
+
+cmd_open() {
+    need_root; need_nft
+    local port=${1:-} mins=${2:-15} proto=${3:-both}
+    [ -n "$port" ] || die "اكتب البورت: dl-firewall open 8080 [دقائق] [tcp|udp|both]"
+    case "$proto" in
+        tcp|udp|both) ;;
+        *) die "البروتوكول: tcp أو udp أو both" ;;
+    esac
+    # البورت بيتفتح للعالم كله (v4 وv6) وبعد الوقت بيتشال لوحده
+    "$NFT" add element $TABLE temp_port_v4 "{ $port timeout ${mins}m }" || die "فشل فتح البورت"
+    "$NFT" add element $TABLE temp_port_v6 "{ $port timeout ${mins}m }" 2>/dev/null || true
+    say "البورت $port/$proto مفتوح لمدة $mins دقيقة."
+    say "ملاحظة: الفتح ده للعالم كله على الشبكة، وبيتقفل لوحده."
+}
+
+cmd_close() {
+    need_root; need_nft
+    local port=${1:-}
+    [ -n "$port" ] || die "اكتب البورت: dl-firewall close 8080"
+    "$NFT" delete element $TABLE temp_port_v4 "{ $port }" 2>/dev/null || true
+    "$NFT" delete element $TABLE temp_port_v6 "{ $port }" 2>/dev/null || true
+    say "اتقفل البورت $port."
+}
+
+cmd_events() {
+    local follow=${1:-}
+    say "المحاولات المرفوضة (من سجل النواة). Ctrl+C للخروج."
+    if [ "$follow" = "-f" ]; then
+        journalctl -k -f -o short-iso | grep --line-buffered 'DEEPLINUX-FW-DROP'
+    else
+        journalctl -k -o short-iso --no-pager | grep 'DEEPLINUX-FW-DROP' | tail -40
+    fi
+}
+
+usage() {
+    cat <<'EOF'
+dl-firewall — جدار DEEPLINUX
+
+  dl-firewall status                 حالة الجدار والبروفايل والمحجوبين
+  dl-firewall profile <name>         public | home | lockdown
+  dl-firewall block <addr> [دقائق]   حجب عنوان (افتراضي 60 دقيقة)
+  dl-firewall unblock <addr>         شيل الحجب
+  dl-firewall blocked                اعرض المحجوبين
+  dl-firewall open <port> [دقائق] [tcp|udp|both]
+  dl-firewall close <port>           اقفل بورت مفتوح مؤقتاً
+  dl-firewall events [-f]            المحاولات المرفوضة (-f للمتابعة الحيّة)
+
+كل التغييرات بتتكتب في نفس القواعد اللي بتتحمّل وقت الإقلاع، فبتفضل بعد الريبوت.
+EOF
+}
+
+case "${1:-status}" in
+    status)  cmd_status ;;
+    profile) shift; cmd_profile "$@" ;;
+    block)   shift; cmd_block "$@" ;;
+    unblock) shift; cmd_unblock "$@" ;;
+    blocked) cmd_blocked ;;
+    open)    shift; cmd_open "$@" ;;
+    close)   shift; cmd_close "$@" ;;
+    events)  shift; cmd_events "$@" ;;
+    -h|--help|help) usage ;;
+    *) usage; exit 1 ;;
+esac

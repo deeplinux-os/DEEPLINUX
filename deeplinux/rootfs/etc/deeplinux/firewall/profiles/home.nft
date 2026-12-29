@@ -1,0 +1,12 @@
+# DEEPLINUX — بروفايل Home
+# شبكة البيت: بنسمح باللي الأجهزة بتكتشف بيه بعض — mDNS بس.
+# ملاحظة صريحة: ده بيفتح UDP 5353 على الشبكة المحلية، ومش بيفتح SSH ولا مشاركة ملفات.
+
+chain profile_in {
+    udp dport 5353 accept
+    return
+}
+
+chain profile_out {
+    return
+}

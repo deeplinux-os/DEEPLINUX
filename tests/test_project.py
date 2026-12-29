@@ -448,7 +448,7 @@ class FirewallTest(Prepared):
         self.assertRegex(fw, r"chain output \{[^}]*policy accept")
         # مفيش بورت مفتوح غير DHCP
         self.assertIn("udp sport 67 udp dport 68 accept", fw)
-        for setname in ("blocked_v4", "blocked_v6", "temp_open_v4", "temp_open_v6"):
+        for setname in ("blocked_v4", "blocked_v6", "temp_port_v4", "temp_port_v6"):
             self.assertIn("set " + setname, fw)
         # كل اللي بيتفتح غير كده لازم يكون بطلب من المستخدم
         self.assertNotIn("tcp dport 22 accept", fw)
@@ -467,6 +467,39 @@ class FirewallTest(Prepared):
                          ("kernel.unprivileged_bpf_disabled", "1"),
                          ("kernel.randomize_va_space", "2")):
             self.assertRegex(txt, rf"(?m)^{re.escape(key)}\s*=\s*{val}\s*$", key)
+
+    def test_profiles_and_switch(self):
+        fw = open(os.path.join(CHROOT, "etc/nftables.conf"), encoding="utf-8").read()
+        self.assertIn('include "/etc/deeplinux/firewall/active.nft"', fw)
+        self.assertIn("jump profile_in", fw)
+        self.assertIn("jump profile_out", fw)
+        base = os.path.join(CHROOT, "etc/deeplinux/firewall")
+        for name in ("public", "home", "lockdown"):
+            path = os.path.join(base, "profiles", name + ".nft")
+            self.assertTrue(os.path.isfile(path), name)
+            txt = open(path, encoding="utf-8").read()
+            self.assertIn("chain profile_in", txt)
+            self.assertIn("chain profile_out", txt)
+        # Lockdown لازم يقفل الخارج فعلاً، مش بس يدّعي
+        lock = open(os.path.join(base, "profiles", "lockdown.nft"), encoding="utf-8").read()
+        self.assertIn("drop", lock)
+        # والبروفايل الافتراضي المشحون هو public
+        self.assertEqual(open(os.path.join(base, "active"), encoding="utf-8").read().strip(), "public")
+        self.assertEqual(open(os.path.join(base, "active.nft"), encoding="utf-8").read(),
+                         open(os.path.join(base, "profiles", "public.nft"), encoding="utf-8").read())
+
+    def test_firewall_command(self):
+        import subprocess
+        cli = os.path.join(CHROOT, "usr/local/bin/dl-firewall")
+        self.assertTrue(os.path.isfile(cli))
+        self.assertTrue(os.access(cli, os.X_OK))
+        subprocess.run(["bash", "-n", cli], check=True)
+        txt = open(cli, encoding="utf-8").read()
+        for cmd in ("profile)", "block)", "unblock)", "blocked)", "open)", "close)", "events)"):
+            self.assertIn(cmd, txt)
+        # مفيش قاعدة بتتغير في الذاكرة بس: كل تبديل بيرجع يحمّل الملف اللي بيقرى وقت الإقلاع
+        self.assertIn("nft", txt)
+        self.assertIn("/etc/nftables.conf", txt)
 
     def test_services_and_packages(self):
         hook = open(os.path.join(ROOT, "kali-config/variant-deeplinux/hooks/live/zz-deeplinux.chroot"),
