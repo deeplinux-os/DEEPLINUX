@@ -200,7 +200,8 @@ def set_enabled(shortcut_id, enabled, state):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="dl-keys", description="DEEPLINUX keyboard shortcuts")
     sub = ap.add_subparsers(dest="cmd")
-    sub.add_parser("list")
+    p_list = sub.add_parser("list")
+    p_list.add_argument("--json", action="store_true")
     sub.add_parser("apply")
     p_set = sub.add_parser("set")
     p_set.add_argument("id")
@@ -212,6 +213,20 @@ def main(argv=None):
     state = load_state()
 
     if args.cmd == "list":
+        if getattr(args, "json", False):
+            payload = []
+            for item in SHORTCUTS:
+                current = state.get(item["id"], {})
+                payload.append({"id": item["id"], "en": item["en"], "ar": item["ar"],
+                                "group": item["group"],
+                                "key": current.get("key", item["key"]),
+                                "enabled": current.get("enabled", True),
+                                "default_key": item["key"]})
+            print(json.dumps({"shortcuts": payload,
+                              "application": [{"keys": k, "ar": a, "en": e}
+                                              for k, a, e in APP_SHORTCUTS]},
+                             ensure_ascii=False, indent=1))
+            return 0
         for item in SHORTCUTS:
             current = state.get(item["id"], {})
             key = current.get("key", item["key"])

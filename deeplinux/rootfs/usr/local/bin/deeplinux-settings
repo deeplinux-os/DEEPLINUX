@@ -57,6 +57,9 @@ TEXT = {
         "boot_sound_note": "A quiet hum, a click as each line is typed, a beep when a stage completes, and a rising tone when the system is ready. Press M during boot to mute that boot only. A machine with no audio boots silently and at the same speed.",
         "boot_play": "Play the boot sound now",
         "boot_failed": "Could not save: {}",
+        "shortcuts": "Shortcuts",
+        "shortcuts_note": "Windows keys, built into the window manager itself. Turn any of them off, or change the key.",
+        "app_shortcuts": "Inside applications",
         "open": "Open",
         "close": "Close",
     },
@@ -95,6 +98,9 @@ TEXT = {
         "boot_sound_note": "همهمة خافتة، كليك مع كل سطر بيتكتب، بيب لما مرحلة تخلص، ونغمة صاعدة لما النظام يبقى جاهز. مفتاح M أثناء الإقلاع بيكتم الإقلاع ده بس. الجهاز اللي ملهوش صوت بيقلع في صمت وبنفس السرعة.",
         "boot_play": "شغّل صوت الإقلاع دلوقتي",
         "boot_failed": "مقدرتش أحفظ: {}",
+        "shortcuts": "الاختصارات",
+        "shortcuts_note": "مفاتيح ويندوز، مبنية في مدير النوافذ نفسه. اقفل أي واحد أو غيّر مفتاحه.",
+        "app_shortcuts": "جوه التطبيقات",
         "open": "افتح",
         "close": "إغلاق",
     },
@@ -104,6 +110,12 @@ LAYOUTS = ["us", "gb", "de", "fr", "es", "it", "ru", "tr", "ar", "eg", "gr", "pl
 
 
 BOOT_CONF = "/etc/deeplinux/boot.conf"
+
+
+def dl_binary(name):
+    """مسار أداة DEEPLINUX: من PATH الأول (مفيد للتجربة)، وبعدين /usr/local/bin."""
+    import shutil
+    return shutil.which(name) or f"/usr/local/bin/{name}"
 
 
 def boot_sound_on():
@@ -300,14 +312,17 @@ class Settings:
         self.stack.add_titled(self.scrolled(self.notify_page()), "notifications",
                               self.t["notifications"])
         self.stack.add_titled(self.scrolled(self.boot_page()), "boot", self.t["boot"])
+        self.stack.add_titled(self.scrolled(self.shortcuts_page()), "shortcuts",
+                              self.t["shortcuts"])
         for name, icon in (("pointer", "input-mouse"), ("sound", "audio-speakers"),
                            ("usb", "media-removable"), ("notifications", "preferences-system-notifications"),
-                           ("boot", "system-reboot")):
+                           ("boot", "system-reboot"), ("shortcuts", "preferences-desktop-keyboard")):
             child = self.stack.get_child_by_name(name)
             if child is not None:
                 self.stack.child_set_property(child, "icon-name", icon)
-        if page:
-            self.stack.set_visible_child_name(page)
+        # بنفتكر الصفحة المطلوبة ونظبطها بعد show_all، لأن الـStackSwitcher
+        # بيختار أول صفحة وقت الإنشاء ويلغي الاختيار اللي قبله.
+        self.initial_page = page
         self.win.connect("destroy", Gtk.main_quit)
 
     # --- أدوات صغيرة ---
@@ -545,6 +560,60 @@ class Settings:
         box.pack_start(btn, False, False, 8)
         return box
 
+    # --- الاختصارات ---
+    def shortcuts_page(self):
+        box = self.column()
+        self.section(box, self.t["shortcuts"])
+        self.hint(box, self.t["shortcuts_note"])
+
+        data = {}
+        try:
+            done = subprocess.run([dl_binary("dl-keys"), "list", "--json"],
+                                  capture_output=True, text=True, timeout=10)
+            data = __import__("json").loads(done.stdout or "{}")
+        except (OSError, subprocess.SubprocessError, ValueError):
+            data = {}
+
+        for item in data.get("shortcuts", []):
+            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+            key_label = Gtk.Label()
+            key_label.set_markup(f"<tt>{GLib_escape(item['key'])}</tt>")
+            name = item["ar"] if self.language == "ar" else item["en"]
+            label = Gtk.Label(label=name, xalign=0)
+            switch = Gtk.Switch()
+            switch.set_active(bool(item["enabled"]))
+            switch.connect("state-set",
+                           lambda w, state, sid=item["id"]:
+                           (self.toggle_shortcut(sid, state), False)[1])
+            row.pack_start(label, True, True, 0)
+            row.pack_end(switch, False, False, 0)
+            row.pack_end(key_label, False, False, 6)
+            box.pack_start(row, False, False, 2)
+
+        if data.get("application"):
+            self.section(box, self.t["app_shortcuts"])
+            for row_data in data["application"]:
+                text = f"{row_data['keys']} — " + (
+                    row_data["ar"] if self.language == "ar" else row_data["en"])
+                hint = Gtk.Label(label=text, xalign=0)
+                hint.get_style_context().add_class("dim-label")
+                box.pack_start(hint, False, False, 0)
+
+        reset = Gtk.Button(label=self.t["apply"])
+        reset.connect("clicked", lambda _b: subprocess.Popen(
+            ["setsid", dl_binary("dl-keys"), "apply"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+        box.pack_start(reset, False, False, 10)
+        return box
+
+    def toggle_shortcut(self, shortcut_id, state):
+        action = "on" if state else "off"
+        try:
+            subprocess.run([dl_binary("dl-keys"), action, shortcut_id],
+                           capture_output=True, text=True, timeout=10)
+        except (OSError, subprocess.SubprocessError):
+            pass
+
     # --- الإقلاع ---
     def boot_page(self):
         box = self.column()
@@ -554,7 +623,9 @@ class Settings:
         label = Gtk.Label(label=self.t["boot_sound"], xalign=0)
         switch = Gtk.Switch()
         switch.set_active(boot_sound_on())
-        switch.connect("toggled", lambda w: self.set_boot_sound(w.get_active()))
+        # Gtk.Switch مابيعملش "toggled" — الإشارة الصح "state-set"، ولازم نرجّع False
+        switch.connect("state-set",
+                       lambda w, state: (self.set_boot_sound(state), False)[1])
         row.pack_start(label, True, True, 0)
         row.pack_end(switch, False, False, 0)
         box.pack_start(row, False, False, 4)
@@ -562,7 +633,8 @@ class Settings:
 
         play = Gtk.Button(label=self.t["boot_play"])
         play.connect("clicked", lambda _b: subprocess.Popen(
-            ["setsid", "/usr/lib/deeplinux/boot/boot-audio.py", "--test"],
+            ["setsid", dl_binary("boot-audio.py") if __import__("shutil").which("boot-audio.py")
+             else "/usr/lib/deeplinux/boot/boot-audio.py", "--test"],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
         box.pack_start(play, False, False, 8)
         return box
@@ -585,6 +657,8 @@ class Settings:
 
     def show(self):
         self.win.show_all()
+        if getattr(self, "initial_page", None):
+            self.stack.set_visible_child_name(self.initial_page)
         Gtk.main()
 
 
