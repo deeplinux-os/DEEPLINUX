@@ -80,7 +80,7 @@ def rr(d, box, r, fill=None, outline=None, width=1):
     d.rounded_rectangle(box, radius=r, fill=fill, outline=outline, width=width)
 
 
-def glyph(kind, size=26, colour=INK):
+def _glyph_drawn(kind, size=26, colour=INK):
     """أيقونة بسيطة مرسومة (مفيش أيقونات نظام حقيقية في المعاينة)."""
     s = size
     im = Image.new("RGBA", (s, s), (0, 0, 0, 0))
@@ -180,6 +180,29 @@ def dock(img, d, highlight=None):
         x += 56
 
 
+
+GLYPH_ICONS = {
+    "terminal": "terminal", "folder": "files", "globe": "firefox", "gear": "settings",
+    "shield": "firewall", "brand": "brand", "file": "documents", "monitor": "monitor", "wifi": "wifi",
+    "battery": "battery", "volume": "volume", "user": "users", "lock": "firewall",
+    "download": "downloads", "home": "home", "search": "logs",
+}
+
+
+def glyph(kind, size=26, colour=INK):
+    """Every icon on every surface comes from the Papirus set.
+
+    The drawn shapes stay only as a last-resort fallback for a name the theme
+    does not carry; nothing on the product surface is hand-drawn art.
+    """
+    name = GLYPH_ICONS.get(kind)
+    if name:
+        p = os.path.join(ICONS_DIR, name + ".png")
+        if os.path.exists(p):
+            return Image.open(p).convert("RGBA").resize((size, size), Image.LANCZOS)
+    return _glyph_drawn(kind, size, colour)
+
+
 def window(img, d, box, title, icon="terminal", body_bg=WIN_BG, radius=14):
     x0, y0, x1, y1 = box
     shadow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -210,7 +233,7 @@ def desktop():
     panel(img, d)
     dock(img, d)
     # أيقونات سطح المكتب (يمين)
-    items = [("shield", "درع"), ("monitor", "المثبّت"), ("folder", "المستندات")]
+    items = [("brand", "درع"), ("brand", "المثبّت"), ("folder", "المستندات")]
     y = 90
     for kind, label in items:
         rr(d, (W - 104, y, W - 28, y + 62), 12, fill=(26, 22, 40))

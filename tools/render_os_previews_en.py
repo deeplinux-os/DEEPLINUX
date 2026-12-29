@@ -104,7 +104,7 @@ def desktop():
     d = ImageDraw.Draw(img)
     panel(img, d)
     dock(img, d)
-    items = [("shield", "der3"), ("monitor", "Installer"), ("folder", "Documents")]
+    items = [("brand", "der3"), ("brand", "Installer"), ("folder", "Documents")]
     y = 90
     for kind, label in items:
         rr(d, (28, y, 104, y + 62), 12, fill=(26, 22, 40))
