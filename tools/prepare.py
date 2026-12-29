@@ -33,6 +33,7 @@ ICON_SIZES = [32, 64, 128, 256, 512]
 EXPECTED = [
     "includes.chroot/usr/local/bin/der3",
     "includes.chroot/usr/local/bin/deeplinux-welcome",
+    "includes.chroot/usr/local/bin/deeplinux-usb",
     "includes.chroot/usr/share/der3/catalog/der3-catalog.json",
     "includes.chroot/usr/share/der3/gui/der3.html",
     "includes.chroot/usr/share/backgrounds/deeplinux/deeplinux-wallpaper.png",
@@ -65,6 +66,7 @@ EXPECTED = [
     "includes.chroot/etc/security/faillock.conf",
     "includes.chroot/usr/share/pam-configs/deeplinux-faillock",
     "includes.chroot/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-screensaver.xml",
+    "includes.chroot/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/thunar-volman.xml",
     "includes.chroot/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-power-manager.xml",
     "includes.chroot/usr/share/fonts/truetype/deeplinux/Cairo.ttf",
     "includes.chroot/usr/share/doc/deeplinux/LICENSE-Cairo-OFL.txt",
@@ -91,6 +93,12 @@ EXPECTED = [
     "bootloaders/syslinux_common/menu.cfg",
     "bootloaders/syslinux_common/live.cfg.in",
     "includes.binary/isolinux/splash.png",
+    "includes.binary/autorun.inf",
+    "includes.binary/deeplinux.ico",
+    "includes.chroot/usr/share/deeplinux/deeplinux.ico",
+    "includes.chroot/usr/share/deeplinux/autorun-save.inf",
+    "includes.chroot/usr/share/deeplinux/autorun-data.inf",
+    "includes.chroot/etc/fstab",
     "package-lists/deeplinux.list.chroot",
     "package-lists/deeplinux-tools.list.chroot",
 ]
@@ -221,6 +229,13 @@ def prepare():
 
     copy(os.path.join(ASSETS, "isolinux-splash-640x480.png"),
          os.path.join(BINARY, "isolinux/splash.png"))
+
+    # أيقونة القسم واسمه في ويندوز: جذر الـISO بيقرأ autorun.inf
+    copy(os.path.join(ASSETS, "deeplinux.ico"), os.path.join(BINARY, "deeplinux.ico"))
+    for name in ("deeplinux.ico", "autorun-save.inf", "autorun-data.inf"):
+        copy(os.path.join(ASSETS, name), os.path.join(CHROOT, "usr/share/deeplinux", name))
+    copy(os.path.join(ASSETS, "autorun-system.inf"), os.path.join(BINARY, "autorun.inf"))
+    say("windows volume icon → autorun.inf + deeplinux.ico (ISO root)")
     say("bootloaders → grub-pc / syslinux_common / isolinux")
 
     # 6) قائمة حزم أدوات درع (متولدة من الكتالوج)
@@ -232,7 +247,8 @@ def prepare():
     say("package-lists → deeplinux-tools.list.chroot")
 
     # 7) صلاحيات التنفيذ
-    for p in ("usr/local/bin/der3", "usr/local/bin/deeplinux-welcome"):
+    for p in ("usr/local/bin/der3", "usr/local/bin/deeplinux-welcome",
+              "usr/local/bin/deeplinux-usb"):
         os.chmod(os.path.join(CHROOT, p), 0o755)
     for p in ("hooks/live/zz-deeplinux.chroot", "hooks/binary/zz-deeplinux.binary"):
         f = os.path.join(VARIANT, p)

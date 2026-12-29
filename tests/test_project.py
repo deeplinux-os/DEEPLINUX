@@ -280,7 +280,7 @@ class SystemConfigTest(Prepared):
 
     def test_auto_config_branding(self):
         c = read("auto", "config")
-        for s in ('--iso-volume "DEEPLINUX Live"', '--iso-application "DEEPLINUX"',
+        for s in ('--iso-volume "DEEPLINUX SYSTEM"', '--iso-application "DEEPLINUX"',
                   "hostname=deeplinux", "locales=en_US.UTF-8", "keyboard-layouts=us,eg",
                   "timezone=Africa/Cairo"):
             self.assertIn(s, c)

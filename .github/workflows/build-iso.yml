@@ -226,6 +226,84 @@ jobs:
           path: /tmp/shots
           if-no-files-found: warn
 
+  usb:
+    name: USB layout (label, icon, read-only system volume)
+    needs: iso
+    if: needs.iso.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: deeplinux-iso-${{ env.DEEPLINUX_VERSION }}
+          path: /tmp/iso
+
+      - name: Check the ISO as a USB stick
+        run: |
+          ISO=$(ls /tmp/iso/*.iso | head -1)
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends util-linux e2fsprogs
+          sudo bash tools/usb_layout_test.sh "$ISO"
+
+  safety:
+    name: Live session does not touch the internal disk
+    needs: iso
+    if: needs.iso.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: deeplinux-iso-${{ env.DEEPLINUX_VERSION }}
+          path: /tmp/iso
+
+      - name: Install QEMU, socat and e2fsprogs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 socat e2fsprogs python3-pil
+
+      - name: Boot live next to an internal disk and compare it byte for byte
+        run: |
+          ISO=$(ls /tmp/iso/*.iso | head -1)
+          chmod +x tools/live_disk_safety_test.sh
+          tools/live_disk_safety_test.sh "$ISO" /tmp/safety
+
+      - name: Publish evidence
+        if: always()
+        run: |
+          mkdir -p screenshots/safety
+          cp /tmp/safety/*.ppm screenshots/safety/ 2>/dev/null || true
+          python3 - <<'PY2'
+          import glob
+          from PIL import Image
+          for p in sorted(glob.glob('/tmp/safety/*.ppm')):
+              try:
+                  Image.open(p).save(p[:-4] + '.png')
+              except Exception as e:
+                  print('failed', p, e)
+          PY2
+          cp /tmp/safety/serial.log screenshots/safety/ 2>/dev/null || true
+          git config user.name "deeplinux-bot"
+          git config user.email "bot@deeplinux.local"
+          git checkout -B main
+          git add screenshots/safety
+          git commit -m "live disk safety evidence (run ${{ github.run_number }})" || echo "nothing to commit"
+          for i in 1 2 3 4 5; do
+            git pull --rebase --autostash origin main && git push && break
+            sleep 6
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: safety-evidence
+          path: /tmp/safety
+          if-no-files-found: warn
+
   install:
     name: Install test (real install to disk)
     needs: iso

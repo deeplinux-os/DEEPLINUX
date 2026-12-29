@@ -74,6 +74,55 @@
   </div>
 </section>
 
+<section class="wrap section" id="usb">
+  <h2>Try it from a USB stick</h2>
+  <p class="note">Use a <b>64 GB</b> stick or larger. On a 64 GB stick the installer tool lays the
+    drive out for you: the system, a save area for your settings and files, and the rest as a work
+    area for tests and reports (it appears as <code>/work</code>). On a smaller stick DEEPLINUX
+    still runs live, but nothing is saved between boots — and the tool tells you that before it
+    writes anything.</p>
+
+  <h3>From Windows</h3>
+  <ol class="spec">
+    <li><span>1</span>Download the image and check its SHA-256 (above).</li>
+    <li><span>2</span>Write it with Rufus: pick the stick, choose the ISO, and let it write in
+      <b>DD mode</b> when it asks.</li>
+    <li><span>3</span>Boot from the stick and choose <b>DEEPLINUX live</b>. You get the full
+      system without installing anything.</li>
+    <li><span>4</span>Want your files kept between boots? The save area is created by the
+      DEEPLINUX USB tool, which runs on Linux today. From Windows you can try everything live; it
+      just will not remember changes.</li>
+  </ol>
+
+  <h3>From Linux</h3>
+  <pre class="code"><code>sudo deeplinux-usb --list                       # which sticks are plugged in
+sudo deeplinux-usb --iso deeplinux-VERSION-live-amd64.iso      --device /dev/sdX --persistence 8G --encrypt
+# add --yes only when you are sure: it erases that stick</code></pre>
+  <p class="note">Then boot the stick and pick <b>live with encrypted persistence</b> (or
+    <b>live with USB persistence</b> if you did not encrypt). The tool refuses any drive that is
+    not removable, any drive that is mounted, and any drive that holds your running system.</p>
+
+  <h3>What the stick looks like</h3>
+  <ul class="spec">
+    <li><span>DEEPLINUX SYSTEM</span>the system itself. Read-only: the image is a read-only
+      filesystem, Windows cannot write to it, and Linux mounts it read-only. You cannot delete the
+      system from inside the running system or from Windows.</li>
+    <li><span>DEEPLINUX SAVE</span>your settings and files, kept between boots. Encrypted if you
+      asked for it; the passphrase is asked at boot.</li>
+    <li><span>DEEPLINUX DATA</span>the work area, mounted at <code>/work</code> while the system
+      runs — reports, evidence, test output.</li>
+  </ul>
+  <p class="note">Each of these shows the DEEPLINUX icon in Windows, not the generic drive icon.
+    That comes from an <code>autorun.inf</code> and an icon file on the stick itself.</p>
+
+  <h3>Your internal disk</h3>
+  <p>The live session does not write to the disk inside your machine. Internal drives are not
+    auto-mounted; only removable media are. Nothing is written to a disk unless you start the
+    installer yourself, choose a disk, and confirm the erase. We test this on every build by
+    booting the image next to a disk with a known checksum and comparing it byte for byte
+    afterwards, and we test that the system volume refuses writes.</p>
+</section>
+
 <section class="wrap section">
   <h2>Verify before you boot</h2>
   <pre class="code"><code>sha256sum -c SHA256SUMS

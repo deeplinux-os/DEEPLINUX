@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DEEPLINUX 1.0 — الثابت في الجلسة الحية: الأقراص الداخلية ما تتوصّلش لوحدها.
+     الفلاشات والوسائط الخارجية بس هي اللي بتتوصّل تلقائياً.
+     ده حماية لجهاز المستخدم اللي بيجرّب النظام من فلاشة: الهارد الداخلي مالمسوش. -->
+<channel name="thunar-volman" version="1.0">
+  <property name="automount-drives" type="empty">
+    <property name="enabled" type="bool" value="false"/>
+  </property>
+  <property name="automount-media" type="empty">
+    <property name="enabled" type="bool" value="true"/>
+  </property>
+  <property name="automount-cameras" type="empty">
+    <property name="enabled" type="bool" value="false"/>
+  </property>
+  <property name="autobrowse" type="empty">
+    <property name="enabled" type="bool" value="false"/>
+  </property>
+</channel>

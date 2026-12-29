@@ -1,0 +1,5 @@
+# DEEPLINUX OS 1.0 — /etc/fstab
+#
+# مساحة الشغل اللي بتتعمل على فلاشة USB: بتتوصّل لوحدها لما تحتاجها،
+# ولو مش موجودة (نظام متثبّت على قرص مثلاً) مفيش أي خطأ — nofail.
+LABEL="DEEPLINUX DATA"  /work  ext4  rw,nofail,noatime,x-systemd.automount,x-systemd.device-timeout=5s  0  0
