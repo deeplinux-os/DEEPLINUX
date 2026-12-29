@@ -554,10 +554,10 @@ def login():
     by = cy + ch - 60
     rr(d, (W // 2 - 90, by, W // 2 + 90, by + 40), 10, fill=VIO)
     ar(d, (W // 2, by + 20), "تسجيل الدخول", f(13, "Bold"), (255, 255, 255), "mm")
-    ar(d, (W // 2, cy + ch + 28),
-       "Enter دخول   \u00b7   Tab تنقّل   \u00b7   Esc مسح   \u00b7   F1 الجلسة   \u00b7   F2 اللغة",
-       f(11), FAINT, "mm")
-    ar(d, (W // 2, cy + ch + 50), "DEEPLINUX OS 1.0", f(11, "Bold"), DIM, "mm")
+    ar(d, (W // 2, cy + ch + 36),
+       "دخول Enter      ·      تنقّل Tab      ·      مسح Esc      ·      الجلسة F1      ·      اللغة F2",
+       f(12), (212, 208, 232), "mm")
+    ar(d, (W // 2, cy + ch + 72), "DEEPLINUX OS 1.0", f(11, "Bold"), DIM, "mm")
     mark(img, "شاشة الدخول (slick-greeter) — رسم تصميمي")
     return img
 

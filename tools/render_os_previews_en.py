@@ -348,7 +348,7 @@ def about():
     lt(d, (W / 2, box[1] + 172), "DEEPLINUX OS 1.0", f(24, "Bold"), INK, "mm")
     lt(d, (W / 2, box[1] + 206), "GO DEEP. THINK BEYOND.", f(11, "SemiBold"), CYAN, "mm")
     lt(d, (W / 2, box[1] + 236), "A security workstation, English by default, Arabic on request.",
-       f(12), DIM, "mm")
+       f(12), (212, 208, 232), "mm")
     rows = [("Kernel", "Linux® 6.x — amd64"), ("Desktop", "XFCE 4.20"),
             ("Language", "English (US) — en_US.UTF-8"), ("Installer", "Calamares 3.4"),
             ("der3 tools", "60 tools, English in the terminal")]
@@ -419,10 +419,10 @@ def login():
     rr(d, (W // 2 - 90, by, W // 2 + 90, by + 40), 10, fill=VIO)
     lt(d, (W // 2, by + 20), "Sign in", f(13, "Bold"), (255, 255, 255), "mm")
     # keyboard hints
-    lt(d, (W // 2, cy + ch + 28),
-       "Enter sign in   \u00b7   Tab move   \u00b7   Esc clear   \u00b7   F1 session   \u00b7   F2 language",
-       f(11), FAINT, "mm")
-    lt(d, (W // 2, cy + ch + 50), "DEEPLINUX OS 1.0", f(11, "Bold"), DIM, "mm")
+    lt(d, (W // 2, cy + ch + 36),
+       "Enter  sign in      ·      Tab  move      ·      Esc  clear      ·      F1  session      ·      F2  language",
+       f(12), (212, 208, 232), "mm")
+    lt(d, (W // 2, cy + ch + 72), "DEEPLINUX OS 1.0", f(11, "Bold"), DIM, "mm")
     mark(img, "login screen (slick-greeter), English default - design render")
     return img
 
