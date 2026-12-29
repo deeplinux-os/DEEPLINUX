@@ -605,6 +605,21 @@ class NotifyDaemonTest(Prepared):
         self.assertEqual(mod.speed_word(7), "fast")
         self.assertEqual(mod.speed_word("x"), "normal")
 
+    def test_install_test_is_real(self):
+        # اختبار التركيب لازم يبني قرص ويقلع من الـISO ويسجّل لقطات حقيقية
+        path = os.path.join(ROOT, "tools/install_test.sh")
+        self.assertTrue(os.path.isfile(path))
+        text = open(path, encoding="utf-8").read()
+        self.assertIn("qemu-img create", text)
+        self.assertIn("-cdrom", text)
+        self.assertIn("screendump", text)
+        self.assertIn("boot_set -boot c", text)
+        wrapper = os.path.join(CHROOT, "usr/local/bin/deeplinux-installer")
+        self.assertTrue(os.path.isfile(wrapper))
+        body = open(wrapper, encoding="utf-8").read()
+        self.assertIn("calamares", body)
+        self.assertIn("DISPLAY", body)
+
     def test_daemon_has_slide_and_opacity(self):
         src = open(os.path.join(CHROOT, "usr/local/bin/dl-notifyd"), encoding="utf-8").read()
         self.assertIn("def slide_in", src)

@@ -1,0 +1,7 @@
+#!/bin/bash
+# DEEPLINUX 1.0 — تشغيل المثبّت من الطرفية.
+# بيستخدم نفس مثبّت النظام (Calamares) بنفس الإعدادات، وبيتأكد إنه على الشاشة الرسومية.
+set -u
+export DISPLAY="${DISPLAY:-:0}"
+export XAUTHORITY="${XAUTHORITY:-/root/.Xauthority}"
+exec /usr/bin/calamares "$@"
