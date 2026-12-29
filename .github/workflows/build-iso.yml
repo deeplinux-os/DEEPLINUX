@@ -107,6 +107,35 @@ jobs:
             ls -la output 2>/dev/null >> "$GITHUB_STEP_SUMMARY" || true
           fi
 
+      # ملخص الرن مش مقروء من غير تسجيل دخول، فبنرفع نص الفشل في الريبو نفسه
+      # عشان يتقرا بالجيت عادي.
+      - name: Commit the failure log
+        if: failure()
+        run: |
+          mkdir -p build-log
+          log=$(ls -t output/*.log 2>/dev/null | head -1 || true)
+          {
+            echo "run: ${{ github.run_number }}  commit: ${{ github.sha }}"
+            echo "date: $(date -u +%FT%TZ)"
+            if [ -n "$log" ]; then
+              echo "log: $log"
+              echo "--- errors ---"
+              grep -iE "error|fail|cannot|unable|not found|E: |W: |die|ERROR" "$log" | tail -60 || true
+              echo "--- tail 200 ---"
+              tail -200 "$log"
+            else
+              echo "no log file under output/"; ls -la output 2>/dev/null || true
+            fi
+          } > build-log/last-failure.txt
+          git config user.name "deeplinux-bot"
+          git config user.email "bot@deeplinux.local"
+          git add build-log/last-failure.txt
+          git commit -m "build failure log (run ${{ github.run_number }})" || echo "nothing to commit"
+          for i in 1 2 3 4 5; do
+            git pull --rebase --autostash origin main && git push && break
+            sleep 6
+          done
+
       - name: Verify and checksum
         run: |
           set -euo pipefail
