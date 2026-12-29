@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=DEEPLINUX
+Description=DEEPLINUX boot splash (GO DEEP. THINK BEYOND.)
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/deeplinux
+ScriptFile=/usr/share/plymouth/themes/deeplinux/deeplinux.script

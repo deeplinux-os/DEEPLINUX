@@ -1,0 +1,18 @@
+#!/bin/sh
+# DEEPLINUX — بيفتح واجهة درع أول ما المستخدم يدخل.
+# لو المستخدم مش عايزه:  mkdir -p ~/.config/deeplinux && touch ~/.config/deeplinux/no-welcome
+[ -x /usr/local/bin/der3 ] || exit 0
+[ -e "$HOME/.config/deeplinux/no-welcome" ] && exit 0
+
+URL="http://127.0.0.1:7311/"
+if ! (exec 3<>/dev/tcp/127.0.0.1/7311) 2>/dev/null; then
+  /usr/local/bin/der3 gui --port 7311 --no-browser >/tmp/der3-gui.log 2>&1 &
+  sleep 1
+fi
+for browser in firefox-esr firefox chromium; do
+  if command -v "$browser" >/dev/null 2>&1; then
+    "$browser" --new-window "$URL" >/dev/null 2>&1 &
+    exit 0
+  fi
+done
+exit 0

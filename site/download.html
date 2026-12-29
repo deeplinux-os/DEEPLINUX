@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download — DEEPLINUX</title>
+<meta name="description" content="Download DEEPLINUX, verify it, and write it to a USB stick.">
+<meta name="theme-color" content="#07060D">
+<meta property="og:title" content="Download — DEEPLINUX">
+<meta property="og:description" content="Download DEEPLINUX, verify it, and write it to a USB stick.">
+<meta property="og:image" content="assets/wallpaper.png">
+<link rel="icon" href="assets/logo-256.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="announce"><span class="dot"></span> Pre-release · v1.0 is in development · no public ISO yet</div>
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="index.html">
+      <img src="assets/logo.png" alt="DEEPLINUX logo">
+      <span>DEEPLINUX</span>
+    </a>
+    <nav><a href="index.html">Overview</a><a href="tools.html">Tools</a><a href="docs.html">Documentation</a><a href="download.html" class=active>Download</a></nav>
+    <a class="nav-cta" href="download.html">Get DEEPLINUX</a>
+    <button class="burger" aria-label="Menu">≡</button>
+  </div>
+</header>
+
+<section class="wrap page-head">
+  <h1>Download</h1>
+  <p class="lede">One image, everything included: the system, the Arabic layer and all 60
+    tools.</p>
+</section>
+
+<section class="wrap section">
+  <div class="dl-card">
+    <div class="dl-main">
+      <p class="eyebrow"><span class="line"></span>Current status</p>
+      <h2>No public image yet</h2>
+      <p>The 1.0 image has not been built yet. The build project is finished and tested, and
+        the first image will be produced by the CI workflow. Until it exists, there is nothing to
+        download — and this page will not offer a file that does not exist.</p>
+      <div class="cta">
+        <a class="btn primary" href="docs.html#build">Build it yourself</a>
+        <a class="btn" href="tools.html">See what is inside</a>
+      </div>
+    </div>
+    <div class="dl-side">
+      <h3>When it ships</h3>
+      <ul class="spec">
+        <li><span>File</span><code>deeplinux-1.0-live-amd64.iso</code></li>
+        <li><span>Format</span>hybrid ISO (BIOS + UEFI)</li>
+        <li><span>Size</span>about 3–4 GB</li>
+        <li><span>Checksum</span>SHA-256, published with it</li>
+        <li><span>Cost</span>free</li>
+        <li><span>Licence</span>GPL-3.0 and upstream licences</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="wrap section">
+  <h2>What you will get</h2>
+  <div class="grid three">
+    <article class="card"><h3>A live system</h3><p>Boots from the stick and runs in RAM. Nothing
+      on the host machine is touched unless you start the installer.</p></article>
+    <article class="card"><h3>Persistence</h3><p>Keep files and settings between boots, plain or
+      encrypted, from the same stick.</p></article>
+    <article class="card"><h3>An installer</h3><p>Install to a disk from the boot menu when you
+      want a permanent machine.</p></article>
+  </div>
+</section>
+
+<section class="wrap section">
+  <h2>Verify before you boot</h2>
+  <pre class="code"><code>sha256sum -c SHA256SUMS
+# deeplinux-1.0-live-amd64.iso: OK</code></pre>
+  <p class="note">Only trust an image whose checksum matches the one published with the release.</p>
+</section>
+
+<footer>
+  <div class="wrap foot">
+    <div class="foot-brand">
+      <img src="assets/logo.png" alt="">
+      <div>
+        <strong>DEEPLINUX</strong>
+        <span>GO DEEP. THINK BEYOND.</span>
+      </div>
+    </div>
+    <div class="foot-links">
+      <a href="tools.html">Tools</a>
+      <a href="docs.html">Documentation</a>
+      <a href="download.html">Download</a>
+    </div>
+    <div class="foot-meta">
+      <p>Created and developed by <strong>Abdelfatah Abdelhamed</strong>.</p>
+      <p>Free and open source. Linux® is a registered trademark of Linus Torvalds.</p>
+    </div>
+  </div>
+</footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

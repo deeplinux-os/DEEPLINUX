@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=DEEPLINUX · درع
+Comment=واجهة أدوات الأمن السيبراني بالعربي
+Exec=/usr/local/bin/der3 gui
+Icon=deeplinux
+Terminal=false
+Categories=Security;Network;System;
+StartupNotify=true

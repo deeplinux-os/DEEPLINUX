@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEEPLINUX — an Arabic-first cybersecurity workstation</title>
+<meta name="description" content="DEEPLINUX is a free, Arabic-first cybersecurity live system: 60 curated tools with Arabic documentation, one consistent identity, built to be rebuilt.">
+<meta name="theme-color" content="#07060D">
+<meta property="og:title" content="DEEPLINUX — an Arabic-first cybersecurity workstation">
+<meta property="og:description" content="DEEPLINUX is a free, Arabic-first cybersecurity live system: 60 curated tools with Arabic documentation, one consistent identity, built to be rebuilt.">
+<meta property="og:image" content="assets/wallpaper.png">
+<link rel="icon" href="assets/logo-256.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="announce"><span class="dot"></span> Pre-release · v1.0 is in development · no public ISO yet</div>
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="index.html">
+      <img src="assets/logo.png" alt="DEEPLINUX logo">
+      <span>DEEPLINUX</span>
+    </a>
+    <nav><a href="index.html" class=active>Overview</a><a href="tools.html">Tools</a><a href="docs.html">Documentation</a><a href="download.html">Download</a></nav>
+    <a class="nav-cta" href="download.html">Get DEEPLINUX</a>
+    <button class="burger" aria-label="Menu">≡</button>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-bg" style="background-image:url('assets/wallpaper.png')"></div>
+  <div class="wrap hero-in">
+    <img class="hero-logo" src="assets/logo.png" alt="DEEPLINUX">
+    <p class="eyebrow"><span class="line"></span>GO DEEP. THINK BEYOND.</p>
+    <h1>A cybersecurity workstation<br><span class="grad">that speaks Arabic.</span></h1>
+    <p class="lede">DEEPLINUX is a free live system for Arabic-speaking security students and
+      practitioners: 60 curated tools, each with an Arabic name and explanation, wrapped in one
+      consistent identity from the boot menu to the desktop.</p>
+    <div class="cta">
+      <a class="btn primary" href="download.html">Download &amp; install</a>
+      <a class="btn" href="docs.html">Read the docs</a>
+    </div>
+    <dl class="stats">
+      <div><dt>60</dt><dd>curated tools</dd></div>
+      <div><dt>8</dt><dd>sections</dd></div>
+      <div><dt>100%</dt><dd>Arabic toolkit UI</dd></div>
+      <div><dt>0</dt><dd>cost, accounts or keys</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="wrap section">
+  <h2>What DEEPLINUX is</h2>
+  <p class="sub">A complete, ready-to-run security environment — not a wall of unexplained
+    tools.</p>
+  <div class="grid three"><article class="card"><h3>Arabic first</h3><p>The whole system speaks Arabic: locale, fonts, keyboard layouts and a toolkit UI written in Arabic, not translated into it.</p></article><article class="card"><h3>60 curated tools</h3><p>Eight sections, from reconnaissance to forensics. Every tool has an Arabic name, an explanation and a ready-to-run example.</p></article><article class="card"><h3>One visual identity</h3><p>The same palette from the boot menu to the desktop: near-black, violet and cyan.</p></article><article class="card"><h3>Nothing reinvented</h3><p>The tools are the upstream open-source packages. DEEPLINUX curates, explains and organises them.</p></article><article class="card"><h3>Free, no account</h3><p>No licence key, no telemetry, no sign-up. Write it to a USB stick and boot.</p></article><article class="card"><h3>Built to be rebuilt</h3><p>The entire image is reproducible from a GitHub runner with one workflow.</p></article></div>
+</section>
+
+<section class="wrap section">
+  <h2>Everything in the box</h2>
+  <p class="sub">Eight sections, 60 tools. Every one has an Arabic name, a plain-Arabic
+    explanation, a difficulty level and a working example command.</p>
+  <div class="grid two">
+        <article class="cat-card">
+          <div class="cat-top"><h3>Reconnaissance</h3><span class="count">10</span></div>
+          <p>Map the network and the domain before touching anything.</p>
+          <div class="chips"><span class="chip mono">nmap</span><span class="chip mono">rustscan</span><span class="chip mono">arp-scan</span><span class="chip mono">netdiscover</span><span class="chip mono">dnsrecon</span><span class="chip mono">dnsenum</span><span class="chip muted">+4 more</span></div>
+        </article>
+        <article class="cat-card">
+          <div class="cat-top"><h3>Web</h3><span class="count">13</span></div>
+          <p>The way in for most engagements: paths, versions, known issues.</p>
+          <div class="chips"><span class="chip mono">nikto</span><span class="chip mono">whatweb</span><span class="chip mono">wafw00f</span><span class="chip mono">gobuster</span><span class="chip mono">ffuf</span><span class="chip mono">feroxbuster</span><span class="chip muted">+7 more</span></div>
+        </article>
+        <article class="cat-card">
+          <div class="cat-top"><h3>Passwords</h3><span class="count">6</span></div>
+          <p>Credential testing, hash cracking and wordlist building.</p>
+          <div class="chips"><span class="chip mono">hydra</span><span class="chip mono">john</span><span class="chip mono">hashcat</span><span class="chip mono">crunch</span><span class="chip mono">cewl</span><span class="chip mono">ls</span></div>
+        </article>
+        <article class="cat-card">
+          <div class="cat-top"><h3>Wireless</h3><span class="count">5</span></div>
+          <p>Scan, analyse and test wireless networks around you.</p>
+          <div class="chips"><span class="chip mono">aircrack-ng</span><span class="chip mono">wifite</span><span class="chip mono">reaver</span><span class="chip mono">kismet</span><span class="chip mono">bettercap</span></div>
+        </article>
+        <article class="cat-card">
+          <div class="cat-top"><h3>Sniffing &amp; MITM</h3><span class="count">5</span></div>
+          <p>See what crosses the wire and understand it.</p>
+          <div class="chips"><span class="chip mono">responder</span><span class="chip mono">wireshark</span><span class="chip mono">tcpdump</span><span class="chip mono">mitmproxy</span><span class="chip mono">netcat</span></div>
+        </article>
+        <article class="cat-card">
+          <div class="cat-top"><h3>Exploitation</h3><span class="count">5</span></div>
+          <p>Turn a finding into real control of a machine.</p>
+          <div class="chips"><span class="chip mono">msfconsole</span><span class="chip mono">msfvenom</span><span class="chip mono">searchsploit</span><span class="chip mono">setoolkit</span><span class="chip mono">armitage</span></div>
+        </article>
+        <article class="cat-card">
+          <div class="cat-top"><h3>Post-Exploitation</h3><span class="count">9</span></div>
+          <p>Move through the network once you are inside.</p>
+          <div class="chips"><span class="chip mono">netexec</span><span class="chip mono">impacket-psexec</span><span class="chip mono">evil-winrm</span><span class="chip mono">smbmap</span><span class="chip mono">enum4linux</span><span class="chip mono">chisel</span><span class="chip muted">+3 more</span></div>
+        </article>
+        <article class="cat-card">
+          <div class="cat-top"><h3>Forensics</h3><span class="count">7</span></div>
+          <p>Unpack files, recover data and analyse unknown binaries.</p>
+          <div class="chips"><span class="chip mono">autopsy</span><span class="chip mono">binwalk</span><span class="chip mono">foremost</span><span class="chip mono">steghide</span><span class="chip mono">r2</span><span class="chip mono">ghidra</span><span class="chip muted">+1 more</span></div>
+        </article></div>
+  <div class="center"><a class="btn" href="tools.html">Browse all 60 tools</a></div>
+</section>
+
+<section class="wrap section">
+  <h2>One look, start to finish</h2>
+  <p class="sub">The boot menu, the boot splash, the login screen and the toolkit all share the
+    same design language.</p>
+  <div class="shots">
+    <figure><img src="assets/boot.png" alt="DEEPLINUX boot menu"><figcaption>Boot menu</figcaption></figure>
+    <figure><img src="assets/login.png" alt="DEEPLINUX login screen"><figcaption>Login</figcaption></figure>
+    <figure><img src="assets/ui.png" alt="der3 toolkit interface"><figcaption>der3 toolkit</figcaption></figure>
+  </div>
+  <p class="note">Design renders of the shipped assets. The first real build is what confirms them
+    on hardware.</p>
+</section>
+
+<section class="wrap section">
+  <div class="dev-card">
+    <div class="dev-txt">
+      <p class="eyebrow"><span class="line"></span>Creator</p>
+      <h2>Abdelfatah Abdelhamed</h2>
+      <p>DEEPLINUX is designed, built and maintained by Abdelfatah Abdelhamed: the system image, the der3
+        toolkit, the Arabic tool catalogue and the visual identity.</p>
+      <a class="btn" href="docs.html">How it is built</a>
+    </div>
+    <img class="dev-logo" src="assets/logo.png" alt="">
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot">
+    <div class="foot-brand">
+      <img src="assets/logo.png" alt="">
+      <div>
+        <strong>DEEPLINUX</strong>
+        <span>GO DEEP. THINK BEYOND.</span>
+      </div>
+    </div>
+    <div class="foot-links">
+      <a href="tools.html">Tools</a>
+      <a href="docs.html">Documentation</a>
+      <a href="download.html">Download</a>
+    </div>
+    <div class="foot-meta">
+      <p>Created and developed by <strong>Abdelfatah Abdelhamed</strong>.</p>
+      <p>Free and open source. Linux® is a registered trademark of Linus Torvalds.</p>
+    </div>
+  </div>
+</footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

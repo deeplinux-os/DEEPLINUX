@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tools — DEEPLINUX</title>
+<meta name="description" content="All 60 tools in DEEPLINUX, with an explanation and an example for each.">
+<meta name="theme-color" content="#07060D">
+<meta property="og:title" content="Tools — DEEPLINUX">
+<meta property="og:description" content="All 60 tools in DEEPLINUX, with an explanation and an example for each.">
+<meta property="og:image" content="assets/wallpaper.png">
+<link rel="icon" href="assets/logo-256.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="announce"><span class="dot"></span> Pre-release · v1.0 is in development · no public ISO yet</div>
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="index.html">
+      <img src="assets/logo.png" alt="DEEPLINUX logo">
+      <span>DEEPLINUX</span>
+    </a>
+    <nav><a href="index.html">Overview</a><a href="tools.html" class=active>Tools</a><a href="docs.html">Documentation</a><a href="download.html">Download</a></nav>
+    <a class="nav-cta" href="download.html">Get DEEPLINUX</a>
+    <button class="burger" aria-label="Menu">≡</button>
+  </div>
+</header>
+
+<section class="wrap page-head">
+  <h1>The toolkit</h1>
+  <p class="lede">60 tools in 8 sections. Every entry carries an Arabic
+    name, a plain explanation, a level and a command you can run as-is.</p>
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="Search tools, Arabic names or keywords…" autocomplete="off">
+  </div>
+  <div class="chips filter" id="filters"><button class="chip-btn on" data-f="all">All</button><button class="chip-btn" data-f="recon">Reconnaissance <span>10</span></button><button class="chip-btn" data-f="web">Web <span>13</span></button><button class="chip-btn" data-f="pass">Passwords <span>6</span></button><button class="chip-btn" data-f="wifi">Wireless <span>5</span></button><button class="chip-btn" data-f="mitm">Sniffing &amp; MITM <span>5</span></button><button class="chip-btn" data-f="exploit">Exploitation <span>5</span></button><button class="chip-btn" data-f="post">Post-Exploitation <span>9</span></button><button class="chip-btn" data-f="forensics">Forensics <span>7</span></button></div>
+  <p class="count-line"><span id="shown">60</span> tools shown</p>
+</section>
+<section class="wrap">
+  <div class="grid tools" id="tools">
+      <article class="tool-card" data-cat="recon" data-name="nmap فاحص الشبكات Port and service scanner. The first tool on any network job.">
+        <div class="tc-top"><code>nmap</code>
+          <span class="lvl l1">Beginner</span></div>
+        <p class="ar" dir="rtl" lang="ar">فاحص الشبكات</p>
+        <p class="tc-desc">Port and service scanner. The first tool on any network job.</p>
+        <pre class="cmd">$ nmap -sV -T4 192.168.1.0/24</pre>
+        <p class="tc-meta">Reconnaissance · pkg <code>nmap</code></p>
+      </article>
+      <article class="tool-card" data-cat="recon" data-name="rustscan فاحص سريع Scans all 65,535 ports in seconds, then hands them to nmap.">
+        <div class="tc-top"><code>rustscan</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">فاحص سريع</p>
+        <p class="tc-desc">Scans all 65,535 ports in seconds, then hands them to nmap.</p>
+        <pre class="cmd">$ rustscan -a 10.10.10.5 -- -sV</pre>
+        <p class="tc-meta">Reconnaissance · pkg <code>rustscan</code></p>
+      </article>
+      <article class="tool-card" data-cat="recon" data-name="arp-scan كاشف أجهزة الشبكة Lists every device on the local network with its MAC and vendor.">
+        <div class="tc-top"><code>arp-scan</code>
+          <span class="lvl l1">Beginner</span></div>
+        <p class="ar" dir="rtl" lang="ar">كاشف أجهزة الشبكة</p>
+        <p class="tc-desc">Lists every device on the local network with its MAC and vendor.</p>
+        <pre class="cmd">$ sudo arp-scan -l</pre>
+        <p class="tc-meta">Reconnaissance · pkg <code>arp-scan</code></p>
+      </article>
+      <article class="tool-card" data-cat="recon" data-name="netdiscover مستكشف الواي فاي Finds hosts on a wireless network without DHCP.">
+        <div class="tc-top"><code>netdiscover</code>
+          <span class="lvl l1">Beginner</span></div>
+        <p class="ar" dir="rtl" lang="ar">مستكشف الواي فاي</p>
+        <p class="tc-desc">Finds hosts on a wireless network without DHCP.</p>
+        <pre class="cmd">$ sudo netdiscover -r 192.168.1.0/24</pre>
+        <p class="tc-meta">Reconnaissance · pkg <code>netdiscover</code></p>
+      </article>
+      <article class="tool-card" data-cat="recon" data-name="dnsrecon فاحص الدي إن إس Collects DNS records, mail servers and tries zone transfers.">
+        <div class="tc-top"><code>dnsrecon</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">فاحص الدي إن إس</p>
+        <p class="tc-desc">Collects DNS records, mail servers and tries zone transfers.</p>
+        <pre class="cmd">$ dnsrecon -d example.com</pre>
+        <p class="tc-meta">Reconnaissance · pkg <code>dnsrecon</code></p>
+      </article>
+      <article class="tool-card" data-cat="recon" data-name="dnsenum باحث السبردومينات Enumerates DNS records and hunts for subdomains.">
+        <div class="tc-top"><code>dnsenum</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">باحث السبردومينات</p>
+        <p class="tc-desc">Enumerates DNS records and hunts for subdomains.</p>
+        <pre class="cmd">$ dnsenum example.com</pre>
+        <p class="tc-meta">Reconnaissance · pkg <code>dnsenum</code></p>
+      </article>
+      <article class="tool-card" data-cat="recon" data-name="fierce مكتشف النطاقات Discovers subdomains and the IPs behind a domain.">
+        <div class="tc-top"><code>fierce</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">مكتشف النطاقات</p>
+        <p class="tc-desc">Discovers subdomains and the IPs behind a domain.</p>
+        <pre class="cmd">$ fierce --domain example.com</pre>
+        <p class="tc-meta">Reconnaissance · pkg <code>fierce</code></p>
+      </article>
+      <article class="tool-card" data-cat="recon" data-name="theHarvester جامع المعلومات Harvests emails, names and hosts from public sources.">
+        <div class="tc-top"><code>theHarvester</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">جامع المعلومات</p>
+        <p class="tc-desc">Harvests emails, names and hosts from public sources.</p>
+        <pre class="cmd">$ theHarvester -d example.com -b bing</pre>
+        <p class="tc-meta">Reconnaissance · pkg <code>theharvester</code></p>
+      </article>
+      <article class="tool-card" data-cat="recon" data-name="amass خريطة النطاق Maps a whole organisation's external attack surface.">
+        <div class="tc-top"><code>amass</code>
+          <span class="lvl l3">Advanced</span></div>
+        <p class="ar" dir="rtl" lang="ar">خريطة النطاق</p>
+        <p class="tc-desc">Maps a whole organisation's external attack surface.</p>
+        <pre class="cmd">$ amass enum -d example.com</pre>
+        <p class="tc-meta">Reconnaissance · pkg <code>amass</code></p>
+      </article>
+      <article class="tool-card" data-cat="recon" data-name="subfinder سريع في السبردومينات Fast passive subdomain discovery from dozens of sources.">
+        <div class="tc-top"><code>subfinder</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">سريع في السبردومينات</p>
+        <p class="tc-desc">Fast passive subdomain discovery from dozens of sources.</p>
+        <pre class="cmd">$ subfinder -d example.com -silent</pre>
+        <p class="tc-meta">Reconnaissance · pkg <code>subfinder</code></p>
+      </article>
+      <article class="tool-card" data-cat="web" data-name="nikto فاحص السيرفرات Web server scanner for risky files and outdated software.">
+        <div class="tc-top"><code>nikto</code>
+          <span class="lvl l1">Beginner</span></div>
+        <p class="ar" dir="rtl" lang="ar">فاحص السيرفرات</p>
+        <p class="tc-desc">Web server scanner for risky files and outdated software.</p>
+        <pre class="cmd">$ nikto -h http://target.com</pre>
+        <p class="tc-meta">Web · pkg <code>nikto</code></p>
+      </article>
+      <article class="tool-card" data-cat="web" data-name="whatweb بصمة الموقع Fingerprints the CMS, server and versions behind a site.">
+        <div class="tc-top"><code>whatweb</code>
+          <span class="lvl l1">Beginner</span></div>
+        <p class="ar" dir="rtl" lang="ar">بصمة الموقع</p>
+        <p class="tc-desc">Fingerprints the CMS, server and versions behind a site.</p>
+        <pre class="cmd">$ whatweb http://target.com</pre>
+        <p class="tc-meta">Web · pkg <code>whatweb</code></p>
+      </article>
+      <article class="tool-card" data-cat="web" data-name="wafw00f كاشف جدار الحماية Detects and identifies web application firewalls.">
+        <div class="tc-top"><code>wafw00f</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">كاشف جدار الحماية</p>
+        <p class="tc-desc">Detects and identifies web application firewalls.</p>
+        <pre class="cmd">$ wafw00f https://target.com</pre>
+        <p class="tc-meta">Web · pkg <code>wafw00f</code></p>
+      </article>
+      <article class="tool-card" data-cat="web" data-name="gobuster باحث المسارات Brute-forces directories and files with a wordlist.">
+        <div class="tc-top"><code>gobuster</code>
+          <span class="lvl l1">Beginner</span></div>
+        <p class="ar" dir="rtl" lang="ar">باحث المسارات</p>
+        <p class="tc-desc">Brute-forces directories and files with a wordlist.</p>
+        <pre class="cmd">$ gobuster dir -u http://target.com -w /usr/share/wordlists/dirb/common.txt</pre>
+        <p class="tc-meta">Web · pkg <code>gobuster</code></p>
+      </article>
+      <article class="tool-card" data-cat="web" data-name="ffuf فازّ سريع Very fast fuzzing for paths, parameters and subdomains.">
+        <div class="tc-top"><code>ffuf</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">فازّ سريع</p>
+        <p class="tc-desc">Very fast fuzzing for paths, parameters and subdomains.</p>
+        <pre class="cmd">$ ffuf -u http://target.com/FUZZ -w /usr/share/wordlists/dirb/common.txt</pre>
+        <p class="tc-meta">Web · pkg <code>ffuf</code></p>
+      </article>
+      <article class="tool-card" data-cat="web" data-name="feroxbuster باحث متفرّع Recursive content discovery that follows every directory.">
+        <div class="tc-top"><code>feroxbuster</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">باحث متفرّع</p>
+        <p class="tc-desc">Recursive content discovery that follows every directory.</p>
+        <pre class="cmd">$ feroxbuster -u http://target.com</pre>
+        <p class="tc-meta">Web · pkg <code>feroxbuster</code></p>
+      </article>
+      <article class="tool-card" data-cat="web" data-name="wpscan فاحص ووردبريس WordPress scanner: version, plugins, users and weak passwords.">
+        <div class="tc-top"><code>wpscan</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">فاحص ووردبريس</p>
+        <p class="tc-desc">WordPress scanner: version, plugins, users and weak passwords.</p>
+        <pre class="cmd">$ wpscan --url http://target.com --enumerate u</pre>
+        <p class="tc-meta">Web · pkg <code>wpscan</code></p>
+      </article>
+      <article class="tool-card" data-cat="web" data-name="nuclei فاحص القوالب Runs thousands of community templates for known issues.">
+        <div class="tc-top"><code>nuclei</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">فاحص القوالب</p>
+        <p class="tc-desc">Runs thousands of community templates for known issues.</p>
+        <pre class="cmd">$ nuclei -u http://target.com</pre>
+        <p class="tc-meta">Web · pkg <code>nuclei</code></p>
+      </article>
+      <article class="tool-card" data-cat="web" data-name="sqlmap حقن SQL Detects and exploits SQL injection, and dumps databases.">
+        <div class="tc-top"><code>sqlmap</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">حقن SQL</p>
+        <p class="tc-desc">Detects and exploits SQL injection, and dumps databases.</p>
+        <pre class="cmd">$ sqlmap -u &quot;http://target.com/item.php?id=1&quot; --batch</pre>
+        <p class="tc-meta">Web · pkg <code>sqlmap</code></p>
+      </article>
+      <article class="tool-card" data-cat="web" data-name="commix حقن الأوامر Finds OS command injection in web forms.">
+        <div class="tc-top"><code>commix</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">حقن الأوامر</p>
+        <p class="tc-desc">Finds OS command injection in web forms.</p>
+        <pre class="cmd">$ commix --url=&quot;http://target.com/ping.php?ip=127.0.0.1&quot;</pre>
+        <p class="tc-meta">Web · pkg <code>commix</code></p>
+      </article>
+      <article class="tool-card" data-cat="web" data-name="xsser ثغرات XSS Tests pages and parameters for cross-site scripting.">
+        <div class="tc-top"><code>xsser</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">ثغرات XSS</p>
+        <p class="tc-desc">Tests pages and parameters for cross-site scripting.</p>
+        <pre class="cmd">$ xsser -u &quot;http://target.com/search.php?q=1&quot;</pre>
+        <p class="tc-meta">Web · pkg <code>xsser</code></p>
+      </article>
+      <article class="tool-card" data-cat="web" data-name="burpsuite بروكسي الاعتراض Intercepting proxy for hands-on web testing.">
+        <div class="tc-top"><code>burpsuite</code>
+          <span class="lvl l3">Advanced</span></div>
+        <p class="ar" dir="rtl" lang="ar">بروكسي الاعتراض</p>
+        <p class="tc-desc">Intercepting proxy for hands-on web testing.</p>
+        <pre class="cmd">$ burpsuite</pre>
+        <p class="tc-meta">Web · pkg <code>burpsuite</code></p>
+      </article>
+      <article class="tool-card" data-cat="web" data-name="zaproxy بديل مفتوح للبروكسي Open-source web proxy with an automated scanner.">
+        <div class="tc-top"><code>zaproxy</code>
+          <span class="lvl l3">Advanced</span></div>
+        <p class="ar" dir="rtl" lang="ar">بديل مفتوح للبروكسي</p>
+        <p class="tc-desc">Open-source web proxy with an automated scanner.</p>
+        <pre class="cmd">$ zaproxy</pre>
+        <p class="tc-meta">Web · pkg <code>zaproxy</code></p>
+      </article>
+      <article class="tool-card" data-cat="pass" data-name="hydra تجربة كلمات المرور Password testing against SSH, FTP, HTTP and more.">
+        <div class="tc-top"><code>hydra</code>
+          <span class="lvl l1">Beginner</span></div>
+        <p class="ar" dir="rtl" lang="ar">تجربة كلمات المرور</p>
+        <p class="tc-desc">Password testing against SSH, FTP, HTTP and more.</p>
+        <pre class="cmd">$ hydra -l admin -P /usr/share/wordlists/rockyou.txt ssh://10.10.10.5</pre>
+        <p class="tc-meta">Passwords · pkg <code>hydra</code></p>
+      </article>
+      <article class="tool-card" data-cat="pass" data-name="john كاسر الهاشات Cracks password hashes with wordlists and rules.">
+        <div class="tc-top"><code>john</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">كاسر الهاشات</p>
+        <p class="tc-desc">Cracks password hashes with wordlists and rules.</p>
+        <pre class="cmd">$ john --wordlist=/usr/share/wordlists/rockyou.txt hash.txt</pre>
+        <p class="tc-meta">Passwords · pkg <code>john</code></p>
+      </article>
+      <article class="tool-card" data-cat="pass" data-name="hashcat كسر بالكرت GPU-accelerated hash cracking for hundreds of formats.">
+        <div class="tc-top"><code>hashcat</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">كسر بالكرت</p>
+        <p class="tc-desc">GPU-accelerated hash cracking for hundreds of formats.</p>
+        <pre class="cmd">$ hashcat -m 0 -a 0 hash.txt /usr/share/wordlists/rockyou.txt</pre>
+        <p class="tc-meta">Passwords · pkg <code>hashcat</code></p>
+      </article>
+      <article class="tool-card" data-cat="pass" data-name="crunch مولّد الكلمات Generates wordlists from length, charset and pattern rules.">
+        <div class="tc-top"><code>crunch</code>
+          <span class="lvl l1">Beginner</span></div>
+        <p class="ar" dir="rtl" lang="ar">مولّد الكلمات</p>
+        <p class="tc-desc">Generates wordlists from length, charset and pattern rules.</p>
+        <pre class="cmd">$ crunch 6 6 0123456789 -o pins.txt</pre>
+        <p class="tc-meta">Passwords · pkg <code>crunch</code></p>
+      </article>
+      <article class="tool-card" data-cat="pass" data-name="cewl كلمات من الموقع Builds a wordlist from the words on a target site.">
+        <div class="tc-top"><code>cewl</code>
+          <span class="lvl l1">Beginner</span></div>
+        <p class="ar" dir="rtl" lang="ar">كلمات من الموقع</p>
+        <p class="tc-desc">Builds a wordlist from the words on a target site.</p>
+        <pre class="cmd">$ cewl http://target.com -d 2 -m 5 -w words.txt</pre>
+        <p class="tc-meta">Passwords · pkg <code>cewl</code></p>
+      </article>
+      <article class="tool-card" data-cat="pass" data-name="ls قوائم الكلمات The ready-made wordlists that ship with the system.">
+        <div class="tc-top"><code>ls</code>
+          <span class="lvl l1">Beginner</span></div>
+        <p class="ar" dir="rtl" lang="ar">قوائم الكلمات</p>
+        <p class="tc-desc">The ready-made wordlists that ship with the system.</p>
+        <pre class="cmd">$ ls /usr/share/wordlists</pre>
+        <p class="tc-meta">Passwords · pkg <code>wordlists</code></p>
+      </article>
+      <article class="tool-card" data-cat="wifi" data-name="aircrack-ng كسر الواي فاي Wireless suite: monitor mode, capture and WEP/WPA cracking.">
+        <div class="tc-top"><code>aircrack-ng</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">كسر الواي فاي</p>
+        <p class="tc-desc">Wireless suite: monitor mode, capture and WEP/WPA cracking.</p>
+        <pre class="cmd">$ sudo aircrack-ng -w /usr/share/wordlists/rockyou.txt capture.cap</pre>
+        <p class="tc-meta">Wireless · pkg <code>aircrack-ng</code></p>
+      </article>
+      <article class="tool-card" data-cat="wifi" data-name="wifite أوتوماتيك الواي فاي Automates the wireless workflow from scan to crack.">
+        <div class="tc-top"><code>wifite</code>
+          <span class="lvl l1">Beginner</span></div>
+        <p class="ar" dir="rtl" lang="ar">أوتوماتيك الواي فاي</p>
+        <p class="tc-desc">Automates the wireless workflow from scan to crack.</p>
+        <pre class="cmd">$ sudo wifite</pre>
+        <p class="tc-meta">Wireless · pkg <code>wifite</code></p>
+      </article>
+      <article class="tool-card" data-cat="wifi" data-name="reaver هجوم WPS Attacks WPS-enabled routers to recover their passphrase.">
+        <div class="tc-top"><code>reaver</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">هجوم WPS</p>
+        <p class="tc-desc">Attacks WPS-enabled routers to recover their passphrase.</p>
+        <pre class="cmd">$ sudo reaver -i wlan0mon -b AA:BB:CC:DD:EE:FF -vv</pre>
+        <p class="tc-meta">Wireless · pkg <code>reaver</code></p>
+      </article>
+      <article class="tool-card" data-cat="wifi" data-name="kismet راصد الشبكات Passive wireless detector and network discovery.">
+        <div class="tc-top"><code>kismet</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">راصد الشبكات</p>
+        <p class="tc-desc">Passive wireless detector and network discovery.</p>
+        <pre class="cmd">$ sudo kismet</pre>
+        <p class="tc-meta">Wireless · pkg <code>kismet</code></p>
+      </article>
+      <article class="tool-card" data-cat="wifi" data-name="bettercap إطار الاعتراض Full network and wireless attack framework.">
+        <div class="tc-top"><code>bettercap</code>
+          <span class="lvl l3">Advanced</span></div>
+        <p class="ar" dir="rtl" lang="ar">إطار الاعتراض</p>
+        <p class="tc-desc">Full network and wireless attack framework.</p>
+        <pre class="cmd">$ sudo bettercap -iface wlan0</pre>
+        <p class="tc-meta">Wireless · pkg <code>bettercap</code></p>
+      </article>
+      <article class="tool-card" data-cat="mitm" data-name="responder صايد الهاشات Poison LLMNR/NBT-NS and capture Windows hashes.">
+        <div class="tc-top"><code>responder</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">صايد الهاشات</p>
+        <p class="tc-desc">Poison LLMNR/NBT-NS and capture Windows hashes.</p>
+        <pre class="cmd">$ sudo responder -I eth0 -wv</pre>
+        <p class="tc-meta">Sniffing &amp; MITM · pkg <code>responder</code></p>
+      </article>
+      <article class="tool-card" data-cat="mitm" data-name="wireshark تحليل الحزم Deep packet analysis with a graphical interface.">
+        <div class="tc-top"><code>wireshark</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">تحليل الحزم</p>
+        <p class="tc-desc">Deep packet analysis with a graphical interface.</p>
+        <pre class="cmd">$ wireshark</pre>
+        <p class="tc-meta">Sniffing &amp; MITM · pkg <code>wireshark</code></p>
+      </article>
+      <article class="tool-card" data-cat="mitm" data-name="tcpdump تسجيل الحزم Command-line packet capture you can open in Wireshark.">
+        <div class="tc-top"><code>tcpdump</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">تسجيل الحزم</p>
+        <p class="tc-desc">Command-line packet capture you can open in Wireshark.</p>
+        <pre class="cmd">$ sudo tcpdump -i eth0 -w capture.pcap</pre>
+        <p class="tc-meta">Sniffing &amp; MITM · pkg <code>tcpdump</code></p>
+      </article>
+      <article class="tool-card" data-cat="mitm" data-name="mitmproxy بروكسي تفاعلي Interactive HTTPS proxy for inspecting and editing traffic.">
+        <div class="tc-top"><code>mitmproxy</code>
+          <span class="lvl l3">Advanced</span></div>
+        <p class="ar" dir="rtl" lang="ar">بروكسي تفاعلي</p>
+        <p class="tc-desc">Interactive HTTPS proxy for inspecting and editing traffic.</p>
+        <pre class="cmd">$ mitmproxy</pre>
+        <p class="tc-meta">Sniffing &amp; MITM · pkg <code>mitmproxy</code></p>
+      </article>
+      <article class="tool-card" data-cat="mitm" data-name="netcat السكينة السويسرية Direct TCP/UDP connections, listeners and file transfer.">
+        <div class="tc-top"><code>netcat</code>
+          <span class="lvl l1">Beginner</span></div>
+        <p class="ar" dir="rtl" lang="ar">السكينة السويسرية</p>
+        <p class="tc-desc">Direct TCP/UDP connections, listeners and file transfer.</p>
+        <pre class="cmd">$ netcat -lvnp 4444</pre>
+        <p class="tc-meta">Sniffing &amp; MITM · pkg <code>netcat</code></p>
+      </article>
+      <article class="tool-card" data-cat="exploit" data-name="msfconsole إطار الاستغلال The exploitation framework: modules, payloads, sessions.">
+        <div class="tc-top"><code>msfconsole</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">إطار الاستغلال</p>
+        <p class="tc-desc">The exploitation framework: modules, payloads, sessions.</p>
+        <pre class="cmd">$ msfconsole</pre>
+        <p class="tc-meta">Exploitation · pkg <code>metasploit-framework</code></p>
+      </article>
+      <article class="tool-card" data-cat="exploit" data-name="msfvenom صانع البايلود Builds custom payloads for the target platform.">
+        <div class="tc-top"><code>msfvenom</code>
+          <span class="lvl l3">Advanced</span></div>
+        <p class="ar" dir="rtl" lang="ar">صانع البايلود</p>
+        <p class="tc-desc">Builds custom payloads for the target platform.</p>
+        <pre class="cmd">$ msfvenom -p linux/x64/shell_reverse_tcp LHOST=10.10.14.2 LPORT=4444 -f elf -o shell.elf</pre>
+        <p class="tc-meta">Exploitation · pkg <code>metasploit-framework</code></p>
+      </article>
+      <article class="tool-card" data-cat="exploit" data-name="searchsploit مكتبة الاستغلالات Offline search of the Exploit-DB archive.">
+        <div class="tc-top"><code>searchsploit</code>
+          <span class="lvl l1">Beginner</span></div>
+        <p class="ar" dir="rtl" lang="ar">مكتبة الاستغلالات</p>
+        <p class="tc-desc">Offline search of the Exploit-DB archive.</p>
+        <pre class="cmd">$ searchsploit apache 2.4</pre>
+        <p class="tc-meta">Exploitation · pkg <code>exploitdb</code></p>
+      </article>
+      <article class="tool-card" data-cat="exploit" data-name="setoolkit الهندسة الاجتماعية Social-engineering toolkit: cloning, phishing, payloads.">
+        <div class="tc-top"><code>setoolkit</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">الهندسة الاجتماعية</p>
+        <p class="tc-desc">Social-engineering toolkit: cloning, phishing, payloads.</p>
+        <pre class="cmd">$ sudo setoolkit</pre>
+        <p class="tc-meta">Exploitation · pkg <code>set</code></p>
+      </article>
+      <article class="tool-card" data-cat="exploit" data-name="armitage واجهة ميتاسبلويت Graphical front end for the Metasploit framework.">
+        <div class="tc-top"><code>armitage</code>
+          <span class="lvl l3">Advanced</span></div>
+        <p class="ar" dir="rtl" lang="ar">واجهة ميتاسبلويت</p>
+        <p class="tc-desc">Graphical front end for the Metasploit framework.</p>
+        <pre class="cmd">$ armitage</pre>
+        <p class="tc-meta">Exploitation · pkg <code>armitage</code></p>
+      </article>
+      <article class="tool-card" data-cat="post" data-name="netexec إدارة شبكات ويندوز Password spraying and command execution across Windows networks.">
+        <div class="tc-top"><code>netexec</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">إدارة شبكات ويندوز</p>
+        <p class="tc-desc">Password spraying and command execution across Windows networks.</p>
+        <pre class="cmd">$ netexec smb 10.10.10.0/24 -u user -p 'Password123'</pre>
+        <p class="tc-meta">Post-Exploitation · pkg <code>netexec</code></p>
+      </article>
+      <article class="tool-card" data-cat="post" data-name="impacket-psexec سكربتات ويندوز Python implementations of Windows protocols and tools.">
+        <div class="tc-top"><code>impacket-psexec</code>
+          <span class="lvl l3">Advanced</span></div>
+        <p class="ar" dir="rtl" lang="ar">سكربتات ويندوز</p>
+        <p class="tc-desc">Python implementations of Windows protocols and tools.</p>
+        <pre class="cmd">$ impacket-psexec user:pass@10.10.10.5</pre>
+        <p class="tc-meta">Post-Exploitation · pkg <code>impacket-scripts</code></p>
+      </article>
+      <article class="tool-card" data-cat="post" data-name="evil-winrm شل ويندوز Interactive Windows shell over WinRM.">
+        <div class="tc-top"><code>evil-winrm</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">شل ويندوز</p>
+        <p class="tc-desc">Interactive Windows shell over WinRM.</p>
+        <pre class="cmd">$ evil-winrm -i 10.10.10.5 -u user -p pass</pre>
+        <p class="tc-meta">Post-Exploitation · pkg <code>evil-winrm</code></p>
+      </article>
+      <article class="tool-card" data-cat="post" data-name="smbmap مشاركات الشبكة Enumerates SMB shares and your permissions on each.">
+        <div class="tc-top"><code>smbmap</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">مشاركات الشبكة</p>
+        <p class="tc-desc">Enumerates SMB shares and your permissions on each.</p>
+        <pre class="cmd">$ smbmap -H 10.10.10.5</pre>
+        <p class="tc-meta">Post-Exploitation · pkg <code>smbmap</code></p>
+      </article>
+      <article class="tool-card" data-cat="post" data-name="enum4linux جامع معلومات ويندوز Pulls users, groups and shares from Windows and Samba.">
+        <div class="tc-top"><code>enum4linux</code>
+          <span class="lvl l1">Beginner</span></div>
+        <p class="ar" dir="rtl" lang="ar">جامع معلومات ويندوز</p>
+        <p class="tc-desc">Pulls users, groups and shares from Windows and Samba.</p>
+        <pre class="cmd">$ enum4linux -a 10.10.10.5</pre>
+        <p class="tc-meta">Post-Exploitation · pkg <code>enum4linux</code></p>
+      </article>
+      <article class="tool-card" data-cat="post" data-name="chisel نفق الخروج TCP tunnel over HTTP for reaching internal networks.">
+        <div class="tc-top"><code>chisel</code>
+          <span class="lvl l3">Advanced</span></div>
+        <p class="ar" dir="rtl" lang="ar">نفق الخروج</p>
+        <p class="tc-desc">TCP tunnel over HTTP for reaching internal networks.</p>
+        <pre class="cmd">$ chisel client http://10.10.10.5:8080 R:socks</pre>
+        <p class="tc-meta">Post-Exploitation · pkg <code>chisel</code></p>
+      </article>
+      <article class="tool-card" data-cat="post" data-name="proxychains4 تشغيل من بروكسي Forces any tool through a SOCKS or TOR proxy.">
+        <div class="tc-top"><code>proxychains4</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">تشغيل من بروكسي</p>
+        <p class="tc-desc">Forces any tool through a SOCKS or TOR proxy.</p>
+        <pre class="cmd">$ proxychains4 nmap -sT -Pn 10.10.10.5</pre>
+        <p class="tc-meta">Post-Exploitation · pkg <code>proxychains4</code></p>
+      </article>
+      <article class="tool-card" data-cat="post" data-name="sshuttle في بي إن بالـSSH VPN over SSH with no setup on the remote side.">
+        <div class="tc-top"><code>sshuttle</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">في بي إن بالـSSH</p>
+        <p class="tc-desc">VPN over SSH with no setup on the remote side.</p>
+        <pre class="cmd">$ sshuttle -r user@10.10.10.5 10.10.10.0/24</pre>
+        <p class="tc-meta">Post-Exploitation · pkg <code>sshuttle</code></p>
+      </article>
+      <article class="tool-card" data-cat="post" data-name="socat موصّل أي حاجتين Connects any two endpoints: sockets, files, serial lines.">
+        <div class="tc-top"><code>socat</code>
+          <span class="lvl l3">Advanced</span></div>
+        <p class="ar" dir="rtl" lang="ar">موصّل أي حاجتين</p>
+        <p class="tc-desc">Connects any two endpoints: sockets, files, serial lines.</p>
+        <pre class="cmd">$ socat TCP-LISTEN:8080,fork TCP:127.0.0.1:80</pre>
+        <p class="tc-meta">Post-Exploitation · pkg <code>socat</code></p>
+      </article>
+      <article class="tool-card" data-cat="forensics" data-name="autopsy تحليل الأقراص Graphical forensic analysis of disk images.">
+        <div class="tc-top"><code>autopsy</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">تحليل الأقراص</p>
+        <p class="tc-desc">Graphical forensic analysis of disk images.</p>
+        <pre class="cmd">$ autopsy</pre>
+        <p class="tc-meta">Forensics · pkg <code>autopsy</code></p>
+      </article>
+      <article class="tool-card" data-cat="forensics" data-name="binwalk فك الملفات المتشابكة Finds and extracts embedded files inside firmware.">
+        <div class="tc-top"><code>binwalk</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">فك الملفات المتشابكة</p>
+        <p class="tc-desc">Finds and extracts embedded files inside firmware.</p>
+        <pre class="cmd">$ binwalk -e firmware.bin</pre>
+        <p class="tc-meta">Forensics · pkg <code>binwalk</code></p>
+      </article>
+      <article class="tool-card" data-cat="forensics" data-name="foremost استعادة المحذوف Recovers deleted files by carving file signatures.">
+        <div class="tc-top"><code>foremost</code>
+          <span class="lvl l2">Intermediate</span></div>
+        <p class="ar" dir="rtl" lang="ar">استعادة المحذوف</p>
+        <p class="tc-desc">Recovers deleted files by carving file signatures.</p>
+        <pre class="cmd">$ foremost -i disk.img -o out</pre>
+        <p class="tc-meta">Forensics · pkg <code>foremost</code></p>
+      </article>
+      <article class="tool-card" data-cat="forensics" data-name="steghide إخفاء جوه الصور Hides and extracts data inside images and audio.">
+        <div class="tc-top"><code>steghide</code>
+          <span class="lvl l1">Beginner</span></div>
+        <p class="ar" dir="rtl" lang="ar">إخفاء جوه الصور</p>
+        <p class="tc-desc">Hides and extracts data inside images and audio.</p>
+        <pre class="cmd">$ steghide extract -sf image.jpg</pre>
+        <p class="tc-meta">Forensics · pkg <code>steghide</code></p>
+      </article>
+      <article class="tool-card" data-cat="forensics" data-name="r2 هندسة عكسية Reverse-engineering framework in the terminal.">
+        <div class="tc-top"><code>r2</code>
+          <span class="lvl l3">Advanced</span></div>
+        <p class="ar" dir="rtl" lang="ar">هندسة عكسية</p>
+        <p class="tc-desc">Reverse-engineering framework in the terminal.</p>
+        <pre class="cmd">$ r2 ./binary</pre>
+        <p class="tc-meta">Forensics · pkg <code>radare2</code></p>
+      </article>
+      <article class="tool-card" data-cat="forensics" data-name="ghidra مفكك برامج Decompiler that turns binaries back into readable C.">
+        <div class="tc-top"><code>ghidra</code>
+          <span class="lvl l3">Advanced</span></div>
+        <p class="ar" dir="rtl" lang="ar">مفكك برامج</p>
+        <p class="tc-desc">Decompiler that turns binaries back into readable C.</p>
+        <pre class="cmd">$ ghidra</pre>
+        <p class="tc-meta">Forensics · pkg <code>ghidra</code></p>
+      </article>
+      <article class="tool-card" data-cat="forensics" data-name="gdb الديباجر The debugger, with exploit-development add-ons.">
+        <div class="tc-top"><code>gdb</code>
+          <span class="lvl l3">Advanced</span></div>
+        <p class="ar" dir="rtl" lang="ar">الديباجر</p>
+        <p class="tc-desc">The debugger, with exploit-development add-ons.</p>
+        <pre class="cmd">$ gdb ./binary</pre>
+        <p class="tc-meta">Forensics · pkg <code>gdb</code></p>
+      </article>
+  </div>
+  <p class="empty" id="empty" hidden>No tool matches that search.</p>
+</section>
+
+<footer>
+  <div class="wrap foot">
+    <div class="foot-brand">
+      <img src="assets/logo.png" alt="">
+      <div>
+        <strong>DEEPLINUX</strong>
+        <span>GO DEEP. THINK BEYOND.</span>
+      </div>
+    </div>
+    <div class="foot-links">
+      <a href="tools.html">Tools</a>
+      <a href="docs.html">Documentation</a>
+      <a href="download.html">Download</a>
+    </div>
+    <div class="foot-meta">
+      <p>Created and developed by <strong>Abdelfatah Abdelhamed</strong>.</p>
+      <p>Free and open source. Linux® is a registered trademark of Linus Torvalds.</p>
+    </div>
+  </div>
+</footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

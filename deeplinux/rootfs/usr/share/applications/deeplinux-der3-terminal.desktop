@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=DEEPLINUX · درع (ترمنال)
+Comment=أدوات درع في سطر الأوامر
+Exec=x-terminal-emulator -e /usr/local/bin/der3
+Icon=deeplinux
+Terminal=true
+Categories=Security;Network;System;TerminalEmulator;
+StartupNotify=true

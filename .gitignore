@@ -1,0 +1,21 @@
+# مخرجات البناء (live-build)
+/config/
+/chroot/
+/binary/
+/cache/
+/live-image-*
+/output/
+*.iso
+*.iso.zsync
+*.log
+
+# شجرة variant المتولدة من tools/prepare.py
+/kali-config/variant-deeplinux/includes.chroot/
+/kali-config/variant-deeplinux/includes.binary/
+/kali-config/variant-deeplinux/bootloaders/
+/kali-config/variant-deeplinux/package-lists/deeplinux-tools.list.chroot
+
+# واجهة der3 المتولدة
+/deeplinux/der3/gui/der3.html
+__pycache__/
+*.pyc

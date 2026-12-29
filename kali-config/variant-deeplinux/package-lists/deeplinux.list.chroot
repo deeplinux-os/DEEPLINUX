@@ -1,0 +1,28 @@
+## DEEPLINUX — الحزم الأساسية (مكتوبة بالإيد)
+## الأساس كالي rolling + سطح مكتب XFCE خفيف + دعم عربي كامل.
+## أدوات درع نفسها بتتولد آلي في: deeplinux-tools.list.chroot
+
+## نواة كالي وسطح المكتب
+kali-linux-core
+kali-desktop-live
+kali-desktop-xfce
+kali-linux-default
+
+## العربي: لغة + خطوط + كيبورد مصري
+locales
+fonts-noto-core
+fonts-noto-color-emoji
+fonts-hosny-amiri
+fonts-liberation
+console-setup
+keyboard-configuration
+
+## شاشة البوت والدخول
+plymouth
+plymouth-themes
+lightdm
+lightdm-gtk-greeter
+
+## الواجهة والمتصفح
+python3
+firefox-esr

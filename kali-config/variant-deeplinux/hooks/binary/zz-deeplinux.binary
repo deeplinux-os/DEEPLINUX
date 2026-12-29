@@ -1,0 +1,19 @@
+#!/bin/sh
+# DEEPLINUX — خطاف binary: بيعدّل نصوص قائمة البوت اللي بيولّدها live-build
+# (الاسم الافتراضي "Live system (amd64)" بييجي من live-build نفسه).
+# لو live-build غيّر صياغته، الـsed مالوش تأثير ومش بيكسر البناء.
+
+if [ -f boot/grub/grub.cfg ]; then
+  sed -i \
+    -e 's/Live system (amd64)/DEEPLINUX Live/g' \
+    -e 's/Live system (i386)/DEEPLINUX Live/g' \
+    -e 's/Live system (/DEEPLINUX Live (/g' \
+    boot/grub/grub.cfg
+fi
+
+for f in boot/isolinux/live.cfg boot/isolinux/isolinux.cfg; do
+  [ -f "$f" ] || continue
+  sed -i -e 's/Live system (/DEEPLINUX Live (/g' "$f"
+done
+
+exit 0

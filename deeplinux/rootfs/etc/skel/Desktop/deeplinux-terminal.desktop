@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=DEEPLINUX · ترمنال
+Comment=ترمنال درع
+Exec=x-terminal-emulator
+Icon=utilities-terminal
+Terminal=true
+Categories=System;TerminalEmulator;
+StartupNotify=true

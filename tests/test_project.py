@@ -1,0 +1,385 @@
+# -*- coding: utf-8 -*-
+"""DEEPLINUX — اختبارات كل حاجة ممكن تتأكد من غير root ولا بناء ISO.
+
+    python3 -m unittest discover -s tests -v
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+
+import yaml
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+VARIANT = os.path.join(ROOT, "kali-config", "variant-deeplinux")
+COMMON = os.path.join(ROOT, "kali-config", "common")
+PAYLOAD = os.path.join(ROOT, "deeplinux")
+CHROOT = os.path.join(VARIANT, "includes.chroot")
+SNAP = os.path.join(PAYLOAD, "packages", "kali-index-snapshot.json")
+
+
+def read(*p):
+    with open(os.path.join(ROOT, *p), encoding="utf-8") as f:
+        return f.read()
+
+
+def py(*args, **kw):
+    return subprocess.run([sys.executable, *args], capture_output=True, text=True, **kw)
+
+
+_PREPARED = []
+
+
+def ensure_prepared():
+    """بيجهّز شجرة البناء مرة واحدة لكل تشغيل اختبارات."""
+    if _PREPARED:
+        return
+    r = py(os.path.join(ROOT, "tools", "prepare.py"), cwd=ROOT)
+    assert r.returncode == 0, r.stderr + r.stdout
+    _PREPARED.append(True)
+
+
+class Prepared(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        ensure_prepared()
+
+    def test_prepare_check_passes(self):
+        r = py(os.path.join(ROOT, "tools", "prepare.py"), "--check", cwd=ROOT)
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+
+class OverlayTest(Prepared):
+    """نفس منطق auto/config: common الأول، وبعده الـvariant فوقه."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.cfg = tempfile.mkdtemp(prefix="dl-config-")
+        shutil.copytree(COMMON, cls.cfg, dirs_exist_ok=True)
+        shutil.copytree(VARIANT, cls.cfg, dirs_exist_ok=True)  # زي cp -rTL
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.cfg, ignore_errors=True)
+
+    def p(self, *parts):
+        return os.path.join(self.cfg, *parts)
+
+    def test_our_boot_files_win(self):
+        with open(self.p("bootloaders/grub-pc/grub.cfg"), encoding="utf-8") as f:
+            self.assertIn("DEEPLINUX", f.read())
+        for f in ("bootloaders/grub-pc/splash.png",
+                  "bootloaders/grub-pc/theme/theme.txt",
+                  "bootloaders/syslinux_common/menu.cfg",
+                  "bootloaders/syslinux_common/live.cfg.in",
+                  "includes.binary/isolinux/splash.png",
+                  "includes.chroot/etc/os-release",
+                  "package-lists/deeplinux.list.chroot"):
+            self.assertTrue(os.path.isfile(self.p(f)), f"{f} مش موجود بعد الدمج")
+
+    def test_kali_files_survive(self):
+        # ملفات كالي اللي إحنا مش بنلمسها لازم تفضل موجودة
+        for f in ("includes.chroot/etc/live/config.conf.d/kali.conf",
+                  "includes.chroot/usr/lib/live/config/0031-kali-user-setup",
+                  "hooks/live/kali-hacks.chroot",
+                  "package-lists/standard.list.chroot",
+                  "bootloaders/grub-pc/config.cfg"):
+            self.assertTrue(os.path.isfile(self.p(f)), f"{f} اتشال بالغلط")
+
+    def test_grub_placeholders_kept(self):
+        g = read("kali-config", "variant-deeplinux", "bootloaders", "grub-pc", "grub.cfg")
+        for token in ("@LINUX_LIVE@", "@KERNEL_LIVE@", "@INITRD_LIVE@",
+                      "@APPEND_LIVE@", "@ENABLE_INSTALL_MENU@", "@ENABLE_MEMTEST@"):
+            self.assertIn(token, g, f"placeholder {token} ضاع — البوت هيكسر")
+
+
+class PackageTest(Prepared):
+    def setUp(self):
+        self.snap = json.load(open(SNAP, encoding="utf-8"))
+        self.core = [l.strip() for l in read("kali-config", "variant-deeplinux", "package-lists",
+                                             "deeplinux.list.chroot").splitlines()
+                     if l.strip() and not l.startswith("#")]
+        self.tools = [l.strip() for l in read("kali-config", "variant-deeplinux", "package-lists",
+                                              "deeplinux-tools.list.chroot").splitlines()
+                      if l.strip() and not l.startswith("#")]
+
+    def test_every_package_exists_in_kali(self):
+        known = self.snap["packages"]
+        for p in self.core + self.tools:
+            self.assertIn(p, known, f"{p} مش موجود في لقطة فهرس كالي")
+            self.assertIsNotNone(known[p]["version"], f"{p} من غير إصدار في اللقطة")
+
+    def test_no_duplicates(self):
+        for name, lst in (("core", self.core), ("tools", self.tools)):
+            self.assertEqual(len(lst), len(set(lst)), f"حزم مكررة في {name}")
+
+    def test_catalog_fully_covered(self):
+        cat = json.load(open(os.path.join(PAYLOAD, "der3", "catalog", "der3-catalog.json"),
+                             encoding="utf-8"))
+        over = {"netcat": "netcat-traditional"}
+        want = {over.get(t["pkg"], t["pkg"]) for t in cat["tools"]}
+        self.assertTrue(want.issubset(set(self.tools)), f"ناقص: {want - set(self.tools)}")
+        self.assertEqual(len(cat["tools"]), 60)
+
+    def test_tools_list_is_generated(self):
+        r = py(os.path.join(ROOT, "tools", "gen_packages.py"), "--check", cwd=ROOT)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+
+class BrandingTest(Prepared):
+    def img(self, *p):
+        return Image.open(os.path.join(CHROOT, *p))
+
+    def test_single_user_wallpaper(self):
+        d = os.path.join(CHROOT, "usr/share/backgrounds/deeplinux")
+        files = sorted(os.listdir(d))
+        self.assertEqual(files, ["deeplinux-wallpaper.png"], f"فيه خلفيات زيادة: {files}")
+        self.assertEqual(Image.open(os.path.join(d, files[0])).size, (1672, 941))
+
+    def test_wallpaper_is_the_users_art_untouched(self):
+        src = open(os.path.join(PAYLOAD, "branding", "assets",
+                                "deeplinux-wallpaper.png"), "rb").read()
+        dst = open(os.path.join(CHROOT, "usr/share/backgrounds/deeplinux",
+                                "deeplinux-wallpaper.png"), "rb").read()
+        self.assertEqual(src, dst, "الخلفية اتعاد ترميزها أو اتعدلت")
+
+    def test_no_wallpaper_picker_alternatives(self):
+        hook = read("kali-config", "variant-deeplinux", "hooks", "live", "zz-deeplinux.chroot")
+        self.assertIn("/usr/share/backgrounds", hook)
+        self.assertIn("rm -rf", hook)
+
+    def test_boot_splash_sizes_match_kali(self):
+        self.assertEqual(self.img("..", "bootloaders", "grub-pc", "splash.png").size, (1024, 768))
+        self.assertEqual(self.img("..", "includes.binary", "isolinux", "splash.png").size, (640, 480))
+
+    def test_logo_aspect_ratio_preserved(self):
+        src = Image.open(os.path.join(PAYLOAD, "branding", "logo",
+                                      "deeplinux-logo-transparent.png"))
+        want = src.width / src.height
+        ply = self.img("usr/share/plymouth/themes/deeplinux", "logo.png")
+        got = ply.width / ply.height
+        self.assertAlmostEqual(got, want, delta=0.01,
+                               msg="الشعار اتمدّد أو اتقص في شاشة البوت")
+
+    def test_icon_set_present(self):
+        for s in (32, 64, 128, 256, 512):
+            p = os.path.join(CHROOT, f"usr/share/icons/hicolor/{s}x{s}/apps/deeplinux.png")
+            self.assertTrue(os.path.isfile(p), f"أيقونة {s} ناقصة")
+            self.assertEqual(Image.open(p).size, (s, s))
+
+    def test_cairo_font_shipped(self):
+        f = os.path.join(CHROOT, "usr/share/fonts/truetype/deeplinux/Cairo.ttf")
+        self.assertGreater(os.path.getsize(f), 100_000)
+
+
+class BootChainTest(Prepared):
+    def test_grub_theme_points_at_real_files(self):
+        theme = read("kali-config", "variant-deeplinux", "bootloaders", "grub-pc",
+                     "theme", "theme.txt")
+        m = re.search(r'desktop-image:\s*"\.\./([^"]+)"', theme)
+        self.assertIsNotNone(m, "desktop-image مش موجود في الثيم")
+        target = os.path.join(VARIANT, "bootloaders", "grub-pc", m.group(1))
+        self.assertTrue(os.path.isfile(target), f"الثيم بيشاور على {m.group(1)} ومش موجود")
+        for k in ("c", "e", "w"):
+            self.assertTrue(os.path.isfile(os.path.join(
+                VARIANT, "bootloaders", "grub-pc", "theme", f"select_{k}.png")))
+
+    def test_grub_menu_says_deeplinux(self):
+        g = read("kali-config", "variant-deeplinux", "bootloaders", "grub-pc", "grub.cfg")
+        self.assertIn("DEEPLINUX", g)
+        self.assertNotIn("Live system (", g)
+
+    def test_plymouth_theme_complete(self):
+        d = os.path.join(CHROOT, "usr/share/plymouth/themes/deeplinux")
+        conf = open(os.path.join(d, "deeplinux.plymouth"), encoding="utf-8").read()
+        self.assertIn("ModuleName=script", conf)
+        script = open(os.path.join(d, "deeplinux.script"), encoding="utf-8").read()
+        self.assertIn('Image("logo.png")', script)
+        self.assertTrue(os.path.isfile(os.path.join(d, "logo.png")))
+        # الإعدادات لازم تطابق اسم الثيم
+        pd = open(os.path.join(CHROOT, "etc/plymouth/plymouthd.conf"), encoding="utf-8").read()
+        self.assertIn("Theme=deeplinux", pd)
+
+    def test_lightdm_background_exists(self):
+        conf = open(os.path.join(CHROOT, "etc/lightdm/lightdm-gtk-greeter.conf"),
+                    encoding="utf-8").read()
+        m = re.search(r"^background=(.+)$", conf, re.M)
+        self.assertIsNotNone(m)
+        self.assertTrue(os.path.isfile(os.path.join(CHROOT, m.group(1).lstrip("/"))),
+                        "خلفية شاشة الدخول مش موجودة")
+        self.assertIn("Cairo", conf)
+
+    def test_xfce_wallpaper_exists(self):
+        p = os.path.join(CHROOT, "etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml")
+        tree = ET.parse(p)
+        images = [e.get("value") for e in tree.iter("property") if e.get("name") == "last-image"]
+        self.assertTrue(images, "مفيش خلفية في إعدادات XFCE")
+        self.assertEqual(set(images), {"/usr/share/backgrounds/deeplinux/deeplinux-wallpaper.png"})
+        styles = [e.get("value") for e in tree.iter("property") if e.get("name") == "image-style"]
+        self.assertTrue(all(s == "5" for s in styles), "نمط الخلفية لازم zoom (مش تمديد)")
+        for i in set(images):
+            self.assertTrue(os.path.isfile(os.path.join(CHROOT, i.lstrip("/"))), i)
+
+    def test_desktop_entries_exec_targets_exist(self):
+        d = os.path.join(CHROOT, "usr/share/applications")
+        for name in os.listdir(d):
+            if not name.endswith(".desktop"):
+                continue
+            txt = open(os.path.join(d, name), encoding="utf-8").read()
+            ex = re.search(r"^Exec=(.+)$", txt, re.M).group(1).split()[0]
+            # أوامر النظام (زي x-terminal-emulator) بتيجي من الحزم مش من حمولتنا
+            if not ex.startswith("/usr/local/") and not ex.startswith("/usr/share/"):
+                continue
+            self.assertTrue(os.path.isfile(os.path.join(CHROOT, ex.lstrip("/"))),
+                            f"{name}: Exec بيشاور على {ex} ومش موجود")
+
+    def test_hooks_are_valid_shell(self):
+        for p in ("hooks/live/zz-deeplinux.chroot", "hooks/binary/zz-deeplinux.binary"):
+            f = os.path.join(VARIANT, p)
+            self.assertTrue(os.path.isfile(f), p)
+            r = subprocess.run(["sh", "-n", f], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, f"{p}: {r.stderr}")
+
+
+class SystemConfigTest(Prepared):
+    def test_os_release_branding(self):
+        txt = open(os.path.join(CHROOT, "etc/os-release"), encoding="utf-8").read()
+        d = dict(re.findall(r"^([A-Z_]+)=(.*)$", txt, re.M))
+        self.assertIn("DEEPLINUX", d["PRETTY_NAME"].strip('"'))
+        self.assertEqual(d["NAME"].strip('"'), "DEEPLINUX")
+        self.assertEqual(d["ID"], "deeplinux")
+        self.assertEqual(d["VERSION_CODENAME"].strip('"'), "deeplinux")
+
+    def test_locale_and_keyboard(self):
+        loc = open(os.path.join(CHROOT, "etc/default/locale"), encoding="utf-8").read()
+        self.assertIn("LANG=ar_EG.UTF-8", loc)
+        kb = open(os.path.join(CHROOT, "etc/default/keyboard"), encoding="utf-8").read()
+        self.assertIn('XKBLAYOUT="eg,us"', kb)
+
+    def test_auto_config_branding(self):
+        c = read("auto", "config")
+        for s in ('--iso-volume "DEEPLINUX Live"', '--iso-application "DEEPLINUX"',
+                  "hostname=deeplinux", "locales=ar_EG.UTF-8", "keyboard-layouts=eg,us",
+                  "timezone=Africa/Cairo"):
+            self.assertIn(s, c)
+        # منطق الدمج لازم يفضل زي ما هو
+        self.assertIn("cp -rT kali-config/common config", c)
+        self.assertIn('cp -rTL "kali-config/variant-$variant" config', c)
+
+    def test_iso_filename(self):
+        b = read("build.sh")
+        self.assertIn('${DISTRO_NAME:-deeplinux}', b)
+
+
+class ProductSurfaceTest(Prepared):
+    """مفيش أي ذكر لكالي في أي حاجة المستخدم بيشوفها."""
+
+    ALLOW = ("0031-kali-user-setup", "config.conf.d/kali.conf", "package-lists/")
+    SCAN_DIRS = ("includes.chroot", "bootloaders", "includes.binary")
+
+    def test_no_kali_on_the_surface(self):
+        hits = []
+        for d in self.SCAN_DIRS:
+            base = os.path.join(VARIANT, d)
+            for root, _, files in os.walk(base):
+                for f in files:
+                    path = os.path.join(root, f)
+                    rel = os.path.relpath(path, VARIANT)
+                    if any(a in rel for a in self.ALLOW):
+                        continue
+                    if os.path.getsize(path) > 2_000_000 or f.endswith((".png", ".ttf", ".otf")):
+                        continue
+                    try:
+                        txt = open(path, encoding="utf-8", errors="ignore").read()
+                    except Exception:
+                        continue
+                    txt = re.sub(r"data:[^\"']*?base64,[A-Za-z0-9+/=]+", "DATA", txt)
+                    if "kali" in txt.lower():
+                        line = next((l.strip() for l in txt.splitlines()
+                                     if "kali" in l.lower()), "")
+                        hits.append(f"{rel}: {line[:80]}")
+        self.assertEqual(hits, [], "ذكر لكالي في سطح المنتج:\n" + "\n".join(hits))
+
+    def test_asset_generator_has_no_kali_text(self):
+        src = read("tools", "make_assets.py")
+        self.assertNotIn("KALI", src.upper())
+
+    def test_live_user_is_deeplinux(self):
+        conf = open(os.path.join(CHROOT, "etc/live/config.conf.d/zz-deeplinux.conf"),
+                    encoding="utf-8").read()
+        self.assertIn('LIVE_USERNAME="deeplinux"', conf)
+        self.assertIn('LIVE_HOSTNAME="deeplinux"', conf)
+        setup = open(os.path.join(CHROOT, "usr/lib/live/config/0031-kali-user-setup"),
+                     encoding="utf-8").read()
+        self.assertIn("${LIVE_USERNAME:-deeplinux}", setup)
+
+
+class Der3PayloadTest(Prepared):
+    def test_installed_path_is_searched(self):
+        src = open(os.path.join(CHROOT, "usr/local/bin/der3"), encoding="utf-8").read()
+        self.assertIn("/usr/share/der3/catalog/der3-catalog.json", src)
+
+    def test_der3_runs(self):
+        r = py(os.path.join(CHROOT, "usr/local/bin/der3"), "--version")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("1.0", r.stdout)
+
+    def test_catalog_loaded_by_der3(self):
+        env = dict(os.environ, DER3_CATALOG=os.path.join(
+            CHROOT, "usr/share/der3/catalog/der3-catalog.json"))
+        r = py(os.path.join(CHROOT, "usr/local/bin/der3"), "cats", env=env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        for section in ("جمع المعلومات", "فحص الويب", "التحليل الجنائي"):
+            self.assertIn(section, r.stdout)
+
+    def test_ui_built_offline(self):
+        html = open(os.path.join(CHROOT, "usr/share/der3/gui/der3.html"), encoding="utf-8").read()
+        self.assertIn('dir="rtl"', html)
+        self.assertIn("DEEPLINUX", html)
+        self.assertIn("data:font/ttf;base64,", html)   # الخط مدموج: بيشتغل أوفلاين
+        self.assertIn("data:image/png;base64,", html)  # الشعار مدموج
+
+    def test_autostart_opens_ui(self):
+        a = open(os.path.join(CHROOT, "etc/xdg/autostart/deeplinux-welcome.desktop"),
+                 encoding="utf-8").read()
+        self.assertIn("deeplinux-welcome", a)
+        script = os.path.join(CHROOT, "usr/local/bin/deeplinux-welcome")
+        self.assertTrue(os.access(script, os.X_OK))
+        r = subprocess.run(["sh", "-n", script], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+
+class WorkflowTest(unittest.TestCase):
+    def setUp(self):
+        with open(os.path.join(ROOT, ".github/workflows/build-iso.yml"), encoding="utf-8") as f:
+            self.wf = yaml.safe_load(f)
+
+    def test_builds_on_kali_container(self):
+        job = self.wf["jobs"]["iso"]
+        self.assertIn("kalilinux/kali-rolling", job["container"]["image"])
+        self.assertIn("--privileged", job["container"]["options"])
+        self.assertGreaterEqual(job["timeout-minutes"], 180)
+
+    def test_steps(self):
+        runs = " ".join(s.get("run", "") for s in self.wf["jobs"]["iso"]["steps"])
+        self.assertIn("--variant deeplinux", runs)
+        self.assertIn("tools/prepare.py", runs)
+        self.assertIn("sha256sum", runs)
+        uses = [s.get("uses", "") for s in self.wf["jobs"]["iso"]["steps"]]
+        self.assertTrue(any("upload-artifact" in u for u in uses), "مفيش رفع للـartifact")
+        self.assertTrue(any("checkout" in u for u in uses))
+
+    def test_frees_disk_space(self):
+        names = [s.get("name", "") for s in self.wf["jobs"]["iso"]["steps"]]
+        self.assertTrue(any("disk" in n.lower() for n in names))
+
+
+if __name__ == "__main__":
+    unittest.main()

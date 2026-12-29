@@ -1,0 +1,67 @@
+#!/bin/sh
+# DEEPLINUX — خطاف chroot: بيخلّص كل حاجة محتاجة تتنفذ جوه النظام.
+# (اسمه بيبدأ بـzz عشان يشتغل بعد خطافات كالي، فآخر initramfs يبقى بتاعنا)
+
+echo "[deeplinux] hook: start"
+
+## 1) اللغة العربية
+if [ -f /etc/locale.gen ]; then
+  sed -i 's/^# *\(ar_EG.UTF-8\)/\1/' /etc/locale.gen || true
+  grep -q '^ar_EG.UTF-8' /etc/locale.gen || echo 'ar_EG.UTF-8 UTF-8' >> /etc/locale.gen
+  sed -i 's/^# *\(en_US.UTF-8\)/\1/' /etc/locale.gen || true
+  grep -q '^en_US.UTF-8' /etc/locale.gen || echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen
+  if command -v locale-gen >/dev/null 2>&1; then
+    locale-gen || echo "[deeplinux] WARN: locale-gen failed"
+  fi
+fi
+
+## 2) شاشة البوت (Plymouth)
+if command -v plymouth-set-default-theme >/dev/null 2>&1; then
+  plymouth-set-default-theme -R deeplinux \
+    || plymouth-set-default-theme deeplinux \
+    || echo "[deeplinux] WARN: plymouth theme not applied"
+else
+  echo "[deeplinux] WARN: plymouth-set-default-theme not found"
+fi
+if [ ! -f /etc/plymouth/plymouthd.conf ]; then
+  mkdir -p /etc/plymouth
+  printf '[Daemon]\nTheme=deeplinux\n' > /etc/plymouth/plymouthd.conf
+fi
+
+## 3) أدوات درع: صلاحيات + فحص إن الأداة بتشتغل فعلاً
+chmod 0755 /usr/local/bin/der3 /usr/local/bin/deeplinux-welcome 2>/dev/null || true
+if [ -x /usr/local/bin/der3 ]; then
+  /usr/local/bin/der3 --version >/dev/null 2>&1 \
+    || echo "[deeplinux] WARN: der3 did not run inside the chroot"
+fi
+
+## 4) ملفات المستخدم الحيّ (خلفية + أيقونات على سطح المكتب)
+for home in /home/*; do
+  [ -d "$home" ] || continue
+  mkdir -p "$home/Desktop" "$home/.config/xfce4/xfconf/xfce-perchannel-xml"
+  cp -f /etc/skel/Desktop/*.desktop "$home/Desktop/" 2>/dev/null || true
+  chmod +x "$home/Desktop/"*.desktop 2>/dev/null || true
+  cp -f /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml \
+        "$home/.config/xfce4/xfconf/xfce-perchannel-xml/" 2>/dev/null || true
+  chown -R --reference="$home" "$home/Desktop" "$home/.config" 2>/dev/null || true
+done
+
+## 4b) خلفية واحدة بس في النظام (مفيش بدائل في إعدادات الشكل)
+find /usr/share/backgrounds -mindepth 1 -maxdepth 1 ! -name deeplinux -exec rm -rf {} + 2>/dev/null || true
+find /usr/share/backgrounds/deeplinux -mindepth 1 ! -name 'deeplinux-wallpaper.png' -delete 2>/dev/null || true
+rm -rf /usr/share/xfce4/backdrops/* 2>/dev/null || true
+
+## 5) كاشات الأيقونات والقوائم
+command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor 2>/dev/null || true
+command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database /usr/share/applications 2>/dev/null || true
+
+## 6) فحص إن ملفات الهوية موجودة
+for f in /usr/share/backgrounds/deeplinux/deeplinux-wallpaper.png \
+         /usr/share/plymouth/themes/deeplinux/deeplinux.script \
+         /usr/share/plymouth/themes/deeplinux/logo.png \
+         /usr/share/der3/catalog/der3-catalog.json \
+         /usr/share/der3/gui/der3.html; do
+  [ -e "$f" ] || echo "[deeplinux] WARN: missing $f"
+done
+
+echo "[deeplinux] hook: done"

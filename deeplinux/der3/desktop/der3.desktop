@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=درع
+Name[en]=Der3
+GenericName=Arabic Cybersecurity Toolkit
+Comment=طبقة أمن سيبراني عربية جوه DEEPLINUX
+Comment[en]=Arabic cybersecurity toolkit for DEEPLINUX
+Exec=der3 gui
+Icon=security-high
+Terminal=false
+Categories=Security;Network;System;
+Keywords=security;hacking;arabic;درع;اختراق;أمن;
+StartupNotify=true

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=DEEPLINUX Welcome
+Comment=Opens the der3 Arabic toolkit UI at login
+Exec=/usr/local/bin/deeplinux-welcome
+OnlyShowIn=XFCE;
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

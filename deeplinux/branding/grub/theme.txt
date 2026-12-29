@@ -1,0 +1,62 @@
+# DEEPLINUX — GRUB theme (UEFI + BIOS)
+# نفس لغة تصميم واجهة der3: خلفية غامقة، بنفسجي، وزجاج.
+title-text: ""
+desktop-image: "../splash.png"
+desktop-color: "#08070F"
+terminal-left: "0"
+terminal-top: "0"
+terminal-width: "100%"
+terminal-height: "100%"
+terminal-border: "0"
+
++ label {
+  top = 30%
+  left = 0
+  width = 100%
+  height = 34
+  align = "center"
+  color = "#F2F0FA"
+  font = "Sans 15"
+  text = "DEEPLINUX 1.0  ·  GO DEEP. THINK BEYOND."
+}
+
++ label {
+  top = 34%
+  left = 0
+  width = 100%
+  height = 24
+  align = "center"
+  color = "#A78BFA"
+  font = "Sans 10"
+  text = "Arabic cybersecurity live system  ·  open source  ·  free"
+}
+
++ boot_menu {
+  left = 14%
+  width = 72%
+  top = 42%
+  height = 38%
+  item_color = "#E6E3F4"
+  selected_item_color = "#FFFFFF"
+  item_height = 36
+  item_padding = 0
+  item_spacing = 4
+  icon_width = 0
+  icon_height = 0
+  selected_item_pixmap_style = "select_*.png"
+}
+
++ vbox {
+  top = 100%-58
+  left = 14%
+  + hbox {
+    top = 0
+    left = 18%
+    + label {text = "Enter: " font = "Sans 10" color = "#FFFFFF" align = "left"}
+    + label {text = "Boot              " font = "Sans 10" color = "#9A96B4" align = "left"}
+    + label {text = "E:     " font = "Sans 10" color = "#FFFFFF" align = "left"}
+    + label {text = "Edit             " font = "Sans 10" color = "#9A96B4" align = "left"}
+    + label {text = "C:     " font = "Sans 10" color = "#FFFFFF" align = "left"}
+    + label {text = "Command line" font = "Sans 10" color = "#9A96B4" align = "left"}
+  }
+}

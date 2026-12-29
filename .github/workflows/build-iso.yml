@@ -1,0 +1,112 @@
+name: Build DEEPLINUX ISO
+
+# بيبني الـISO على سيرفر GitHub مجاناً (runner) وينزّله كـartifact.
+# المدة المتوقعة: 60–120 دقيقة لصورة كاملة (kali-linux-default).
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "DEEPLINUX version (goes in the file name)"
+        required: false
+        default: "1.0"
+  push:
+    branches: [main]
+    paths:
+      - "deeplinux/**"
+      - "kali-config/variant-deeplinux/**"
+      - "auto/**"
+      - "build.sh"
+      - "tools/**"
+      - ".github/workflows/build-iso.yml"
+
+concurrency:
+  group: deeplinux-iso-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  DEBIAN_FRONTEND: noninteractive
+  DEEPLINUX_VERSION: ${{ github.event.inputs.version || '1.0' }}
+
+jobs:
+  iso:
+    name: Live ISO (Kali rolling base, XFCE, der3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    container:
+      image: kalilinux/kali-rolling
+      options: --privileged
+
+    steps:
+      - name: Show environment
+        run: |
+          cat /etc/os-release | head -3
+          df -h /
+          nproc
+          free -m
+
+      - name: Free disk space
+        # الـrunner الافتراضي فيه ~14GB فاضي، والبناء محتاج أكتر.
+        run: |
+          rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/local/share/boost || true
+          apt-get clean
+          df -h /
+
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            live-build cdebootstrap debootstrap apt-utils \
+            xorriso squashfs-tools mtools dosfstools \
+            isolinux syslinux-common syslinux-efi \
+            grub-pc-bin grub-efi-amd64-bin grub-efi-amd64-signed shim-signed \
+            rsync file python3 ca-certificates git curl zstd xz-utils
+          lb --version || true
+
+      - name: Prepare build tree
+        run: |
+          python3 tools/prepare.py
+          python3 tools/gen_packages.py --check
+          echo "--- packages in the image:"
+          cat kali-config/variant-deeplinux/package-lists/*.list.chroot | grep -v '^#' | grep -v '^$' | sort -u | wc -l
+
+      - name: Build ISO
+        run: |
+          ./build.sh --variant deeplinux --version "${DEEPLINUX_VERSION}" --verbose
+
+      - name: Verify and checksum
+        run: |
+          set -euo pipefail
+          ls -lh output/ || true
+          ISO=$(ls output/*.iso | head -1)
+          test -n "$ISO"
+          SIZE=$(stat -c%s "$ISO")
+          echo "ISO: $ISO ($((SIZE/1024/1024)) MiB)"
+          test "$SIZE" -gt 1500000000 || { echo "ISO smaller than 1.5GB - build probably failed"; exit 1; }
+          sha256sum "$ISO" | tee "output/SHA256SUMS"
+
+      - name: Upload ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: deeplinux-iso-${{ env.DEEPLINUX_VERSION }}
+          path: |
+            output/*.iso
+            output/SHA256SUMS
+            output/*.log
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## DEEPLINUX build"
+            echo ""
+            echo "- variant: \`deeplinux\`"
+            echo "- version: \`${DEEPLINUX_VERSION}\`"
+            echo "- base: kali-rolling (Kali live-build fork, pinned)"
+            ls -lh output/ 2>/dev/null || echo "- no output directory"
+          } >> "$GITHUB_STEP_SUMMARY"

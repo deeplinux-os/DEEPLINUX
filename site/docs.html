@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documentation — DEEPLINUX</title>
+<meta name="description" content="Install DEEPLINUX, use the der3 toolkit and build the image yourself.">
+<meta name="theme-color" content="#07060D">
+<meta property="og:title" content="Documentation — DEEPLINUX">
+<meta property="og:description" content="Install DEEPLINUX, use the der3 toolkit and build the image yourself.">
+<meta property="og:image" content="assets/wallpaper.png">
+<link rel="icon" href="assets/logo-256.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="announce"><span class="dot"></span> Pre-release · v1.0 is in development · no public ISO yet</div>
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="index.html">
+      <img src="assets/logo.png" alt="DEEPLINUX logo">
+      <span>DEEPLINUX</span>
+    </a>
+    <nav><a href="index.html">Overview</a><a href="tools.html">Tools</a><a href="docs.html" class=active>Documentation</a><a href="download.html">Download</a></nav>
+    <a class="nav-cta" href="download.html">Get DEEPLINUX</a>
+    <button class="burger" aria-label="Menu">≡</button>
+  </div>
+</header>
+
+<section class="wrap page-head">
+  <h1>Documentation</h1>
+  <p class="lede">Everything you need to run DEEPLINUX, use the toolkit and build the image
+    yourself.</p>
+</section>
+
+<section class="wrap doc">
+  <aside class="toc">
+    <a href="#requirements">Requirements</a>
+    <a href="#install">Install to a USB stick</a>
+    <a href="#first-boot">First boot</a>
+    <a href="#toolkit">Using der3</a>
+    <a href="#build">Build the image</a>
+    <a href="#status">Project status</a>
+    <a href="#faq">FAQ</a>
+  </aside>
+
+  <div class="doc-body">
+    <h2 id="requirements">Requirements</h2>
+    <ul>
+      <li>A 64-bit x86 machine with at least 4 GB of RAM (8 GB for heavy tooling).</li>
+      <li>A USB stick of 8 GB or more.</li>
+      <li>UEFI or legacy BIOS — both are supported.</li>
+      <li>An existing Linux or Windows machine to write the stick from.</li>
+    </ul>
+
+    <h2 id="install">Install to a USB stick</h2>
+    <p>Write the image to the stick, then boot from it. Nothing is installed on the host disk
+      unless you choose the installer.</p>
+    <pre class="code"><code># 1. verify the download
+sha256sum -c SHA256SUMS
+
+# 2. write it (replace sdX with your stick — this erases it)
+sudo dd if=deeplinux-1.0-live-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync</code></pre>
+    <p class="note">On Windows, use balenaEtcher or Rufus in DD mode. Double-check the device name
+      before running <code>dd</code>: it destroys everything on the target.</p>
+
+    <h2 id="first-boot">First boot</h2>
+    <ol>
+      <li>At the boot menu choose <strong>DEEPLINUX Live</strong>. The forensic entry mounts
+        nothing; the persistence entries keep your changes on the stick.</li>
+      <li>The system boots into an Arabic XFCE desktop as the <code>deeplinux</code> user.</li>
+      <li>The der3 toolkit opens at login. Close it and reopen from the desktop icon or with
+        <code>der3 gui</code>.</li>
+    </ol>
+
+    <h2 id="toolkit">Using der3</h2>
+    <p>der3 is the Arabic toolkit inside DEEPLINUX. It works in the terminal and in the browser.</p>
+    <pre class="code"><code>der3                    # sections overview
+der3 ls web             # tools in one section
+der3 show sqlmap        # Arabic explanation, level and example
+der3 find حقن            # Arabic search (ignores hamza and taa marbuta)
+der3 run nmap -sV 10.10.10.5
+der3 doctor             # what is installed, what is missing
+der3 gui                # the graphical interface</code></pre>
+
+    <h2 id="build">Build the image</h2>
+    <p>The image is built with <code>live-build</code> from the repository. The recommended route
+      is the GitHub Actions workflow: it runs inside a Debian-based container, frees disk space,
+      builds, verifies the ISO size, and uploads the ISO with a SHA-256 checksum.</p>
+    <pre class="code"><code># on any Debian-based host with root
+sudo apt install -y live-build cdebootstrap debootstrap apt-utils xorriso \
+     squashfs-tools mtools dosfstools isolinux syslinux-common syslinux-efi \
+     grub-pc-bin grub-efi-amd64-bin rsync file python3
+
+sudo ./deeplinux-build.sh --verbose
+# → output/deeplinux-1.0-live-amd64.iso</code></pre>
+    <p>Expect 60–120 minutes for a full image, and about 20 GB of free disk space.</p>
+
+    <h2 id="status">Project status</h2>
+    <p>DEEPLINUX 1.0 is <strong>pre-release</strong>. The build project, the branding, the
+      Arabic layer and the toolkit are complete and covered by automated tests, but
+      <strong>no image has been built and booted yet</strong>. The first build is what proves the
+      boot chain, the Arabic desktop and the installer.</p>
+
+    <h2 id="faq">FAQ</h2>
+    <dl class="faq">
+      <dt>Is DEEPLINUX a new distribution?</dt>
+      <dd>It is a complete, bootable system built from upstream open-source packages, with its own
+        identity, its own Arabic layer and its own build pipeline. The tools are not rewritten:
+        they are curated, documented in Arabic and shipped together.</dd>
+      <dt>Do I need to know Arabic to use it?</dt>
+      <dd>No. The toolkit's interface and documentation are Arabic, but every command is standard
+        and the desktop works in English too.</dd>
+      <dt>Can I install it to a disk?</dt>
+      <dd>The image includes an installer entry in the boot menu, in addition to live and
+        persistence modes.</dd>
+      <dt>Does it phone home?</dt>
+      <dd>No telemetry, no account, no licence server.</dd>
+    </dl>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot">
+    <div class="foot-brand">
+      <img src="assets/logo.png" alt="">
+      <div>
+        <strong>DEEPLINUX</strong>
+        <span>GO DEEP. THINK BEYOND.</span>
+      </div>
+    </div>
+    <div class="foot-links">
+      <a href="tools.html">Tools</a>
+      <a href="docs.html">Documentation</a>
+      <a href="download.html">Download</a>
+    </div>
+    <div class="foot-meta">
+      <p>Created and developed by <strong>Abdelfatah Abdelhamed</strong>.</p>
+      <p>Free and open source. Linux® is a registered trademark of Linus Torvalds.</p>
+    </div>
+  </div>
+</footer>
+<script src="assets/app.js"></script>
+</body>
+</html>
