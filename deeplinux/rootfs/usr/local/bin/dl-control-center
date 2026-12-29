@@ -56,24 +56,54 @@ CSS = """
 /* شبكة 4 أعمدة، فجوة واحدة 10px، سلم حواف واحد: لوحة 26، مربع 18، دائري 50%.
    كل أيقونة بنفس المقاس البصري (28 للمربعات، 26 للأزرار الدائرية). */
 window, .cc-root { background-color: transparent; }
-.cc-panel { background-color: rgba(14,11,22,0.90); border-radius: 26px;
-            border: 1px solid rgba(255,255,255,0.10); padding: 10px; }
-.cc-block { background-color: rgba(255,255,255,0.05); border-radius: 18px;
-            border: 1px solid rgba(255,255,255,0.08); padding: 8px; }
-button.cc-round { background-color: rgba(255,255,255,0.09); background-image: none;
-            border: 1px solid rgba(255,255,255,0.10); border-radius: 50%;
+.cc-panel { background-color: rgba(14,11,22,0.86);
+            background-image: linear-gradient(160deg, rgba(30,24,48,0.92), rgba(9,7,16,0.88));
+            border-radius: 26px; border: 1px solid rgba(255,255,255,0.14); padding: 10px;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.18),
+                        inset 0 0 0 1px rgba(255,255,255,0.03),
+                        0 24px 60px rgba(0,0,0,0.55); }
+.cc-block { background-color: rgba(255,255,255,0.05);
+            background-image: linear-gradient(180deg, rgba(255,255,255,0.07),
+                                               rgba(255,255,255,0.02));
+            border-radius: 18px; border: 1px solid rgba(255,255,255,0.10); padding: 8px;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.10); }
+button.cc-round { background-color: rgba(255,255,255,0.10);
+            background-image: linear-gradient(180deg, rgba(255,255,255,0.16),
+                                               rgba(255,255,255,0.06));
+            border: 1px solid rgba(255,255,255,0.14); border-radius: 50%;
             min-width: 56px; min-height: 56px; padding: 0; color: #f6f4fc;
-            box-shadow: none; text-shadow: none; }
-button.cc-round:hover { background-color: rgba(255,255,255,0.16); }
-button.cc-round.on { background-color: #7c5cff; border-color: #7c5cff; }
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.14);
+            transition: background-color 120ms ease, box-shadow 120ms ease; }
+button.cc-round:hover { background-image: linear-gradient(180deg, rgba(255,255,255,0.22),
+                                                          rgba(255,255,255,0.10)); }
+button.cc-round:active { background-image: linear-gradient(180deg, rgba(255,255,255,0.06),
+                                                            rgba(255,255,255,0.02));
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.45); }
+button.cc-round.on { background-color: #7c5cff;
+            background-image: linear-gradient(180deg, #9a80ff, #5f3ce8);
+            border-color: rgba(154,128,255,0.95);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.35),
+                        0 6px 18px rgba(124,92,255,0.35); }
 button.cc-round.unavailable { background-color: rgba(255,255,255,0.03);
             border-color: rgba(255,255,255,0.06); }
-button.cc-tile { background-color: rgba(255,255,255,0.07); background-image: none;
-            border-radius: 18px; border: 1px solid rgba(255,255,255,0.09);
-            padding: 10px; color: #f6f4fc; box-shadow: none; text-shadow: none;
-            min-width: 148px; min-height: 76px; }
-button.cc-tile:hover { background-color: rgba(255,255,255,0.14); }
-button.cc-tile.on { background-color: #7c5cff; border-color: #7c5cff; }
+button.cc-tile { background-color: rgba(255,255,255,0.07);
+            background-image: linear-gradient(180deg, rgba(255,255,255,0.10),
+                                               rgba(255,255,255,0.04));
+            border-radius: 18px; border: 1px solid rgba(255,255,255,0.10);
+            padding: 10px; color: #f6f4fc;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.10); text-shadow: none;
+            min-width: 148px; min-height: 76px;
+            transition: background-color 120ms ease, box-shadow 120ms ease; }
+button.cc-tile:hover { background-image: linear-gradient(180deg, rgba(255,255,255,0.16),
+                                                         rgba(255,255,255,0.07)); }
+button.cc-tile:active { background-image: linear-gradient(180deg, rgba(255,255,255,0.05),
+                                                          rgba(255,255,255,0.02));
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.45); }
+button.cc-tile.on { background-color: #7c5cff;
+            background-image: linear-gradient(180deg, #9a80ff, #5f3ce8);
+            border-color: rgba(154,128,255,0.95);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.30),
+                        0 6px 18px rgba(124,92,255,0.30); }
 button.cc-tile.unavailable { background-color: rgba(255,255,255,0.035);
             border-color: rgba(255,255,255,0.06); }
 button.cc-tile label, button.cc-tile image,
@@ -81,13 +111,16 @@ button.cc-round label, button.cc-round image { color: #f6f4fc; }
 .cc-name { font-weight: 600; font-size: 12px; }
 .cc-state { font-size: 11px; color: rgba(246,244,252,0.72); }
 .cc-cap { font-size: 10px; color: rgba(246,244,252,0.80); }
+.cc-percent { font-size: 11px; font-weight: 600; color: rgba(246,244,252,0.88); }
 button.cc-mute { background-color: rgba(255,255,255,0.12); background-image: none;
              border: 1px solid rgba(255,255,255,0.16); border-radius: 12px;
              padding: 0; color: #f6f4fc; box-shadow: none; }
 button.cc-mute:hover { background-color: rgba(255,255,255,0.20); }
 button.cc-mute.on { background-color: #7c5cff; border-color: #7c5cff; }
 button.cc-mute image { color: #f6f4fc; }
-.cc-slider { background-color: rgba(255,255,255,0.07); border-radius: 18px;
+.cc-slider { background-color: rgba(255,255,255,0.07);
+             background-image: linear-gradient(180deg, rgba(255,255,255,0.09),
+                                                rgba(255,255,255,0.03)); border-radius: 18px;
              border: 1px solid rgba(255,255,255,0.09); padding: 8px 10px; }
 label { color: #f6f4fc; }
 scale trough { background-color: rgba(255,255,255,0.15); border-radius: 8px;
@@ -344,6 +377,11 @@ class ControlCentre:
         row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
         row.get_style_context().add_class("cc-slider")
         row.pack_start(self.icon_widget(key, 24), False, False, 0)
+        percent = Gtk.Label(label="", xalign=0)
+        percent.get_style_context().add_class("cc-percent")
+        percent.set_width_chars(4)
+        row.pack_start(percent, False, False, 0)
+        setattr(self, f"percent_{key}", percent)
         scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1)
         scale.set_draw_value(False)
         scale.set_hexpand(True)
@@ -429,6 +467,7 @@ class ControlCentre:
         volume = parse_wpctl_volume(out) if ok else None
         if volume:
             self.slider_sound.set_value(volume[0] * 100)
+            self.percent_sound.set_text(f"{int(round(volume[0] * 100))}%")
             muted = volume[1]
             self.mute_icon.set_from_icon_name(
                 "audio-volume-muted" if muted else "audio-volume-high", Gtk.IconSize.BUTTON)
@@ -440,6 +479,7 @@ class ControlCentre:
         bright = parse_brightnessctl(out) if ok else None
         if bright is not None:
             self.slider_brightness.set_value(max(5, bright * 100))
+            self.percent_brightness.set_text(f"{int(round(bright * 100))}%")
 
     # --- الأفعال ---
     def on_tile(self, _button, key):
@@ -522,6 +562,7 @@ class ControlCentre:
         self.refresh()
 
     def on_slider(self, scale, key):
+        getattr(self, f"percent_{key}").set_text(f"{int(round(scale.get_value()))}%")
         if key == "sound":
             run(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", f"{int(scale.get_value())}%"])
         else:
@@ -539,7 +580,25 @@ class ControlCentre:
         monitor = display.get_primary_monitor() or display.get_monitor(0)
         geometry = monitor.get_geometry()
         width = self.win.get_preferred_width()[1]
-        self.win.move(geometry.x + geometry.width - width - 18, geometry.y + 44 + 12)
+        target_x = geometry.x + geometry.width - width - 18
+        target_y = geometry.y + 44 + 12
+
+        # حركة الفتح: بتطلع من ناحية أيقونة البانل (فوق يمين) وتنزل لمكانها
+        self.win.set_opacity(0.0)
+        start_x, start_y = target_x + 26, target_y - 18
+        self.win.move(start_x, start_y)
+        steps = 12
+
+        def animate(step=[0]):
+            step[0] += 1
+            ratio = min(1.0, step[0] / steps)
+            eased = 1 - (1 - ratio) ** 3
+            self.win.set_opacity(eased)
+            self.win.move(int(start_x + (target_x - start_x) * eased),
+                          int(start_y + (target_y - start_y) * eased))
+            return ratio < 1.0
+
+        GLib.timeout_add(16, animate)
         Gtk.main()
 
 
