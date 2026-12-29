@@ -620,6 +620,38 @@ class NotifyDaemonTest(Prepared):
         self.assertIn("calamares", body)
         self.assertIn("DISPLAY", body)
 
+    def test_control_center_parsers(self):
+        import importlib.util, shutil, tempfile
+        src = os.path.join(CHROOT, "usr/local/bin/dl-control-center")
+        self.assertTrue(os.path.isfile(src))
+        text = open(src, encoding="utf-8").read()
+        self.assertIn("Super+C", text)
+        self.assertIn("cc-panel", text)
+        for key in ("wifi", "bluetooth", "sound", "brightness", "mute", "focus",
+                    "firewall", "vpn", "dark", "night", "updates"):
+            self.assertIn(key, text)
+        tmp = tempfile.mkdtemp(); path = os.path.join(tmp, "dl-control-center")
+        shutil.copyfile(src, path)
+        spec = importlib.util.spec_from_loader(
+            "dl_cc", importlib.machinery.SourceFileLoader("dl_cc", path))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        self.assertTrue(mod.parse_nmcli_wifi_radio("enabled"))
+        self.assertFalse(mod.parse_nmcli_wifi_radio("disabled"))
+        self.assertIsNone(mod.parse_nmcli_wifi_radio("garbage"))
+        self.assertTrue(mod.parse_bluetooth_powered("Powered: yes"))
+        self.assertFalse(mod.parse_bluetooth_powered("Powered: no"))
+        level, muted = mod.parse_wpctl_volume("Volume: 0.65 [MUTED]")
+        self.assertAlmostEqual(level, 0.65, places=2)
+        self.assertTrue(muted)
+        self.assertAlmostEqual(mod.parse_brightnessctl("intel_backlight,backlight,50,100,50%"), 0.5, places=2)
+        self.assertTrue(mod.parse_firewall_state("active"))
+        self.assertFalse(mod.parse_firewall_state("inactive"))
+        self.assertEqual(mod.parse_updates_count("6 upgradable"), 6)
+        self.assertEqual(mod.parse_updates_count("system is up to date"), 0)
+        self.assertTrue(mod.parse_dark_mode("'prefer-dark'"))
+        self.assertFalse(mod.parse_dark_mode("'default'"))
+
     def test_daemon_has_slide_and_opacity(self):
         src = open(os.path.join(CHROOT, "usr/local/bin/dl-notifyd"), encoding="utf-8").read()
         self.assertIn("def slide_in", src)

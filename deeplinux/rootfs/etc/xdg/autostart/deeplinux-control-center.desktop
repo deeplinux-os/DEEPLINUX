@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Control Centre
+Name[ar]=مركز التحكم
+Comment=Wi-Fi, sound, brightness, firewall and updates in one glass panel
+Comment[ar]=واي فاي وصوت وسطوع وجدار ناري وتحديثات في لوحة واحدة
+Exec=/usr/local/bin/dl-control-center
+Icon=preferences-system
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
