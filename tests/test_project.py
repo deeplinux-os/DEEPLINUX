@@ -436,6 +436,63 @@ class WorkflowTest(unittest.TestCase):
         self.assertTrue(any("disk" in n.lower() for n in names))
 
 
+class UpdatesTest(Prepared):
+    """التحديثات: تنزيل تلقائي، إشعار بيفضل لحد التثبيت، وتثبيت بقرار المستخدم."""
+
+    def test_apt_downloads_but_does_not_install(self):
+        conf = open(os.path.join(CHROOT, "etc/apt/apt.conf.d/51deeplinux-updates"),
+                    encoding="utf-8").read()
+        self.assertIn('APT::Periodic::Download-Upgradeable-Packages "1";', conf)
+        self.assertIn('APT::Periodic::Unattended-Upgrade "0";', conf)
+        self.assertIn('APT::Periodic::Update-Package-Lists "1";', conf)
+
+    def test_auto_install_defaults_off(self):
+        conf = open(os.path.join(CHROOT, "etc/deeplinux/updates.conf"), encoding="utf-8").read()
+        self.assertIn("auto_install=0", conf)
+
+    def test_notification_is_persistent_and_hideable(self):
+        import ast
+        path = os.path.join(CHROOT, "usr/local/bin/dl-update-notifier")
+        self.assertTrue(os.path.isfile(path))
+        self.assertTrue(os.access(path, os.X_OK))
+        src = open(path, encoding="utf-8").read()
+        ast.parse(src)  # لازم يكون سليم قبل ما نشحنه
+        # بيفضل في القايمة: resident + مفيش وقت انتهاء
+        self.assertIn('"resident": GLib.Variant("b", resident)', src)
+        self.assertIn("timeout=0", src)
+        # فيه زرار إخفاء منفصل عن التنزيل
+        self.assertIn('"hide", "إخفاء"', src)
+        # مفيش ادعاء "محدّث" من غير فحص حقيقي
+        self.assertIn('"apt-get", "-s", "-q", "dist-upgrade"', src)
+        self.assertIn("مفيش تحديثات متاحة (آخر فحص", src)
+
+    def test_update_command_and_autostart(self):
+        import subprocess
+        cli = os.path.join(CHROOT, "usr/local/bin/dl-update")
+        self.assertTrue(os.access(cli, os.X_OK))
+        subprocess.run(["bash", "-n", cli], check=True)
+        txt = open(cli, encoding="utf-8").read()
+        for cmd in ("status)", "check)", "download)", "install)", "auto)"):
+            self.assertIn(cmd, txt)
+        auto = os.path.join(CHROOT, "etc/xdg/autostart/deeplinux-update.desktop")
+        self.assertTrue(os.path.isfile(auto))
+        self.assertIn("/usr/local/bin/dl-update-notifier", open(auto, encoding="utf-8").read())
+
+    def test_repo_build_refuses_without_a_key(self):
+        import subprocess
+        import tempfile
+        script = os.path.join(ROOT, "tools/build_repo.sh")
+        self.assertTrue(os.path.isfile(script))
+        with tempfile.TemporaryDirectory() as d:
+            open(os.path.join(d, "fake.deb"), "wb").write(b"not a real deb")
+            env = dict(os.environ)
+            env.pop("DEEPLINUX_GPG_KEY", None)
+            p = subprocess.run(["bash", script, d, os.path.join(d, "out")],
+                               capture_output=True, text=True, env=env)
+            self.assertNotEqual(p.returncode, 0)
+            self.assertIn("DEEPLINUX_GPG_KEY", p.stderr)
+
+
 class FirewallTest(Prepared):
     """الجدار الناري لازم يكون مفعّل بقواعد حقيقية، مش شاشة بس."""
 

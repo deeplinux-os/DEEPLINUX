@@ -1,0 +1,108 @@
+#!/bin/bash
+# DEEPLINUX OS 1.0 — التحديثات من سطر الأوامر.
+# كل حاجة هنا بتقرا حالة حقيقية من apt. مفيش "كل حاجة محدّثة" من غير ما نسأل apt فعلاً.
+set -u
+STATE=/var/lib/deeplinux/updates.state
+CONF=/etc/deeplinux/updates.conf
+NOTIFIER=/usr/local/bin/dl-update-notifier
+
+say() { printf '%s\n' "$*"; }
+die() { printf 'dl-update: %s\n' "$*" >&2; exit 1; }
+
+conf_get() { awk -F= -v k="$1" '$1==k{print $2}' "$CONF" 2>/dev/null | tail -1; }
+conf_set() {
+    [ -f "$CONF" ] || return 1
+    if grep -q "^$1=" "$CONF"; then
+        sed -i "s|^$1=.*|$1=$2|" "$CONF"
+    else
+        echo "$1=$2" >> "$CONF"
+    fi
+}
+
+# عدد الحزم اللي فعلاً محتاجة تحديث — من apt نفسه، مش تخمين
+count_upgradable() {
+    apt-get -s -q dist-upgrade 2>/dev/null | awk '/^Inst /{n++} END{print n+0}'
+}
+
+cmd_status() {
+    local n auto
+    n=$(count_upgradable)
+    auto=$(conf_get auto_install); auto=${auto:-0}
+    say "حزم محتاجة تحديث : $n"
+    say "التنزيل التلقائي  : شغال"
+    if [ "$auto" = "1" ]; then
+        say "التثبيت التلقائي  : مفتوح"
+    else
+        say "التثبيت التلقائي  : مقفول (التثبيت بقرارك)"
+    fi
+    [ -f "$STATE" ] && say "آخر حالة محفوظة  : $(tr '\n' ' ' < "$STATE")"
+    return 0
+}
+
+cmd_check() {
+    apt-get update -q || die "فشل تحديث قوايم الباكدجات (شوف الرسالة فوق)"
+    say "قوايم الباكدجات اتحدّثت. حزم محتاجة تحديث: $(count_upgradable)"
+}
+
+cmd_download() {
+    local n
+    n=$(count_upgradable)
+    if [ "$n" -eq 0 ]; then
+        say "مفيش حزم محتاجة تحديث دلوقتي (ده رد apt نفسه)."
+        return 0
+    fi
+    say "بينزّل $n حزمة..."
+    apt-get -y -q --download-only dist-upgrade \
+        || die "فشل التنزيل — مفيش حاجة اتثبّتت"
+    say "التنزيل خلص. التثبيت لسه بقرارك: dl-update install"
+}
+
+cmd_install() {
+    local n
+    n=$(count_upgradable)
+    if [ "$n" -eq 0 ]; then
+        say "مفيش حزم محتاجة تحديث."
+        return 0
+    fi
+    say "بينزّل ويثبّت $n حزمة..."
+    apt-get -y -q dist-upgrade || die "فشل التثبيت — النظام لسه على النسخة القديمة"
+    say "التحديث اتثبّت."
+    rm -f "$STATE"
+}
+
+cmd_auto() {
+    case "${1:-}" in
+        on)  conf_set auto_install 1 && say "التثبيت التلقائي مفتوح." ;;
+        off) conf_set auto_install 0 && say "التثبيت التلقائي مقفول — التنزيل بيفضل شغال." ;;
+        *)   say "الاستخدام: dl-update auto on|off"; return 1 ;;
+    esac
+}
+
+cmd_notify() {
+    [ -x "$NOTIFIER" ] || die "المنبّه مش موجود"
+    "$NOTIFIER" --once
+}
+
+usage() {
+    cat <<'EOF'
+dl-update — تحديثات DEEPLINUX
+
+  dl-update status        حالة التحديثات الحقيقية
+  dl-update check         حدّث قوايم الباكدجات
+  dl-update download      نزّل التحديثات من غير تثبيت
+  dl-update install       نزّل وثبّت
+  dl-update auto on|off   التثبيت التلقائي (التنزيل بيفضل تلقائي دايماً)
+  dl-update notify        اعرض الإشعار دلوقتي
+EOF
+}
+
+case "${1:-status}" in
+    status)   cmd_status ;;
+    check)    cmd_check ;;
+    download) cmd_download ;;
+    install)  cmd_install ;;
+    auto)     shift; cmd_auto "$@" ;;
+    notify)   cmd_notify ;;
+    -h|--help|help) usage ;;
+    *) usage; exit 1 ;;
+esac

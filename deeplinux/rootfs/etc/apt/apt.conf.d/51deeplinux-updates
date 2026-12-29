@@ -1,0 +1,17 @@
+// DEEPLINUX OS 1.0 — التحديثات
+//
+// الفكرة: التحديثات تتنزّل لوحدها في الخلفية، لكن **التثبيت قرار المستخدم**.
+// اللي هنا بيسيب التنزيل شغال ويقفل التثبيت التلقائي.
+//
+// unattended-upgrades بيتحكم في الاتنين دول:
+//   Download-Upgradeable-Packages = التنزيل التلقائي
+//   Unattended-Upgrade            = التثبيت التلقائي
+
+APT::Periodic::Enable "1";
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Download-Upgradeable-Packages "1";
+APT::Periodic::Unattended-Upgrade "0";
+APT::Periodic::AutocleanInterval "7";
+
+// التثبيت التلقائي مقفول افتراضياً. المستخدم يقدر يفتحه من dl-update auto on
+// (الملف اللي بيتغيّر هو /etc/deeplinux/updates.conf، مش الملف ده).

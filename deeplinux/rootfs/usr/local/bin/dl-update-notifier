@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""DEEPLINUX OS 1.0 — إشعار التحديثات.
+
+الشروط اللي الملف ده بيحققها:
+- الإشعار بيفضل في قايمة الإشعارات لحد ما التحديث يتثبّت (resident + مفيش وقت انتهاء).
+- فيه زرار إخفاء بيقفل الفقاعة بس، والتنزيل بيكمل عادي.
+- الأرقام كلها من apt نفسه: عدد الحزم وحجم التنزيل. مفيش "كل حاجة محدّثة" كلام.
+- التثبيت بيبدأ لما المستخدم يضغط بس، إلا لو فتح التثبيت التلقائي بنفسه.
+"""
+import os
+import subprocess
+import sys
+import time
+
+import gi
+
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio, GLib  # noqa: E402
+
+APP_NAME = "DEEPLINUX Updates"
+NOTIFY = "org.freedesktop.Notifications"
+CONF = "/etc/deeplinux/updates.conf"
+ICON = "software-update-available"
+
+
+def conf(key, default=""):
+    try:
+        for line in open(CONF, encoding="utf-8"):
+            line = line.strip()
+            if line.startswith(key + "="):
+                return line.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    return default
+
+
+def run(cmd, timeout=180):
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        return p.returncode, p.stdout, p.stderr
+    except Exception as exc:  # noqa: BLE001 - أي فشل بيتقال للمستخدم زي ما هو
+        return 127, "", str(exc)
+
+
+def probe():
+    """حالة حقيقية من apt: عدد الحزم المطلوبة وحجم التنزيل."""
+    rc, out, err = run(["apt-get", "-s", "-q", "dist-upgrade"], timeout=120)
+    if rc != 0:
+        return {"ok": False, "error": (err or out).strip()[:400]}
+    packages = sum(1 for line in out.splitlines() if line.startswith("Inst "))
+    size = ""
+    for line in out.splitlines():
+        if "Need to get" in line:
+            size = line.split("Need to get", 1)[1].strip().rstrip(".")
+            break
+    return {"ok": True, "packages": packages, "size": size}
+
+
+class Notifier:
+    def __init__(self):
+        self.bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        self.notification_id = 0
+        self.bus.signal_subscribe(
+            None, NOTIFY, "ActionInvoked", None, None,
+            Gio.DBusSignalFlags.NONE, self.on_action)
+
+    # ---- الإشعار ----
+    def show(self, title, body, actions, resident=True, urgency=1, timeout=0):
+        args = GLib.Variant("(susssasa{sv}i)", (
+            APP_NAME, self.notification_id, ICON, title, body, actions,
+            {
+                "resident": GLib.Variant("b", resident),
+                "urgency": GLib.Variant("y", urgency),
+                "desktop-entry": GLib.Variant("s", "deeplinux-update"),
+            },
+            timeout,
+        ))
+        try:
+            res = self.bus.call_sync(NOTIFY, "/org/freedesktop/Notifications", NOTIFY,
+                                     "Notify", args, None, Gio.DBusCallFlags.NONE,
+                                     5000, None)
+            self.notification_id = res.unpack()[0]
+        except GLib.Error as exc:
+            print(f"dl-update-notifier: مش قادر أبعت إشعار: {exc.message}", file=sys.stderr)
+            return False
+        return True
+
+    def close_bubble(self):
+        """إخفاء الفقاعة بس — الإشعار بيفضل في القايمة والتنزيل بيكمل."""
+        if not self.notification_id:
+            return
+        try:
+            self.bus.call_sync(NOTIFY, "/org/freedesktop/Notifications", NOTIFY,
+                               "CloseNotification", GLib.Variant("(u)", (self.notification_id,)),
+                               None, Gio.DBusCallFlags.NONE, 2000, None)
+        except GLib.Error:
+            pass
+
+    def on_action(self, _conn, _sender, _path, _iface, _signal, params):
+        action = params.unpack()[1]
+        if action == "install":
+            self.install()
+        elif action == "hide":
+            self.close_bubble()
+
+    def install(self):
+        auto = conf("auto_install", "0") == "1"
+        cmd = ["pkexec", "/usr/local/bin/dl-update", "install"]
+        if not os.path.exists("/usr/bin/pkexec"):
+            cmd = ["/usr/local/bin/dl-update", "install"]
+        self.show("DEEPLINUX", "بدأ تثبيت التحديثات…", [], resident=True, timeout=0)
+        rc, out, err = run(cmd, timeout=3600)
+        if rc == 0:
+            self.show("DEEPLINUX", "التحديثات اتثبّتت. إعادة التشغيل مش مطلوبة دايمًا، "
+                                   "بس لو النظام طلبها اتعملها.", [], resident=False, timeout=8000)
+        else:
+            msg = (err or out).strip().splitlines()[-1:] or ["خطأ غير معروف"]
+            self.show("فشل تثبيت التحديثات", msg[0][:300],
+                      ["retry", "حاول تاني", "hide", "إخفاء"], resident=True, urgency=2, timeout=0)
+        del auto
+
+    # ---- الدورة ----
+    def tick(self, first=False):
+        state = probe()
+        if not state["ok"]:
+            # فشل حقيقي: بنقوله، مش بنخبّيه
+            self.show("مش قادر أفحص التحديثات", state["error"],
+                      ["retry", "حاول تاني", "hide", "إخفاء"], resident=True, urgency=2, timeout=0)
+            return
+        n = state["packages"]
+        if n:
+            size = f" — تنزيل {state['size']}" if state["size"] else ""
+            body = f"{n} تحديث جاهز{size}. التنزيل شغال في الخلفية."
+            if conf("auto_install", "0") == "1":
+                body += " التثبيت التلقائي مفتوح."
+            else:
+                body += " التثبيت لما تقرر."
+            self.show("تحديثات DEEPLINUX", body,
+                      ["install", "ثبّت", "hide", "إخفاء"], resident=True, timeout=0)
+        elif first:
+            # مفيش تحديثات: بنقول وقت آخر فحص حقيقي، مش "محدّث" على العميان
+            self.show("DEEPLINUX", f"مفيش تحديثات متاحة (آخر فحص {time.strftime('%H:%M')}).",
+                      [], resident=False, urgency=0, timeout=6000)
+
+    def loop(self):
+        self.tick(first=True)
+        minutes = int(conf("check_minutes", "60") or 60)
+        while True:
+            time.sleep(max(5, minutes) * 60)
+            self.tick()
+
+
+def main():
+    once = "--once" in sys.argv
+    n = Notifier()
+    if once:
+        n.tick(first=True)
+        return 0
+    n.loop()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

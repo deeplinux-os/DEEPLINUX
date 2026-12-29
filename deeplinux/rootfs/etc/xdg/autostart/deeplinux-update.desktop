@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=DEEPLINUX Updates
+Name[ar]=تحديثات DEEPLINUX
+Comment=Keeps the update notification in the list until updates are installed
+Comment[ar]=بيخلّي إشعار التحديث في القائمة لحد ما تتثبّت
+Exec=/usr/local/bin/dl-update-notifier
+Icon=software-update-available
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
