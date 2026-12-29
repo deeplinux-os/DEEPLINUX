@@ -62,7 +62,7 @@ jobs:
             live-build cdebootstrap debootstrap apt-utils \
             xorriso squashfs-tools mtools dosfstools \
             isolinux syslinux-common syslinux-efi \
-            grub-pc-bin grub-efi-amd64-bin grub-efi-amd64-signed shim-signed \
+            grub-pc-bin grub-efi-amd64-bin shim-signed \
             rsync file python3 ca-certificates git curl zstd xz-utils
           lb --version || true
 
