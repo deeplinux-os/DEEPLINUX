@@ -119,8 +119,9 @@ jobs:
             exit 0
           fi
           echo "::error::log file: $log"
-          grep -nE "^(E:|Err:|ERROR|error:|dpkg: error|lb: )|cannot|unable|No such file|not found" "$log" \
-            | tail -8 | while IFS= read -r line; do
+          # بنطلّع سطور الخطأ ومعاها 6 سطور بعديها (apt بيحط التفاصيل تحتها)
+          grep -nE -A6 "conflicting|Unable to satisfy|E: |dpkg: error|ERROR" "$log" \
+            | tail -40 | while IFS= read -r line; do
               line=$(printf '%s' "$line" | tr -d '\r' | cut -c1-300)
               echo "::error::$line"
             done
