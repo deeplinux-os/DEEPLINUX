@@ -223,18 +223,21 @@ class ControlCentre:
 
         # التجميع بالمعنى: اتصال / حماية / نظام
         groups = (
-            ("g_connect", (("wifi", 0, 0), ("bluetooth", 0, 1), ("vpn", 1, 0))),
-            ("g_protect", (("firewall", 0, 0), ("focus", 0, 1))),
-            ("g_system", (("dark", 0, 0), ("night", 0, 1), ("updates", 1, 0))),
+            ("g_connect", ("wifi", "bluetooth", "vpn")),
+            ("g_protect", ("firewall", "focus")),
+            ("g_system", ("dark", "night", "updates")),
         )
-        for title, items in groups:
+        for title, keys in groups:
             label = Gtk.Label(label=self.t[title], xalign=0)
             label.get_style_context().add_class("cc-group")
             panel.pack_start(label, False, False, 0)
             grid = Gtk.Grid(row_spacing=10, column_spacing=10, column_homogeneous=True)
-            for key, row, col in items:
+            # مربع فردي في آخر مجموعة بياخد الصف كله — مفيش فراغ في النص
+            for index, key in enumerate(keys):
                 tile = self.make_tile(key)
-                grid.attach(tile, col, row, 1, 1)
+                row, col = divmod(index, 2)
+                lone = (index == len(keys) - 1 and len(keys) % 2 == 1)
+                grid.attach(tile, col, row, 2 if lone else 1, 1)
                 self.tiles[key] = tile
             panel.pack_start(grid, False, False, 0)
 
@@ -443,6 +446,8 @@ class ControlCentre:
 
     def show(self):
         self.win.show_all()
+        # لازم نصغّر النافذة بعد show_all عشان GTK تعيد حساب الارتفاع الطبيعي
+        self.win.resize(1, 1)
         display = Gdk.Display.get_default()
         monitor = display.get_primary_monitor() or display.get_monitor(0)
         geometry = monitor.get_geometry()
