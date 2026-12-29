@@ -24,7 +24,14 @@ OUT = os.path.join(ROOT, "deeplinux", "branding", "os-previews-login")
 
 W, H = 1280, 800
 
-AR_FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+AR_FONT = os.path.join(ASSETS, "..", "fonts", "Cairo.ttf")
+
+
+def fa(size, weight="Regular"):
+    """Arabic text is drawn in Cairo, the font the system ships for Arabic."""
+    path = AR_FONT if os.path.exists(AR_FONT) else \
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+    return ImageFont.truetype(path, int(size))
 
 
 def logo(size):
@@ -36,18 +43,26 @@ def frame(rtl=False):
     img = wallpaper(W, H)
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, W, 46], fill=(10, 8, 16))
-    x = W - 26
-    for name in ("power", "session", "keyboard"):
-        ic = icon(name, 18)
-        if ic is not None:
-            img.paste(ic, (x - 18, 14), ic)
-        x -= 28
     if rtl:
-        d.text((W - 26 - (x + 26) - 8 + 26, 23), "22:05", font=f(14, "Bold"), fill=INK, anchor="rm")
-        d.text((26, 23), "الثلاثاء ٢٩ ديسمبر", font=f(12), fill=DIM, anchor="lm")
+        # indicators on the left, date on the right, time to the left of the date
+        x = 26
+        for name in ("power", "session", "keyboard"):
+            ic = icon(name, 18)
+            if ic is not None:
+                img.paste(ic, (x, 14), ic)
+            x += 28
+        d.text((W - 26, 23), "الثلاثاء ٢٩ ديسمبر", font=fa(13), fill=DIM, anchor="rm")
+        dw = d.textlength("الثلاثاء ٢٩ ديسمبر", font=fa(13))
+        d.text((W - 26 - dw - 20, 23), "22:05", font=f(14, "Bold"), fill=INK, anchor="rm")
     else:
         d.text((24, 23), "22:05", font=f(14, "Bold"), fill=INK, anchor="lm")
         d.text((86, 23), "Tue 29 Dec", font=f(12), fill=DIM, anchor="lm")
+        x = W - 26
+        for name in ("power", "session", "keyboard"):
+            ic = icon(name, 18)
+            if ic is not None:
+                img.paste(ic, (x - 18, 14), ic)
+            x -= 28
     return img, d
 
 
@@ -64,8 +79,12 @@ def card(img, d, rtl=False, banner=None, shake=0):
     d.ellipse([ax, ay, ax + av, ay + av], fill=(40, 32, 70), outline=VIO, width=2)
     d.text((cx + cw // 2, ay + av // 2), "ع" if rtl else "AA",
            font=f(30, "Bold"), fill=INK, anchor="mm")
-    d.text((cx + cw // 2, ay + av + 24), "عبد الفتاح عبد الحميد" if rtl else "Abdelfatah Abdelhamed",
-           font=f(17, "Bold"), fill=INK, anchor="mm")
+    if rtl:
+        d.text((cx + cw // 2, ay + av + 24), "عبد الفتاح عبد الحميد",
+               font=fa(18), fill=INK, anchor="mm")
+    else:
+        d.text((cx + cw // 2, ay + av + 24), "Abdelfatah Abdelhamed",
+               font=f(17, "Bold"), fill=INK, anchor="mm")
     d.text((cx + cw // 2, ay + av + 46), "deeplinux-os", font=f(11), fill=FAINT, anchor="mm")
     fy0 = ay + av + 64
     rr(d, (cx + 30, fy0, cx + cw - 30, fy0 + 46), 10, fill=(24, 19, 38),
@@ -91,16 +110,22 @@ def card(img, d, rtl=False, banner=None, shake=0):
         ic = icon(b["icon"], 20)
         if ic is not None:
             img.paste(ic, (cx + 46, y + 18), ic)
-        d.text((cx + 78, y + 22), b["title"], font=f(12, "Bold"), fill=INK, anchor="lm")
-        d.text((cx + 78, y + 40), b["detail"], font=f(11), fill=(214, 208, 226), anchor="lm")
+        if rtl:
+            d.text((cx + cw - 78, y + 22), b["title"], font=fa(13), fill=INK, anchor="rm")
+            d.text((cx + cw - 78, y + 40), b["detail"], font=fa(11.5),
+                   fill=(214, 208, 226), anchor="rm")
+        else:
+            d.text((cx + 78, y + 22), b["title"], font=f(12, "Bold"), fill=INK, anchor="lm")
+            d.text((cx + 78, y + 40), b["detail"], font=f(11), fill=(214, 208, 226), anchor="lm")
         y += 70
     by = cy + ch - 62
     rr(d, (cx + cw // 2 - 90, by, cx + cw // 2 + 90, by + 40), 10,
        fill=(70, 64, 88) if banner and banner.get("disable") else VIO)
     d.text((cx + cw // 2, by + 20), "تسجيل الدخول" if rtl else "Sign in",
-           font=f(12, "Bold"), fill=(255, 255, 255), anchor="mm")
+           font=fa(13) if rtl else f(12, "Bold"), fill=(255, 255, 255), anchor="mm")
     hint = ("Enter للدخول   ·   Esc للمسح" if rtl else "Enter sign in   ·   Esc clear")
-    d.text((W // 2, cy + ch + 30), hint, font=f(11), fill=(214, 210, 232), anchor="mm")
+    d.text((W // 2, cy + ch + 30), hint, font=fa(12) if rtl else f(11),
+           fill=(214, 210, 232), anchor="mm")
     return img
 
 
@@ -114,30 +139,36 @@ def state(name, rtl, banner=None, shake=0):
 
 def lock_screen(rtl):
     img = wallpaper(W, H)
-    overlay = Image.new("RGBA", (W, H), (6, 5, 12, 205))
+    overlay = Image.new("RGBA", (W, H), (6, 5, 12, 226))
     img = Image.alpha_composite(img.convert("RGBA"), overlay).convert("RGB")
+    # a clean surface behind the text column so the artwork's mark never sits
+    # under the clock, the date, the avatar or the name
+    veil = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    vd = ImageDraw.Draw(veil)
+    rr(vd, (W // 2 - 320, 146, W // 2 + 320, 646), 30, fill=(8, 6, 14, 242))
+    img = Image.alpha_composite(img.convert("RGBA"), veil).convert("RGB")
     d = ImageDraw.Draw(img)
     d.text((W // 2, 210), "22:05", font=f(96, "Bold"), fill=INK, anchor="mm")
     d.text((W // 2, 286), "الثلاثاء ٢٩ ديسمبر" if rtl else "Tuesday 29 December",
-           font=f(16), fill=(206, 200, 226), anchor="mm")
+           font=fa(17) if rtl else f(16), fill=(206, 200, 226), anchor="mm")
     av = 84
     ax = W // 2 - av // 2
     d.ellipse([ax, 360, ax + av, ay_end(av)], fill=(40, 32, 70), outline=VIO, width=2)
     d.text((W // 2, 360 + av // 2), "ع" if rtl else "AA", font=f(28, "Bold"), fill=INK, anchor="mm")
     d.text((W // 2, 480), "عبد الفتاح عبد الحميد" if rtl else "Abdelfatah Abdelhamed",
-           font=f(18, "Bold"), fill=INK, anchor="mm")
+           font=fa(19) if rtl else f(18, "Bold"), fill=INK, anchor="mm")
     rr(d, (W // 2 - 210, 516, W // 2 + 210, 566), 12, fill=(18, 15, 28), outline=VIO, width=2)
     lk = icon("lock", 18)
     if rtl:
         if lk is not None:
             img.paste(lk, (W // 2 + 172, 532), lk)
-        d.text((W // 2 + 156, 541), "كلمة السر للفتح", font=f(12), fill=FAINT, anchor="rm")
+        d.text((W // 2 + 156, 541), "كلمة السر للفتح", font=fa(13), fill=FAINT, anchor="rm")
     else:
         if lk is not None:
             img.paste(lk, (W // 2 - 190, 532), lk)
         d.text((W // 2 - 160, 541), "Password to unlock", font=f(12), fill=FAINT, anchor="lm")
     d.text((W // 2, 604), "Enter للفتح   ·   Esc للقفل" if rtl else "Enter to unlock   ·   Esc to stay locked",
-           font=f(12), fill=(214, 210, 232), anchor="mm")
+           font=fa(12.5) if rtl else f(12), fill=(214, 210, 232), anchor="mm")
     lg = logo(48)
     img.paste(lg, (W // 2 - 24, 690), lg)
     d.text((20, H - 22), "PREVIEW - idle lock screen", font=f(11), fill=(150, 145, 175), anchor="lm")
@@ -165,14 +196,14 @@ STATES = {
 AR = {
     "wrong-password": {"kind": "error", "icon": "warning",
                        "title": "كلمة السر غلط",
-                       "detail": "جرّب تاني. فاضل محاولتين قبل قفل الحساب."},
+                       "detail": "جرّب تاني. فاضل محاولتين والحساب يتقفل."},
     "account-locked": {"kind": "locked", "icon": "lock",
                        "title": "الحساب مقفول لمدة 4:52",
-                       "detail": "محاولات كتير غلط. جرّب تاني لما العدّاد يخلص.",
+                       "detail": "محاولات كثيرة خاطئة. جرّب تاني لما العدّاد يخلص.",
                        "disable": True},
     "auth-unreachable": {"kind": "network", "icon": "network",
-                         "title": "خدمة التحقق مش متاحة",
-                         "detail": "اتأكد من الشبكة وجرّب تاني."},
+                         "title": "خدمة التحقق مش شغالة",
+                         "detail": "اتأكد من اتصال الشبكة وجرّب تاني."},
 }
 
 

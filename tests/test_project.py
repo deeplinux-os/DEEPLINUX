@@ -572,6 +572,40 @@ class FullSystemPackagesTest(Prepared):
         self.assertIn("Noto Sans Arabic", conf)
 
 
+class LoginSecurityTest(Prepared):
+    """نظام الدخول: قفل بعد محاولات، قفل تلقائي بعد الخمول، وحالات إشعار مصممة."""
+
+    def test_lockout_policy(self):
+        conf = open(os.path.join(CHROOT, "etc/security/faillock.conf"), encoding="utf-8").read()
+        self.assertIn("deny = 5", conf)
+        self.assertIn("unlock_time = 300", conf)
+        self.assertIn("even_deny_root", conf)
+        pam = open(os.path.join(CHROOT, "usr/share/pam-configs/deeplinux-faillock"),
+                   encoding="utf-8").read()
+        self.assertIn("pam_faillock.so preauth", pam)
+        self.assertIn("pam_faillock.so authfail", pam)
+        self.assertIn("pam_faillock.so authsucc", pam)
+
+    def test_screen_locks_on_idle_and_resume(self):
+        d = os.path.join(CHROOT, "etc/xdg/xfce4/xfconf/xfce-perchannel-xml")
+        locker = open(os.path.join(d, "light-locker.xml"), encoding="utf-8").read()
+        self.assertIn('name="lock-after-screensaver" type="uint" value="0"', locker)
+        self.assertIn('name="lock-on-suspend" type="bool" value="true"', locker)
+        power = open(os.path.join(d, "xfce4-power-manager.xml"), encoding="utf-8").read()
+        self.assertIn('name="blank-on-ac" type="int" value="5"', power)
+        self.assertIn('name="lock-screen-suspend-hibernate" type="bool" value="true"', power)
+
+    def test_login_state_previews_exist(self):
+        d = os.path.join(PAYLOAD, "branding", "os-previews-login")
+        shots = sorted(n for n in os.listdir(d) if n.endswith(".png"))
+        for name in ("login-wrong-password-en.png", "login-wrong-password-ar.png",
+                     "login-account-locked-en.png", "login-account-locked-ar.png",
+                     "login-auth-unreachable-en.png", "login-auth-unreachable-ar.png",
+                     "lock-screen-en.png", "lock-screen-ar.png"):
+            self.assertIn(name, shots)
+        self.assertGreaterEqual(len(shots), 8, shots)
+
+
 class PreviewIconAuditTest(Prepared):
     """كل أيقونة في اللقطات لازم تتحل من Papirus — الرسم الاحتياطي ميتستخدمش."""
 
