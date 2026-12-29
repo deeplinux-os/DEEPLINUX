@@ -92,4 +92,18 @@ for i in $(seq 1 16); do
   alive || break
 done
 
+echo "== 5) إعادة التشغيل من القرص نفسه (مش من الـISO)"
+send "eject cdrom"
+sleep 5
+send "boot_set -boot c"
+sleep 3
+shot 30-reboot
+key ret 2
+waitfor 180
+shot 31-installed-boot
+waitfor 120
+shot 32-installed-login
+waitfor 60
+shot 33-installed-desktop
+
 finish
