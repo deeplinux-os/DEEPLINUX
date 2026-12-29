@@ -398,10 +398,17 @@ def about(w, h):
     d.text((w // 2, cy + lgs + 22), "DEEPLINUX OS 1.0", font=f(20 if w < 620 else 24, "Bold"),
            fill=INK, anchor="mm")
     d.text((w // 2, cy + lgs + 48), "GO DEEP. THINK BEYOND.", font=f(10, "Bold"), fill=CYAN, anchor="mm")
-    d.text((w // 2, cy + lgs + 72),
-           clip(d, "A security workstation, English by default, Arabic on request.",
-                f(11), w - 2 * box[0] - 40),
-           font=f(11), fill=(212, 208, 232), anchor="mm")
+    # the one-line description wraps to a second line instead of losing its ending
+    desc = "A security workstation. English by default, Arabic as a full second language."
+    dfont = f(11)
+    dmax = w - 2 * box[0] - 40
+    if d.textlength(desc, font=dfont) <= dmax:
+        d.text((w // 2, cy + lgs + 72), desc, font=dfont, fill=(212, 208, 232), anchor="mm")
+    else:
+        mid = desc.rfind(" ", 0, len(desc) // 2 + 12)
+        line1, line2 = desc[:mid], desc[mid + 1:]
+        d.text((w // 2, cy + lgs + 66), line1, font=dfont, fill=(212, 208, 232), anchor="mm")
+        d.text((w // 2, cy + lgs + 82), line2, font=dfont, fill=(212, 208, 232), anchor="mm")
     rows = [("Kernel", "Linux\u00ae 6.x \u2014 amd64"), ("Desktop", "XFCE 4.20"),
             ("Language", "English (US) \u2014 en_US.UTF-8"), ("Installer", "Calamares 3.4"),
             ("der3 tools", "60 tools, English in the terminal")]
@@ -424,10 +431,16 @@ def about(w, h):
             y += 44
     d.text((w // 2, box[3] - 44), clip(d, "Built by Abdelfatah Abdelhamed \u00b7 GPL-3.0", f(11, "SemiBold"), w - 80),
            font=f(11, "SemiBold"), fill=DIM, anchor="mm")
-    d.text((w // 2, box[3] - 22),
-           clip(d, "Linux\u00ae is a registered trademark of Linus Torvalds \u2014 used under a Linux Foundation sublicense (pending)",
-                f(8), w - 130),
-           font=f(8), fill=FAINT, anchor="mm")
+    # the trademark note: full sentence when it fits, split over two lines when it does not
+    note = ("Linux\u00ae is a registered trademark of Linus Torvalds \u2014 used under a Linux Foundation sublicense (pending)")
+    nf = f(8)
+    if d.textlength(note, font=nf) <= w - 130:
+        d.text((w // 2, box[3] - 22), note, font=nf, fill=FAINT, anchor="mm")
+    else:
+        d.text((w // 2, box[3] - 30), "Linux\u00ae is a registered trademark of Linus Torvalds.",
+               font=nf, fill=FAINT, anchor="mm")
+        d.text((w // 2, box[3] - 18), "Used under a Linux Foundation sublicense (pending).",
+               font=nf, fill=FAINT, anchor="mm")
     d.text((box[0] + 14, h - 16), "PREVIEW", font=f(9, "Bold"), fill=FAINT, anchor="lm")
     d.text((box[2] - 14, h - 16), f"{w}px wide", font=f(9), fill=FAINT, anchor="rm")
     return img

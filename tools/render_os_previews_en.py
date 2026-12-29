@@ -347,7 +347,7 @@ def about():
     img.paste(lg, ((W - lg.width) // 2, box[1] + 62), lg)
     lt(d, (W / 2, box[1] + 172), "DEEPLINUX OS 1.0", f(24, "Bold"), INK, "mm")
     lt(d, (W / 2, box[1] + 206), "GO DEEP. THINK BEYOND.", f(11, "SemiBold"), CYAN, "mm")
-    lt(d, (W / 2, box[1] + 236), "A security workstation, English by default, Arabic on request.",
+    lt(d, (W / 2, box[1] + 236), "A security workstation. English by default, Arabic as a full second language.",
        f(12), (212, 208, 232), "mm")
     rows = [("Kernel", "Linux® 6.x — amd64"), ("Desktop", "XFCE 4.20"),
             ("Language", "English (US) — en_US.UTF-8"), ("Installer", "Calamares 3.4"),
