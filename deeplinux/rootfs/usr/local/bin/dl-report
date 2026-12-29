@@ -1,84 +1,39 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""DEEPLINUX OS 1.0 — مولّد تقرير اختراق عربي جاهز للعميل (PDF).
+"""DEEPLINUX OS 1.0 — مولّد تقرير اختراق جاهز للعميل (عربي/إنجليزي فقط).
 
-بياخد مجلد التقييم (engagement.json + الدليل + الملاحظات) ويطلّع تقرير PDF
-بهوية النظام: غلاف داكن، الشعار، اسم المهندس، جداول عربية متشكّلة صح،
-وأرقام الأدلة (SHA-256) في الملحق.
+بياخد مجلد التقييم ويطلّع PDF كامل:
+  غلاف بالهوية · ملخص تنفيذي لصفحة واحدة لمدير غير تقني · فهرس ·
+  النطاق · الأهداف · النتائج (CVSS رقمي + خطورة + إعادة إنتاج + أثر + إصلاح
+  + صور) · ملحق تقني بالأوامر والأدلة · صفحة ختامية بالهوية.
 
-    dl-report acme-web                 # → <engagement>/reports/acme-web-<date>.pdf
-    dl-report acme-web --lang en       # نسخة إنجليزية
-    dl-report acme-web --out /tmp/x.pdf
+    dl-report acme-web              # عربي
+    dl-report acme-web --lang en    # إنجليزي
 """
 import argparse
 import datetime
 import glob
 import json
 import os
+import re
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+FONT_DIRS = ["/usr/share/fonts/truetype/deeplinux",
+             "/usr/share/fonts/truetype/fonts-hosny-amiri",
+             "/usr/share/fonts/truetype/hosny-amiri",
+             "/usr/share/fonts/truetype/amiri",
+             "/usr/share/fonts/truetype/dejavu"]
 
-def _first(paths):
-    for candidate in paths:
-        if os.path.exists(candidate):
-            return candidate
-    return paths[0]
-
-
-ARABIC_CANDIDATES = [
-    "/usr/share/fonts/truetype/fonts-hosny-amiri/Amiri-Regular.ttf",
-    "/usr/share/fonts/truetype/hosny-amiri/Amiri-Regular.ttf",
-    "/usr/share/fonts/truetype/amiri/Amiri-Regular.ttf",
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-]
-ARABIC_BOLD_CANDIDATES = [
-    "/usr/share/fonts/truetype/fonts-hosny-amiri/Amiri-Bold.ttf",
-    "/usr/share/fonts/truetype/hosny-amiri/Amiri-Bold.ttf",
-    "/usr/share/fonts/truetype/amiri/Amiri-Bold.ttf",
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-]
-
-
-def arabic_form_coverage(path):
-    """كام شكل من أشكال الحروف العربية (FE70–FEFF) موجود في الخط فعلاً."""
-    try:
-        from fontTools.ttLib import TTFont
-        font = TTFont(path, fontNumber=0, lazy=True)
-        cmap = font.getBestCmap()
-        return sum(1 for c in range(0xFE70, 0xFF00) if c in cmap)
-    except Exception:                      # noqa: BLE001
-        return -1                          # مش عارفين: بنعتبره مش متأكد
-
-
-def pick_arabic_font(candidates):
-    """أول خط فيه تغطية كاملة لأشكال الحروف — مش أول خط موجود.
-
-    Cairo اللي في الصورة فيه تغطية ناقصة، فالحروف بتطلع متباعدة. بنختار
-    الخط اللي بيدي أشكال موصولة فعلاً.
-    """
-    best, best_score = None, -1
-    for path in candidates:              # الترتيب في القايمة بيفصل عند التعادل
-        if not os.path.exists(path):
-            continue
-        score = arabic_form_coverage(path)
-        if score > best_score:
-            best, best_score = path, score
-    if best and best_score > 0:
-        return best
-    return _first(candidates)
-
-
-FONT = _first(["/usr/share/fonts/truetype/deeplinux/Cairo.ttf",
-               os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                            "../../../../branding/fonts/Cairo.ttf")])
-FONT_BOLD = _first(["/usr/share/fonts/truetype/deeplinux/Cairo-Bold.ttf", FONT])
-LOGO = _first(["/usr/share/pixmaps/deeplinux.png",
-               os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                            "../../../../branding/logo/deeplinux-logo-256.png")])
-ENGAGE_HOME = os.environ.get("DL_ENGAGE_HOME") or os.path.join(
-    os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share")), "deeplinux",
-    "engagements")
+ARABIC_CANDIDATES = [os.path.join(d, n) for d in FONT_DIRS
+                     for n in ("Amiri-Regular.ttf", "DejaVuSans.ttf", "Cairo.ttf")]
+ARABIC_BOLD_CANDIDATES = [os.path.join(d, n) for d in FONT_DIRS
+                          for n in ("Amiri-Bold.ttf", "DejaVuSans-Bold.ttf",
+                                    "Cairo-Bold.ttf", "Cairo.ttf")]
+LATIN_CANDIDATES = ["/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+                    "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf"]
+LOGO_CANDIDATES = ["/usr/share/pixmaps/deeplinux.png",
+                   os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                "../../../../branding/logo/deeplinux-logo-256.png")]
 
 VERSION = "1.0"
 CREDIT = ("DEVELOPED & ENGINEERED BY", "CYBERSECURITY ENGINEER", "ABDELFATAH ABDELHAMED")
@@ -91,92 +46,182 @@ BG = "#0A0810"
 GREEN = "#0E9F6E"
 AMBER = "#B45309"
 RED = "#B91C1C"
+PURPLE_LIGHT = "#EDE9FB"
 
-SEVERITY = {"critical": ("حرج", "Critical", RED),
-            "high": ("عالي", "High", RED),
-            "medium": ("متوسط", "Medium", AMBER),
-            "low": ("منخفض", "Low", GREEN),
-            "info": ("معلومة", "Info", DIM)}
+SEVERITY = {
+    "critical": ("حرج", "Critical", RED, 9.5),
+    "high": ("عالي", "High", RED, 8.0),
+    "medium": ("متوسط", "Medium", AMBER, 5.5),
+    "low": ("منخفض", "Low", GREEN, 2.5),
+    "info": ("معلومة", "Info", DIM, 0.0),
+}
 
-STATUS_AR = {"new": "جديد", "scanned": "اتفحص", "vuln": "فيه ثغرة",
-             "fixed": "اتصلّح", "out": "خارج النطاق"}
+STATUS = {"new": ("جديد", "New"), "scanned": ("اتفحص", "Scanned"),
+          "vuln": ("فيه ثغرة", "Vulnerable"), "fixed": ("اتصلّح", "Fixed"),
+          "out": ("خارج النطاق", "Out of scope")}
 
 TEXT = {
     "ar": {
         "report": "تقرير تقييم أمني",
-        "client": "العميل",
-        "type": "نوع التقييم",
-        "period": "التاريخ",
-        "prepared": "أُعِدّ بواسطة",
-        "summary": "الملخص التنفيذي",
+        "contents": "المحتوى",
+        "exec": "ملخص للإدارة",
+        "exec_intro": "الملخص ده مكتوب لغير المتخصصين: بيقول إيه اللي اتلقى، وإيه اللي يهم الشركة، "
+                      "وإيه أول حاجة تتعمل — من غير مصطلحات.",
+        "exec_risk": "أهم المخاطر",
+        "exec_action": "أول حاجة نعملها",
         "scope": "النطاق المحمي",
         "targets": "الأهداف وحالتها",
         "findings": "النتائج",
-        "evidence": "ملحق الأدلة",
+        "appendix": "الملحق التقني",
+        "closing": "نهاية التقرير",
+        "closing_note": "التقرير ده اتعمل بأداة DEEPLINUX واتشاف قبل التسليم.",
         "host": "الهدف",
         "status": "الحالة",
         "note": "ملاحظة",
         "severity": "الخطورة",
+        "cvss": "CVSS",
         "title": "العنوان",
-        "description": "الوصف",
-        "recommendation": "التوصية",
+        "repro": "خطوات إعادة الإنتاج",
+        "impact": "ليه ده مهم",
+        "fix": "الإصلاح المطلوب",
+        "screens": "صور",
         "command": "الأمر",
         "time": "الوقت",
         "result": "النتيجة",
         "hash": "بصمة المخرجات (SHA-256)",
-        "no_findings": "لم تُسجّل نتائج بعد في هذا التقييم.",
-        "no_evidence": "لم يُسجّل دليل بعد.",
+        "output": "المخرجات",
+        "no_findings": "لم تُسجّل نتائج في هذا التقييم.",
+        "no_evidence": "لم يُسجّل دليل.",
         "counts": "الأهداف: {} · النتائج: {} · أوامر موثّقة: {}",
+        "score": "درجة الخطورة",
         "confidential": "سرّي — للعميل المذكور فقط",
         "page": "صفحة",
+        "client": "العميل",
+        "type": "نوع التقييم",
+        "date": "التاريخ",
         "lang_note": "أسماء الأدوات والأوامر بالإنجليزية عمداً، لأنها كده بتتكتب في الترمنال.",
+        "cvss_note": "درجة CVSS مسجّلة مع كل نتيجة. لو النتيجة مسجّلة بدون درجة، "
+                     "التقرير بيستخدم درجة مبدئية من مستوى الخطورة ومكتوب جنبها (مبدئية).",
+        "provisional": "مبدئية",
+        "none": "—",
+        "risk_line": "{} ثغرة حرجة، {} عالية، {} متوسطة، {} منخفضة",
     },
     "en": {
         "report": "Security assessment report",
-        "client": "Client",
-        "type": "Assessment type",
-        "period": "Date",
-        "prepared": "Prepared by",
-        "summary": "Executive summary",
+        "contents": "Contents",
+        "exec": "Summary for management",
+        "exec_intro": "This page is written for non-technical readers: what was found, why it "
+                      "matters to the business, and what to do first — without jargon.",
+        "exec_risk": "Top risks",
+        "exec_action": "Do this first",
         "scope": "Protected scope",
         "targets": "Targets and status",
         "findings": "Findings",
-        "evidence": "Evidence appendix",
+        "appendix": "Technical appendix",
+        "closing": "End of report",
+        "closing_note": "Produced with DEEPLINUX and reviewed before delivery.",
         "host": "Target",
         "status": "Status",
         "note": "Note",
         "severity": "Severity",
+        "cvss": "CVSS",
         "title": "Title",
-        "description": "Description",
-        "recommendation": "Recommendation",
+        "repro": "How to reproduce",
+        "impact": "Why it matters",
+        "fix": "Remediation",
+        "screens": "Screenshots",
         "command": "Command",
         "time": "Time",
         "result": "Result",
         "hash": "Output hash (SHA-256)",
-        "no_findings": "No findings recorded yet for this engagement.",
-        "no_evidence": "No evidence captured yet.",
+        "output": "Output",
+        "no_findings": "No findings recorded for this assessment.",
+        "no_evidence": "No evidence captured.",
         "counts": "Targets: {} · Findings: {} · Documented commands: {}",
+        "score": "Severity score",
         "confidential": "Confidential — for the named client only",
         "page": "Page",
+        "client": "Client",
+        "type": "Assessment type",
+        "date": "Date",
         "lang_note": "Tool names and commands stay in English on purpose: that is how they "
                      "are typed in the terminal.",
+        "cvss_note": "Every finding carries its CVSS score. When a finding has none, the report "
+                     "uses a provisional score from its severity label and says so.",
+        "provisional": "provisional",
+        "none": "—",
+        "risk_line": "{} critical, {} high, {} medium, {} low",
     },
 }
 
+ENGAGE_HOME = os.environ.get("DL_ENGAGE_HOME") or os.path.join(
+    os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share")), "deeplinux",
+    "engagements")
 
-def shape(text, lang):
-    """تشكيل عربي صح (وصل الحروف + اتجاه) — لو النص عربي."""
-    if lang != "ar" or not text:
-        return text or ""
+
+def _first(paths):
+    for candidate in paths:
+        if candidate and os.path.exists(candidate):
+            return candidate
+    return paths[0]
+
+
+def arabic_form_coverage(path):
+    """كام شكل من أشكال الحروف العربية (FE70–FEFF) موجود في الخط فعلاً."""
+    try:
+        from fontTools.ttLib import TTFont
+        return sum(1 for c in range(0xFE70, 0xFF00) if c in TTFont(path, lazy=True).getBestCmap())
+    except Exception:                      # noqa: BLE001
+        return -1
+
+
+def pick_arabic_font(candidates):
+    best, best_score = None, -1
+    for path in candidates:
+        if not os.path.exists(path):
+            continue
+        score = arabic_form_coverage(path)
+        if score > best_score:
+            best, best_score = path, score
+    if best and best_score > 0:
+        return best
+    return _first(candidates)
+
+
+ARABIC_CHAR = "\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF"
+ARABIC_RUN = re.compile("([" + ARABIC_CHAR + "]+(?:[\s\u060C\u061B\u061F]+["
+                        + ARABIC_CHAR + "]+)*)")
+
+
+def _reshape(text):
     try:
         import arabic_reshaper
         from bidi.algorithm import get_display
     except ImportError:
-        raise SystemExit("dl-report: Arabic shaping needs python3-arabic-reshaper and "
-                         "python3-bidi. Install them; the report would be wrong without them.")
-    # وصل الحروف + ترتيب الاتجاه. بعد كده reportlab بيرسم من الشمال لليمين
-    # (wordWrap='LTR')، فالنص بيطلع صح ومش مقلوب مرتين.
+        raise SystemExit("dl-report: Arabic needs python3-arabic-reshaper and python3-bidi.")
     return get_display(arabic_reshaper.reshape(str(text)))
+
+
+def shape(text, lang):
+    """وصل الحروف + ترتيب الاتجاه. reportlab بعد كده بيرسم LTR فالنص مابيتقلبش مرتين.
+
+    التقرير الإنجليزي ممكن يحتوي عنوان إصابة عربي أو خطوة علاج عربية، فبنشكّل
+    المقاطع العربية بس ونسيب باقي السطر LTR وبخط الواجهة.
+    """
+    text = str(text or "")
+    if not text:
+        return ""
+    if lang == "ar":
+        return _reshape(text)
+    if not re.search("[" + ARABIC_CHAR + "]", text):
+        return text
+    out = []
+    for part in ARABIC_RUN.split(text):
+        if part and re.match("[" + ARABIC_CHAR + "]", part):
+            out.append(f"<font face='DLArabic'>{_reshape(part)}</font>")
+        else:
+            out.append(part)
+    return "".join(out)
 
 
 def load_engagement(slug):
@@ -189,11 +234,11 @@ def load_engagement(slug):
 
 
 def load_findings(path):
-    findings = []
+    out = []
     for name in sorted(glob.glob(os.path.join(path, "findings", "*.json"))):
         try:
             with open(name, encoding="utf-8") as f:
-                findings.append(json.load(f))
+                out.append(json.load(f))
         except (OSError, ValueError):
             continue
     single = os.path.join(path, "findings.json")
@@ -201,14 +246,14 @@ def load_findings(path):
         try:
             with open(single, encoding="utf-8") as f:
                 data = json.load(f)
-            findings.extend(data if isinstance(data, list) else [data])
+            out.extend(data if isinstance(data, list) else [data])
         except (OSError, ValueError):
             pass
-    return findings
+    return out
 
 
 def load_evidence(path):
-    items = []
+    out = []
     for folder in sorted(glob.glob(os.path.join(path, "evidence", "*"))):
         meta_path = os.path.join(folder, "meta.json")
         if not os.path.isfile(meta_path):
@@ -219,148 +264,253 @@ def load_evidence(path):
         except (OSError, ValueError):
             continue
         meta["folder"] = os.path.basename(folder)
-        items.append(meta)
-    return items
+        stdout_path = os.path.join(folder, "stdout.txt")
+        if os.path.isfile(stdout_path):
+            try:
+                with open(stdout_path, encoding="utf-8", errors="replace") as f:
+                    meta["stdout"] = f.read()[:4000]
+            except OSError:
+                meta["stdout"] = ""
+        out.append(meta)
+    return out
+
+
+def load_screenshots(path):
+    out = []
+    for ext in ("png", "jpg", "jpeg"):
+        out.extend(glob.glob(os.path.join(path, "screenshots", f"*.{ext}")))
+    return sorted(out)
+
+
+def cvss_of(finding):
+    """(الدرجة, هل هي مبدئية؟) — الرقم المسجّل أولاً، وبعده المشتق من الخطورة."""
+    raw = finding.get("cvss") or finding.get("cvss_score")
+    try:
+        return float(raw), False
+    except (TypeError, ValueError):
+        pass
+    severity = str(finding.get("severity", "info")).lower()
+    return SEVERITY.get(severity, SEVERITY["info"])[3], True
 
 
 def build(slug, lang="ar", out=None):
     from reportlab.lib import colors
-    from reportlab.lib.enums import TA_RIGHT, TA_LEFT
+    from reportlab.lib.enums import TA_RIGHT, TA_LEFT, TA_CENTER
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
     from reportlab.lib.units import mm
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
-    from reportlab.platypus import (BaseDocTemplate, Frame, Image, KeepTogether,
+    from reportlab.platypus import (BaseDocTemplate, Frame, Image, KeepTogether, PageBreak,
                                     PageTemplate, Paragraph, Spacer, Table, TableStyle)
+    from reportlab.platypus.tableofcontents import TableOfContents
 
     t = TEXT[lang]
     path, data = load_engagement(slug)
     findings = load_findings(path)
     evidence = load_evidence(path)
+    screenshots = load_screenshots(path)
 
     if lang == "ar":
         body_font = pick_arabic_font(ARABIC_CANDIDATES)
         bold_font = pick_arabic_font(ARABIC_BOLD_CANDIDATES)
-        if not os.path.exists(bold_font):
-            bold_font = body_font
     else:
-        body_font, bold_font = FONT, FONT_BOLD
-    font_name = "DLBody"
-    font_bold = "DLBold"
-    pdfmetrics.registerFont(TTFont(font_name, body_font))
-    pdfmetrics.registerFont(TTFont(font_bold, bold_font))
-    pdfmetrics.registerFontFamily(font_name, normal=font_name, bold=font_bold,
-                                  italic=font_name, boldItalic=font_bold)
+        body_font = _first(LATIN_CANDIDATES)
+        bold_font = body_font
+    pdfmetrics.registerFont(TTFont("DLBody", body_font))
+    # خط عربي مسجّل دايمًا: التقرير الإنجليزي بيعرض عناوين عربية برضه
+    pdfmetrics.registerFont(TTFont("DLArabic", pick_arabic_font(ARABIC_CANDIDATES)))
+    pdfmetrics.registerFont(TTFont("DLBold", bold_font))
+    pdfmetrics.registerFontFamily("DLBody", normal="DLBody", bold="DLBold",
+                                  italic="DLBody", boldItalic="DLBold")
 
     align = TA_RIGHT if lang == "ar" else TA_LEFT
-    # الاتجاه اتعالج في shape()، فبنخلي reportlab يرسم بالترتيب اللي وصل له
     wrap = "LTR"
+
     styles = getSampleStyleSheet()
-    h1 = ParagraphStyle("h1", wordWrap=wrap, parent=styles["Heading1"], fontName=font_bold, fontSize=17,
-                        textColor=colors.HexColor(INK), alignment=align, spaceAfter=6,
-                        leading=22)
-    h2 = ParagraphStyle("h2", wordWrap=wrap, parent=styles["Heading2"], fontName=font_bold, fontSize=13,
-                        textColor=colors.HexColor(VIOLET), alignment=align, spaceBefore=10,
-                        spaceAfter=4, leading=18)
-    body = ParagraphStyle("body", wordWrap=wrap, parent=styles["BodyText"], fontName=font_name, fontSize=10.5,
+    h1 = ParagraphStyle("h1", wordWrap=wrap, fontName="DLBold", fontSize=16,
+                        textColor=colors.HexColor(VIOLET), alignment=align,
+                        spaceBefore=6, spaceAfter=8, leading=22)
+    h2 = ParagraphStyle("h2", wordWrap=wrap, fontName="DLBold", fontSize=12,
+                        textColor=colors.HexColor(INK), alignment=align,
+                        spaceBefore=8, spaceAfter=4, leading=17)
+    body = ParagraphStyle("body", wordWrap=wrap, fontName="DLBody", fontSize=10.5,
                           textColor=colors.HexColor(INK), alignment=align, leading=16)
-    small = ParagraphStyle("small", wordWrap=wrap, parent=body, fontSize=9, textColor=colors.HexColor(DIM),
-                           leading=13)
-    mono = ParagraphStyle("mono", wordWrap=wrap, parent=body, fontName="Courier", fontSize=8.5, leading=12)
+    small = ParagraphStyle("small", wordWrap=wrap, fontName="DLBody", fontSize=9,
+                           textColor=colors.HexColor(DIM), alignment=align, leading=13)
+    mono = ParagraphStyle("mono", wordWrap=wrap, fontName="Courier", fontSize=8,
+                          textColor=colors.HexColor(INK), alignment=TA_LEFT, leading=11)
+
+    class Heading(Paragraph):
+        """عنوان بيدخل الفهرس تلقائياً."""
+
+        def __init__(self, text, style, level=0, **kwargs):
+            self.toc_level = level
+            self.toc_text = text
+            Paragraph.__init__(self, text, style, **kwargs)
 
     out = out or os.path.join(path, "reports",
                               f"{slug}-{datetime.date.today().isoformat()}-{lang}.pdf")
     os.makedirs(os.path.dirname(out), exist_ok=True)
 
-    def footer(canvas, doc):
-        canvas.saveState()
-        canvas.setFillColor(colors.HexColor(BG))
-        canvas.rect(0, 0, A4[0], 14 * mm, stroke=0, fill=1)
-        canvas.setFont(font_name, 7.5)
-        canvas.setFillColor(colors.HexColor("#8F88AB"))
-        canvas.drawString(14 * mm, 5 * mm, f"DEEPLINUX OS {VERSION}")
-        canvas.drawCentredString(A4[0] / 2, 5 * mm, shape(t["confidential"], lang))
-        canvas.drawRightString(A4[0] - 14 * mm, 5 * mm,
-                               f"{t['page']} {doc.page}")
-        canvas.restoreState()
+    counts = {"critical": 0, "high": 0, "medium": 0, "low": 0}
+    for finding in findings:
+        key = str(finding.get("severity", "info")).lower()
+        if key in counts:
+            counts[key] += 1
 
-    doc = BaseDocTemplate(out, pagesize=A4, title=shape(t["report"], lang),
-                          author="Abdelfatah Abdelhamed", creator=f"DEEPLINUX OS {VERSION}")
-    frame = Frame(16 * mm, 20 * mm, A4[0] - 32 * mm, A4[1] - 40 * mm, id="body")
-    counts_text = t["counts"].format(len(data.get("targets") or []), len(findings),
-                                     data.get("commands", 0))
-
-    # ---- الغلاف: بيترسم على الصفحة نفسها عشان مفيش تراكب ----
-    def cover(canvas, doc_):
-        canvas.saveState()
+    def draw_band(canvas, title, subtitle=""):
         width, height = A4
         band = 88 * mm
         canvas.setFillColor(colors.HexColor(BG))
         canvas.rect(0, height - band, width, band, stroke=0, fill=1)
-        # خط بنفسجي رفيع تحت الشريط
         canvas.setStrokeColor(colors.HexColor(VIOLET))
         canvas.setLineWidth(1.2)
         canvas.line(0, height - band, width, height - band)
-        if os.path.exists(LOGO):
+        logo_path = _first(LOGO_CANDIDATES)
+        if os.path.exists(logo_path):
             from reportlab.lib.utils import ImageReader
-            logo = ImageReader(LOGO)
             size = 34 * mm
-            canvas.drawImage(logo, 18 * mm, height - band + (band - size) / 2,
-                             width=size, height=size, mask="auto")
+            canvas.drawImage(ImageReader(logo_path), 18 * mm,
+                             height - band + (band - size) / 2, width=size, height=size,
+                             mask="auto")
         canvas.setFillColor(colors.HexColor("#F4F2FA"))
-        canvas.setFont(font_bold, 22)
-        canvas.drawRightString(width - 18 * mm, height - band + 34 * mm,
-                               shape(t["report"], lang))
-        canvas.setFont(font_name, 13)
-        canvas.setFillColor(colors.HexColor("#C9C3E4"))
-        canvas.drawRightString(width - 18 * mm, height - band + 24 * mm,
-                               shape(data.get("client") or "-", lang))
-        canvas.setFont(font_name, 10)
+        canvas.setFont("DLBold", 21)
+        canvas.drawRightString(width - 18 * mm, height - band + 34 * mm, title)
+        if subtitle:
+            canvas.setFont("DLBody", 12)
+            canvas.setFillColor(colors.HexColor("#C9C3E4"))
+            canvas.drawRightString(width - 18 * mm, height - band + 24 * mm, subtitle)
+
+    def cover(canvas, doc_):
+        canvas.saveState()
+        width, height = A4
+        draw_band(canvas, shape(t["report"], lang),
+                  shape(data.get("client") or "-", lang))
+        canvas.setFont("DLBody", 10)
         canvas.setFillColor(colors.HexColor("#8F88AB"))
-        canvas.drawRightString(width - 18 * mm, height - band + 15 * mm,
+        canvas.drawRightString(width - 18 * mm, height - 88 * mm + 15 * mm,
                                shape(f"{t['type']}: {data.get('type', 'other')}"
-                                     f"   ·   {data.get('created', '')[:10]}", lang))
-        # الاعتماد تحت الشريط
-        y = height - band - 22 * mm
-        canvas.setFont(font_bold, 9)
+                                     f"   ·   {data.get('date') or data.get('created', '')[:10]}",
+                                     lang))
+        y = height - 88 * mm - 24 * mm
+        canvas.setFont("DLBold", 9)
         canvas.setFillColor(colors.HexColor(VIOLET))
         canvas.drawString(18 * mm, y + 10 * mm, CREDIT[0])
         canvas.setFillColor(colors.HexColor(GREEN))
         canvas.drawString(18 * mm, y + 5 * mm, CREDIT[1])
-        canvas.setFont(font_bold, 13)
+        canvas.setFont("DLBold", 13)
         canvas.setFillColor(colors.HexColor(INK))
         canvas.drawString(18 * mm, y - 2 * mm, CREDIT[2])
-        # خط رفيع + أرقام التقييم + السرية: بيملأ الغلاف من غير زحمة
         canvas.setStrokeColor(colors.HexColor("#D9D5E8"))
         canvas.setLineWidth(0.8)
         canvas.line(18 * mm, y - 10 * mm, width - 18 * mm, y - 10 * mm)
-        canvas.setFont(font_name, 11)
+        canvas.setFont("DLBody", 11)
         canvas.setFillColor(colors.HexColor(INK))
-        canvas.drawRightString(width - 18 * mm, y - 18 * mm, shape(counts_text, lang))
-        canvas.setFont(font_name, 9)
+        canvas.drawRightString(width - 18 * mm, y - 18 * mm,
+                               shape(t["counts"].format(len(data.get("targets") or []),
+                                                        len(findings),
+                                                        data.get("commands", 0)), lang))
+        canvas.setFont("DLBody", 9)
         canvas.setFillColor(colors.HexColor("#8F88AB"))
-        canvas.drawRightString(width - 18 * mm, y - 25 * mm, shape(t["confidential"], lang))
+        canvas.drawRightString(width - 18 * mm, y - 25 * mm,
+                               shape(t["confidential"], lang))
         canvas.restoreState()
 
+    def closing(canvas, doc_):
+        canvas.saveState()
+        width, height = A4
+        draw_band(canvas, shape(t["closing"], lang), shape(data.get("client") or "-", lang))
+        canvas.setFont("DLBold", 9)
+        canvas.setFillColor(colors.HexColor(VIOLET))
+        canvas.drawString(18 * mm, height - 88 * mm - 24 * mm, CREDIT[0])
+        canvas.setFillColor(colors.HexColor(GREEN))
+        canvas.drawString(18 * mm, height - 88 * mm - 29 * mm, CREDIT[1])
+        canvas.setFont("DLBold", 13)
+        canvas.setFillColor(colors.HexColor(INK))
+        canvas.drawString(18 * mm, height - 88 * mm - 36 * mm, CREDIT[2])
+        canvas.setFont("DLBody", 9.5)
+        canvas.setFillColor(colors.HexColor(DIM))
+        canvas.drawRightString(width - 18 * mm, 40 * mm, shape(t["closing_note"], lang))
+        canvas.setFont("DLBody", 8)
+        canvas.setFillColor(colors.HexColor("#8F88AB"))
+        canvas.drawRightString(width - 18 * mm, 32 * mm, shape(t["confidential"], lang))
+        canvas.drawString(18 * mm, 32 * mm, f"DEEPLINUX OS {VERSION}")
+        canvas.restoreState()
+
+    def footer(canvas, doc_):
+        canvas.saveState()
+        canvas.setFillColor(colors.HexColor(BG))
+        canvas.rect(0, 0, A4[0], 12 * mm, stroke=0, fill=1)
+        canvas.setFont("DLBody", 7.5)
+        canvas.setFillColor(colors.HexColor("#8F88AB"))
+        canvas.drawString(14 * mm, 4 * mm, f"DEEPLINUX OS {VERSION}")
+        canvas.drawCentredString(A4[0] / 2, 4 * mm, shape(t["confidential"], lang))
+        canvas.drawRightString(A4[0] - 14 * mm, 4 * mm, f"{t['page']} {doc_.page}")
+        canvas.restoreState()
+
+    doc = BaseDocTemplate(out, pagesize=A4, title=shape(t["report"], lang),
+                          author="Abdelfatah Abdelhamed",
+                          creator=f"DEEPLINUX OS {VERSION}")
+
+    def after_flowable(flowable):
+        if isinstance(flowable, Heading):
+            doc.notify("TOCEntry", (flowable.toc_level, flowable.toc_text, doc.page))
+
+    doc.afterFlowable = after_flowable
+    frame = Frame(16 * mm, 18 * mm, A4[0] - 32 * mm, A4[1] - 36 * mm, id="body")
     doc.addPageTemplates([
-        PageTemplate(id="cover", frames=[Frame(16 * mm, 20 * mm, A4[0] - 32 * mm,
-                                               A4[1] - 40 * mm, id="cover-frame")],
-                     onPage=cover),
-        PageTemplate(id="page", frames=[frame], onPage=footer)])
+        PageTemplate(id="cover", frames=[Frame(16 * mm, 18 * mm, A4[0] - 32 * mm,
+                                               A4[1] - 36 * mm, id="cf")], onPage=cover),
+        PageTemplate(id="body", frames=[frame], onPage=footer),
+        PageTemplate(id="closing", frames=[Frame(16 * mm, 18 * mm, A4[0] - 32 * mm,
+                                                 A4[1] - 36 * mm, id="xf")], onPage=closing),
+    ])
 
-    story = []
+    from reportlab.platypus import NextPageTemplate
+    # الغلاف لوحده، وبعده كل الصفحات بالقالب العادي (من غير شريط داكن)
+    story = [NextPageTemplate("body"), PageBreak()]
 
-    # ---- الملخص ----
-    counts = t["counts"].format(len(data.get("targets") or []), len(findings),
-                                data.get("commands", 0))
-    story.append(Paragraph(shape(t["summary"], lang), h2))
-    story.append(Paragraph(shape(counts, lang), body))
-    if data.get("notes"):
-        story.append(Paragraph(shape(data["notes"], lang), body))
+    # ---- ملخص للإدارة (صفحة واحدة) ----
+    story.append(Heading(shape(t["exec"], lang), h1, 0))
+    story.append(Paragraph(shape(t["exec_intro"], lang), body))
+    story.append(Spacer(1, 4 * mm))
+    story.append(Paragraph(shape(t["risk_line"].format(counts["critical"], counts["high"],
+                                                       counts["medium"], counts["low"]), lang),
+                           body))
+    top = sorted(findings, key=lambda f: cvss_of(f)[0], reverse=True)[:3]
+    if top:
+        story.append(Paragraph(shape(t["exec_risk"], lang), h2))
+        for finding in top:
+            score, provisional = cvss_of(finding)
+            label = SEVERITY.get(str(finding.get("severity", "info")).lower(), SEVERITY["info"])
+            story.append(Paragraph(
+                f"<font color='{label[2]}'>{score:.1f}</font> · "
+                + shape(finding.get("title", ""), lang), body))
+            if finding.get("impact"):
+                story.append(Paragraph(shape(finding["impact"], lang), small))
+        story.append(Paragraph(shape(t["exec_action"], lang), h2))
+        first = top[0]
+        action = first.get("recommendation") or first.get("fix") or t["none"]
+        story.append(Paragraph(shape(action, lang), body))
+    else:
+        story.append(Paragraph(shape(t["no_findings"], lang), body))
+
+    # ---- فهرس ----
+    story.append(PageBreak())
+    story.append(Heading(shape(t["contents"], lang), h1, 0))
+    toc = TableOfContents()
+    toc.levelStyles = [
+        ParagraphStyle("toc0", wordWrap=wrap, fontName="DLBold", fontSize=11,
+                       textColor=colors.HexColor(INK), alignment=align, leading=18),
+        ParagraphStyle("toc1", wordWrap=wrap, fontName="DLBody", fontSize=10,
+                       textColor=colors.HexColor(DIM), alignment=align, leading=15,
+                       leftIndent=10, rightIndent=10)]
+    story.append(toc)
 
     # ---- النطاق ----
-    story.append(Paragraph(shape(t["scope"], lang), h2))
+    story.append(PageBreak())
+    story.append(Heading(shape(t["scope"], lang), h1, 0))
     scope = data.get("scope") or []
     if scope:
         rows = [[Paragraph(f"<font face='Courier'>{s}</font>", body)] for s in scope]
@@ -372,10 +522,9 @@ def build(slug, lang="ar", out=None):
             ("BOTTOMPADDING", (0, 0), (-1, -1), 3)]))
         story.append(table)
     else:
-        story.append(Paragraph(shape("—", lang), body))
+        story.append(Paragraph(t["none"], body))
 
-    # ---- الأهداف ----
-    story.append(Paragraph(shape(t["targets"], lang), h2))
+    story.append(Heading(shape(t["targets"], lang), h1, 0))
     targets = data.get("targets") or []
     if targets:
         head = [Paragraph(shape(t["note"], lang), small),
@@ -383,79 +532,113 @@ def build(slug, lang="ar", out=None):
                 Paragraph(shape(t["host"], lang), small)]
         rows = [head]
         for item in targets:
-            status = STATUS_AR.get(item.get("status"), item.get("status", ""))
+            st = STATUS.get(item.get("status"), ("", ""))
             rows.append([Paragraph(shape(item.get("note", ""), lang), body),
-                         Paragraph(shape(status, lang), body),
+                         Paragraph(shape(st[0] if lang == "ar" else st[1], lang), body),
                          Paragraph(f"<font face='Courier'>{item.get('host', '')}</font>", body)])
         widths = [A4[0] - 32 * mm - 78 * mm, 26 * mm, 52 * mm]
         table = Table(rows, colWidths=widths if lang == "ar" else list(reversed(widths)))
         table.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#EDE9FB")),
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor(PURPLE_LIGHT)),
             ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#D9D5E8")),
             ("VALIGN", (0, 0), (-1, -1), "TOP"),
             ("LEFTPADDING", (0, 0), (-1, -1), 6), ("RIGHTPADDING", (0, 0), (-1, -1), 6)]))
         story.append(table)
-    else:
-        story.append(Paragraph(shape("—", lang), body))
 
     # ---- النتائج ----
-    story.append(Paragraph(shape(t["findings"], lang), h2))
+    story.append(PageBreak())
+    story.append(Heading(shape(t["findings"], lang), h1, 0))
     if not findings:
         story.append(Paragraph(shape(t["no_findings"], lang), body))
-    for finding in findings:
+    for index, finding in enumerate(findings, 1):
         severity = str(finding.get("severity", "info")).lower()
-        ar_label, en_label, colour = SEVERITY.get(severity, SEVERITY["info"])
-        block = [Paragraph(
-            f"<font color='{colour}'>{shape(ar_label if lang == 'ar' else en_label, lang)}</font>"
-            f" · {shape(finding.get('title', ''), lang)}", h2)]
+        label = SEVERITY.get(severity, SEVERITY["info"])
+        score, provisional = cvss_of(finding)
+        title = f"{index}. {shape(finding.get('title', ''), lang)}"
+        block = [Heading(title, h2, 1),
+                 Paragraph(
+                     f"<font color='{label[2]}'><b>"
+                     f"{shape(label[0] if lang == 'ar' else label[1], lang)}</b></font>"
+                     f" · CVSS <b>{score:.1f}</b>"
+                     + (f" ({t['provisional']})" if provisional else ""), small)]
         if finding.get("description"):
             block.append(Paragraph(shape(finding["description"], lang), body))
-        if finding.get("evidence"):
-            block.append(Paragraph(shape(f"{t['evidence']}: {finding['evidence']}", lang), small))
-        if finding.get("recommendation"):
-            block.append(Paragraph(
-                f"<b>{shape(t['recommendation'], lang)}:</b> "
-                f"{shape(finding['recommendation'], lang)}", body))
+        if finding.get("repro") or finding.get("reproduction"):
+            steps = finding.get("repro") or finding.get("reproduction")
+            if isinstance(steps, str):
+                steps = [steps]
+            block.append(Paragraph(f"<b>{shape(t['repro'], lang)}</b>", body))
+            for number, step in enumerate(steps, 1):
+                block.append(Paragraph(f"{number}. {shape(step, lang)}", body))
+        if finding.get("impact"):
+            block.append(Paragraph(f"<b>{shape(t['impact'], lang)}:</b> "
+                                   f"{shape(finding['impact'], lang)}", body))
+        if finding.get("recommendation") or finding.get("fix"):
+            fix = finding.get("recommendation") or finding.get("fix")
+            block.append(Paragraph(f"<b>{shape(t['fix'], lang)}:</b> {shape(fix, lang)}", body))
         story.append(KeepTogether(block))
 
-    # ---- ملحق الأدلة ----
-    story.append(Paragraph(shape(t["evidence"], lang), h2))
+    # ---- صور داخل التقرير ----
+    if screenshots:
+        story.append(Heading(shape(t["screens"], lang), h1, 0))
+        for shot in screenshots[:12]:
+            try:
+                from PIL import Image as PILImage
+                with PILImage.open(shot) as img:
+                    ratio = img.height / float(img.width)
+                width = 160 * mm
+                story.append(Image(shot, width=width, height=width * ratio))
+                story.append(Paragraph(os.path.basename(shot), small))
+            except Exception:              # noqa: BLE001
+                continue
+
+    # ---- الملحق التقني ----
+    story.append(PageBreak())
+    story.append(Heading(shape(t["appendix"], lang), h1, 0))
+    story.append(Paragraph(shape(t["cvss_note"], lang), small))
     if not evidence:
         story.append(Paragraph(shape(t["no_evidence"], lang), body))
-    else:
-        head = [Paragraph(shape(t["command"], lang), small),
-                Paragraph(shape(t["time"], lang), small),
-                Paragraph(shape(t["result"], lang), small)]
-        rows = [head]
-        for item in evidence:
-            command = " ".join(item.get("command") or [])
-            rows.append([Paragraph(f"<font face='Courier'>{command[:60]}</font>", mono),
-                         Paragraph(f"{item.get('duration_s', 0)}s", mono),
-                         Paragraph(f"exit {item.get('returncode', '?')}", mono)])
-        table = Table(rows, colWidths=[A4[0] - 32 * mm - 50 * mm, 22 * mm, 28 * mm])
-        table.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#EDE9FB")),
-            ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#D9D5E8")),
-            ("VALIGN", (0, 0), (-1, -1), "TOP")]))
-        story.append(table)
+    for item in evidence:
+        command = " ".join(item.get("command") or [])
+        digest = (item.get("sha256") or {}).get("stdout", "")
+        escaped = (command.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
+        box = Table([[Paragraph(f"<font face='Courier'>{escaped}</font>", mono)]],
+                    colWidths=[A4[0] - 32 * mm])
+        box.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F4F2FA")),
+            ("BOX", (0, 0), (-1, -1), 0.4, colors.HexColor("#D9D5E8")),
+            ("LEFTPADDING", (0, 0), (-1, -1), 6), ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+            ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]))
+        # كل قيمة في سطرها: خلط عربي ولاتيني في سطر واحد بيبوّظ ترتيب الاتجاه
+        block = [box,
+                 Paragraph(shape(f"{t['time']}: {item.get('duration_s', 0)}s", lang), small),
+                 Paragraph(shape(f"{t['result']}: ", lang)
+                           + f"<font face='Courier'>exit {item.get('returncode', '?')}</font>",
+                           small)]
+        if digest:
+            block.append(Paragraph("SHA-256", small))
+            block.append(Paragraph(f"<font face='Courier' size='6.5'>{digest}</font>", mono))
+        story.append(KeepTogether(block))
+        output = (item.get("stdout") or "").strip()
+        if output:
+            snippet = "<br/>".join(
+                line.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                for line in output.splitlines()[:25])
+            story.append(Paragraph(snippet, mono))
         story.append(Spacer(1, 3 * mm))
-        for item in evidence[:40]:
-            digest = (item.get("sha256") or {}).get("stdout", "")
-            if not digest:
-                continue
-            story.append(Paragraph(
-                f"<font face='Courier' size='7'>{item['folder']}<br/>{digest}</font>", small))
-
-    story.append(Spacer(1, 4 * mm))
     story.append(Paragraph(shape(t["lang_note"], lang), small))
 
-    from reportlab.platypus import NextPageTemplate, PageBreak
-    doc.build([NextPageTemplate("page"), PageBreak()] + story)
+    # ---- الختام ----
+    story.append(NextPageTemplate("closing"))
+    story.append(PageBreak())
+    story.append(Spacer(1, 1))
+
+    doc.multiBuild(story)
     return out
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="dl-report", description="DEEPLINUX Arabic pentest report")
+    ap = argparse.ArgumentParser(prog="dl-report", description="DEEPLINUX report generator")
     ap.add_argument("slug")
     ap.add_argument("--lang", default="ar", choices=("ar", "en"))
     ap.add_argument("--out")
