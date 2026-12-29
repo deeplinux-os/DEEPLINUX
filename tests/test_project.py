@@ -436,6 +436,51 @@ class WorkflowTest(unittest.TestCase):
         self.assertTrue(any("disk" in n.lower() for n in names))
 
 
+class FirewallTest(Prepared):
+    """الجدار الناري لازم يكون مفعّل بقواعد حقيقية، مش شاشة بس."""
+
+    def test_ruleset_is_default_deny(self):
+        fw = open(os.path.join(CHROOT, "etc/nftables.conf"), encoding="utf-8").read()
+        self.assertIn("table inet deeplinux", fw)
+        # الداخل مرفوض والخارج مسموح والتمرير مرفوض
+        self.assertRegex(fw, r"chain input \{[^}]*policy drop", )
+        self.assertRegex(fw, r"chain forward \{[^}]*policy drop")
+        self.assertRegex(fw, r"chain output \{[^}]*policy accept")
+        # مفيش بورت مفتوح غير DHCP
+        self.assertIn("udp sport 67 udp dport 68 accept", fw)
+        for setname in ("blocked_v4", "blocked_v6", "temp_open_v4", "temp_open_v6"):
+            self.assertIn("set " + setname, fw)
+        # كل اللي بيتفتح غير كده لازم يكون بطلب من المستخدم
+        self.assertNotIn("tcp dport 22 accept", fw)
+
+    def test_hardening_sysctl(self):
+        f = os.path.join(CHROOT, "etc/sysctl.d/90-deeplinux-hardening.conf")
+        self.assertTrue(os.path.isfile(f))
+        txt = open(f, encoding="utf-8").read()
+        for key, val in (("net.ipv4.conf.all.rp_filter", "1"),
+                         ("net.ipv4.tcp_syncookies", "1"),
+                         ("net.ipv4.ip_forward", "0"),
+                         ("net.ipv4.conf.all.accept_redirects", "0"),
+                         ("kernel.dmesg_restrict", "1"),
+                         ("kernel.kptr_restrict", "2"),
+                         ("kernel.yama.ptrace_scope", "1"),
+                         ("kernel.unprivileged_bpf_disabled", "1"),
+                         ("kernel.randomize_va_space", "2")):
+            self.assertRegex(txt, rf"(?m)^{re.escape(key)}\s*=\s*{val}\s*$", key)
+
+    def test_services_and_packages(self):
+        hook = open(os.path.join(ROOT, "kali-config/variant-deeplinux/hooks/live/zz-deeplinux.chroot"),
+                    encoding="utf-8").read()
+        self.assertIn("nftables.service", hook)
+        self.assertIn("apparmor.service", hook)
+        # البناء لازم يقف لو القواعد غلط، مش يشحن جدار مش شغال
+        self.assertIn("nft -c -f /etc/nftables.conf", hook)
+        pkgs = open(os.path.join(ROOT, "kali-config/variant-deeplinux/package-lists/deeplinux.list.chroot"),
+                    encoding="utf-8").read().split()
+        for want in ("nftables", "apparmor", "apparmor-profiles"):
+            self.assertIn(want, pkgs)
+
+
 class InstallerTests(unittest.TestCase):
     """مثبّت DEEPLINUX (Calamares): الإعدادات، الهوية، اللغات."""
 

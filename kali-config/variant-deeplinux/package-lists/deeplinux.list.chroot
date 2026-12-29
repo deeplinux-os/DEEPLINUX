@@ -109,3 +109,8 @@ obs-studio
 ## قفل الشاشة تلقائياً بعد الخمول
 light-locker
 xfce4-power-manager
+nftables
+apparmor
+apparmor-profiles
+python3-gi
+gir1.2-gtk-3.0

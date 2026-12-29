@@ -55,6 +55,37 @@ rm -rf /usr/share/xfce4/backdrops/* 2>/dev/null || true
 command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor 2>/dev/null || true
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database /usr/share/applications 2>/dev/null || true
 
+## الجدار الناري وAppArmor: لازم يكونوا شغالين من أول إقلاع
+if [ -f /etc/nftables.conf ]; then
+  if command -v nft >/dev/null 2>&1; then
+    # -c يعني فحص بس، مش تطبيق: لو الملف غلط البناء يقف بدل ما يشحن جدار مش شغال
+    if ! nft -c -f /etc/nftables.conf; then
+      echo "[deeplinux] ERROR: /etc/nftables.conf is not valid nftables syntax"
+      exit 1
+    fi
+    echo "[deeplinux] firewall ruleset syntax: OK"
+  else
+    echo "[deeplinux] ERROR: nft not found, cannot validate the firewall"
+    exit 1
+  fi
+else
+  echo "[deeplinux] ERROR: /etc/nftables.conf is missing"
+  exit 1
+fi
+
+for unit in nftables.service apparmor.service; do
+  if systemctl enable "$unit" >/dev/null 2>&1; then
+    echo "[deeplinux] enabled $unit"
+  else
+    echo "[deeplinux] WARN: could not enable $unit"
+  fi
+done
+
+# تأكيد إن الملفات اللي الجدار بيعتمد عليها موجودة
+for f in /etc/sysctl.d/90-deeplinux-hardening.conf; do
+  [ -f "$f" ] || echo "[deeplinux] WARN: missing $f"
+done
+
 ## 6) فحص إن ملفات الهوية موجودة
 for f in /usr/share/backgrounds/deeplinux/deeplinux-wallpaper.png \
          /usr/share/plymouth/themes/deeplinux/deeplinux.script \
