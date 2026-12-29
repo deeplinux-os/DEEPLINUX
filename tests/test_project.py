@@ -289,6 +289,23 @@ class SystemConfigTest(Prepared):
         b = read("build.sh")
         self.assertIn('${DISTRO_NAME:-deeplinux}', b)
 
+    def test_installer_shows_the_legal_documents(self):
+        """المثبّت بيعرض التراخيص والسياسة فعلاً، والملفات موجودة في الصورة."""
+        import yaml
+        conf = yaml.safe_load(open(os.path.join(CHROOT, "etc/calamares/modules/license.conf"),
+                                   encoding="utf-8"))
+        ids = [e["id"] for e in conf["entries"]]
+        for want in ("deeplinux-terms", "deeplinux-privacy", "deeplinux-licence"):
+            self.assertIn(want, ids)
+        for e in conf["entries"]:
+            self.assertTrue(e["required"] or e["id"].endswith("third-party"))
+            # الملف لازم يكون جوه الصورة، مش مسار على جهاز المطوّر
+            self.assertTrue(e["file"].startswith("/usr/share/doc/deeplinux/"), e["file"])
+            rel = e["file"].lstrip("/")
+            self.assertTrue(os.path.isfile(os.path.join(CHROOT, rel)), e["file"])
+        seq = open(os.path.join(CHROOT, "etc/calamares/settings.conf"), encoding="utf-8").read()
+        self.assertIn("      - license\n", seq)
+
     def test_firefox_ships_with_telemetry_off(self):
         """سياسة الخصوصية بتقول مفيش تليمتري، فلازم تبقى متقفلة فعلاً في الصورة."""
         import json as _json
@@ -432,7 +449,8 @@ class InstallerTests(unittest.TestCase):
     def test_sequence_matches_steps(self):
         seq = self.settings["sequence"]
         shown = seq[0]["show"]
-        self.assertEqual(shown, ["welcome", "locale", "keyboard", "partition", "users", "summary"])
+        self.assertEqual(shown, ["welcome", "locale", "keyboard", "license", "partition",
+                                "users", "summary"])
         executed = seq[1]["exec"]
         for m in ["unpackfs", "locale", "keyboard", "localecfg", "displaymanager", "bootloader"]:
             self.assertIn(m, executed)
