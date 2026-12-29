@@ -37,7 +37,7 @@ TEXT = {
         "on": "On", "off": "Off", "unavailable": "Unavailable",
         "updates_pending": "{} pending", "up_to_date": "Up to date",
         "close": "Close",
-        "g_connect": "Connectivity", "g_protect": "Protection", "g_system": "System",
+        "airplane": "Airplane", "update_now": "Update now",
     },
     "ar": {
         "title": "مركز التحكم",
@@ -48,31 +48,41 @@ TEXT = {
         "on": "شغال", "off": "مقفول", "unavailable": "مش متاح",
         "updates_pending": "{} مستنية", "up_to_date": "محدّث",
         "close": "إغلاق",
-        "g_connect": "الاتصال", "g_protect": "الحماية", "g_system": "النظام",
+        "airplane": "طيران", "update_now": "حدّث الآن",
     },
 }
 
 CSS = """
-/* نفس مقاسات النظام: 26 للوحة، 18 للمربع، 12/16 حشو، بنفسجي 7c5cff. */
+/* شبكة 4 أعمدة، فجوة واحدة 10px، سلم حواف واحد: لوحة 26، مربع 18، دائري 50%.
+   كل أيقونة بنفس المقاس البصري (28 للمربعات، 26 للأزرار الدائرية). */
 window, .cc-root { background-color: transparent; }
-.cc-panel { background-color: rgba(14,11,22,0.88); border-radius: 26px;
-            border: 1px solid rgba(255,255,255,0.10); padding: 16px; }
-.cc-group { color: rgba(246,244,252,0.55); font-size: 11px; font-weight: 700;
-            letter-spacing: 1px; }
+.cc-panel { background-color: rgba(14,11,22,0.90); border-radius: 26px;
+            border: 1px solid rgba(255,255,255,0.10); padding: 10px; }
+.cc-block { background-color: rgba(255,255,255,0.05); border-radius: 18px;
+            border: 1px solid rgba(255,255,255,0.08); padding: 8px; }
+button.cc-round { background-color: rgba(255,255,255,0.09); background-image: none;
+            border: 1px solid rgba(255,255,255,0.10); border-radius: 50%;
+            min-width: 56px; min-height: 56px; padding: 0; color: #f6f4fc;
+            box-shadow: none; text-shadow: none; }
+button.cc-round:hover { background-color: rgba(255,255,255,0.16); }
+button.cc-round.on { background-color: #7c5cff; border-color: #7c5cff; }
+button.cc-round.unavailable { background-color: rgba(255,255,255,0.03);
+            border-color: rgba(255,255,255,0.06); }
 button.cc-tile { background-color: rgba(255,255,255,0.07); background-image: none;
             border-radius: 18px; border: 1px solid rgba(255,255,255,0.09);
-            padding: 12px; color: #f6f4fc; box-shadow: none; text-shadow: none;
-            min-width: 150px; min-height: 74px; }
+            padding: 10px; color: #f6f4fc; box-shadow: none; text-shadow: none;
+            min-width: 148px; min-height: 76px; }
 button.cc-tile:hover { background-color: rgba(255,255,255,0.14); }
-button.cc-tile.on { background-color: rgba(124,92,255,0.90); background-image: none;
-            border-color: rgba(124,92,255,0.95); }
+button.cc-tile.on { background-color: #7c5cff; border-color: #7c5cff; }
 button.cc-tile.unavailable { background-color: rgba(255,255,255,0.035);
             border-color: rgba(255,255,255,0.06); }
-button.cc-tile label, button.cc-tile image { color: #f6f4fc; }
-.cc-name { color: #f6f4fc; font-weight: 600; font-size: 13px; }
-.cc-state { color: rgba(246,244,252,0.70); font-size: 11px; }
+button.cc-tile label, button.cc-tile image,
+button.cc-round label, button.cc-round image { color: #f6f4fc; }
+.cc-name { font-weight: 600; font-size: 12px; }
+.cc-state { font-size: 11px; color: rgba(246,244,252,0.72); }
+.cc-cap { font-size: 10px; color: rgba(246,244,252,0.80); }
 .cc-slider { background-color: rgba(255,255,255,0.07); border-radius: 18px;
-             border: 1px solid rgba(255,255,255,0.09); padding: 10px 12px; }
+             border: 1px solid rgba(255,255,255,0.09); padding: 8px 10px; }
 label { color: #f6f4fc; }
 scale trough { background-color: rgba(255,255,255,0.15); border-radius: 8px;
                min-height: 8px; border: none; }
@@ -83,18 +93,18 @@ scale slider { background-color: #ffffff; border-radius: 50%;
 
 ICONS = os.environ.get("DL_ICON_DIR", "/usr/share/deeplinux/icons")
 
-# الأيقونات: من Papirus اللي في النظام، ولو مش موجودة بنرجع للأيقونة المرفقة معنا
 ICON_FILES = {
     "wifi": "network-wireless", "bluetooth": "bluetooth", "vpn": "network-vpn",
-    "firewall": "security-high", "focus": "preferences-system-notifications",
-    "dark": "weather-clear-night", "night": "redshift",
-    "updates": "system-software-update", "sound": "audio-speakers",
-    "brightness": "display-brightness",
+    "airplane": "airplane-mode", "firewall": "security-high",
+    "focus": "preferences-system-notifications", "dark": "weather-clear-night",
+    "night": "redshift", "updates": "system-software-update",
+    "sound": "audio-speakers", "brightness": "display-brightness",
 }
+
+GAP = 10
 
 
 def icon_path(key):
-    """ملف أيقونة Papirus مرفق معنا، أو None لو مش موجود."""
     path = os.path.join(ICONS, key + ".png")
     return path if os.path.exists(path) else None
 
@@ -180,9 +190,19 @@ def parse_dark_mode(text):
     return None
 
 
+def parse_radio_blocked(text):
+    """rfkill list → كل الراديوهات مقفولة؟"""
+    states = re.findall(r"blocked:\s*(yes|no)", text or "", re.IGNORECASE)
+    if not states:
+        return None
+    return all(state.lower() == "yes" for state in states)
+
+
 # ---------- الواجهة ----------
 
 class ControlCentre:
+    """لوحة على شبكة 4 أعمدة. كل مربع بياخد خلايا شبكة، والصفوف مليانة دايماً."""
+
     def __init__(self, language):
         self.t = TEXT[language]
         self.language = language
@@ -214,65 +234,100 @@ class ControlCentre:
             self.win.set_visual(visual)
         self.win.connect("key-press-event", self.on_key)
 
-        panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
-        panel.get_style_context().add_class("cc-panel")
-        self.win.add(panel)
+        self.panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=GAP)
+        self.panel.get_style_context().add_class("cc-panel")
+        self.win.add(self.panel)
+
+        self.grid = Gtk.Grid(row_spacing=GAP, column_spacing=GAP, column_homogeneous=True)
+        self.panel.pack_start(self.grid, False, False, 0)
 
         self.tiles = {}
         self.states = {}
 
-        # التجميع بالمعنى: اتصال / حماية / نظام
-        groups = (
-            ("g_connect", ("wifi", "bluetooth", "vpn")),
-            ("g_protect", ("firewall", "focus")),
-            ("g_system", ("dark", "night", "updates")),
-        )
-        for title, keys in groups:
-            label = Gtk.Label(label=self.t[title], xalign=0)
-            label.get_style_context().add_class("cc-group")
-            panel.pack_start(label, False, False, 0)
-            grid = Gtk.Grid(row_spacing=10, column_spacing=10, column_homogeneous=True)
-            # مربع فردي في آخر مجموعة بياخد الصف كله — مفيش فراغ في النص
-            for index, key in enumerate(keys):
-                tile = self.make_tile(key)
-                row, col = divmod(index, 2)
-                lone = (index == len(keys) - 1 and len(keys) % 2 == 1)
-                grid.attach(tile, col, row, 2 if lone else 1, 1)
-                self.tiles[key] = tile
-            panel.pack_start(grid, False, False, 0)
+        # (1) بلوك 2x2: أربعة أزرار دائرية
+        block = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        block.get_style_context().add_class("cc-block")
+        inner = Gtk.Grid(row_spacing=8, column_spacing=8, column_homogeneous=True)
+        for index, key in enumerate(("wifi", "bluetooth", "vpn", "airplane")):
+            button = self.make_round(key)
+            inner.attach(button, index % 2, index // 2, 1, 1)
+            self.tiles[key] = button
+        block.pack_start(inner, True, True, 0)
+        self.grid.attach(block, 0, 0, 2, 2)
 
-        for key in ("sound", "brightness"):
-            panel.pack_start(self.make_slider(key), False, False, 0)
+        # (2) أربع مربعات 1x1 في العمودين الباقيين
+        for index, key in enumerate(("focus", "firewall", "dark", "night")):
+            tile = self.make_tile(key)
+            self.grid.attach(tile, 2 + index % 2, index // 2, 1, 1)
+            self.tiles[key] = tile
+
+        # (3) شريطين بعرض كامل
+        self.grid.attach(self.make_slider("sound"), 0, 2, 4, 1)
+        self.grid.attach(self.make_slider("brightness"), 0, 3, 4, 1)
+
+        # (4) التحديثات 2x1 — بتظهر بس لما يكون فيه تحديث مستني، وبتملا صفها
+        self.update_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=GAP)
+        self.update_tile = self.make_tile("updates")
+        self.update_action = Gtk.Button()
+        self.update_action.get_style_context().add_class("cc-tile")
+        self.update_action.add(Gtk.Label(label=self.t["update_now"]))
+        self.update_action.connect("clicked", lambda _b: self.run_updates())
+        self.update_row.pack_start(self.update_tile, True, True, 0)
+        self.update_row.pack_start(self.update_action, True, True, 0)
+        self.tiles["updates"] = self.update_tile
+        self.grid.attach(self.update_row, 0, 4, 4, 1)
+        self.update_row.set_no_show_all(True)
 
         hint = Gtk.Label(label="Super+C", xalign=1)
         hint.get_style_context().add_class("cc-state")
-        panel.pack_start(hint, False, False, 0)
+        self.panel.pack_start(hint, False, False, 0)
 
         self.refresh()
         self.win.connect("destroy", Gtk.main_quit)
 
-    def make_tile(self, key):
-        button = Gtk.Button()
-        button.get_style_context().add_class("cc-tile")
-        box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+    # --- بناء العناصر ---
+    def icon_widget(self, key, size):
         path = icon_path(key)
         if path:
             image = Gtk.Image.new_from_file(path)
-            image.set_pixel_size(34)
+            image.set_pixel_size(size)
         else:
             image = Gtk.Image.new_from_icon_name(ICON_FILES[key], Gtk.IconSize.DIALOG)
-            image.set_pixel_size(34)
-        image.set_valign(Gtk.Align.CENTER)
-        box.pack_start(image, False, False, 0)
-        texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        texts.set_valign(Gtk.Align.CENTER)
-        name = Gtk.Label(label=self.t[key], xalign=0)
+            image.set_pixel_size(size)
+        image.set_halign(Gtk.Align.CENTER)
+        return image
+
+    def make_round(self, key):
+        button = Gtk.Button()
+        button.get_style_context().add_class("cc-round")
+        # مقاس ثابت عشان الدايرة تفضل دايرة مش بيضاوية
+        button.set_size_request(60, 60)
+        button.set_halign(Gtk.Align.CENTER)
+        button.set_valign(Gtk.Align.CENTER)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        box.set_valign(Gtk.Align.CENTER)
+        box.set_halign(Gtk.Align.CENTER)
+        box.pack_start(self.icon_widget(key, 26), False, False, 0)
+        caption = Gtk.Label(label=self.t[key])
+        caption.get_style_context().add_class("cc-cap")
+        box.pack_start(caption, False, False, 0)
+        button.add(box)
+        button.connect("clicked", self.on_tile, key)
+        button.connect("button-release-event", self.on_long_press, key)
+        return button
+
+    def make_tile(self, key):
+        button = Gtk.Button()
+        button.get_style_context().add_class("cc-tile")
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        box.set_valign(Gtk.Align.CENTER)
+        box.pack_start(self.icon_widget(key, 28), False, False, 0)
+        name = Gtk.Label(label=self.t[key], xalign=0.5)
         name.get_style_context().add_class("cc-name")
-        state = Gtk.Label(label="", xalign=0)
+        state = Gtk.Label(label="", xalign=0.5)
         state.get_style_context().add_class("cc-state")
-        texts.pack_start(name, False, False, 0)
-        texts.pack_start(state, False, False, 0)
-        box.pack_start(texts, True, True, 0)
+        box.pack_start(name, False, False, 0)
+        box.pack_start(state, False, False, 0)
         button.add(box)
         self.states[key] = state
         button.connect("clicked", self.on_tile, key)
@@ -280,15 +335,9 @@ class ControlCentre:
         return button
 
     def make_slider(self, key):
-        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
         row.get_style_context().add_class("cc-slider")
-        path = icon_path(key)
-        if path:
-            image = Gtk.Image.new_from_file(path)
-            image.set_pixel_size(28)
-        else:
-            image = Gtk.Image.new_from_icon_name(ICON_FILES[key], Gtk.IconSize.LARGE_TOOLBAR)
-        row.pack_start(image, False, False, 0)
+        row.pack_start(self.icon_widget(key, 24), False, False, 0)
         scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1)
         scale.set_draw_value(False)
         scale.set_hexpand(True)
@@ -297,24 +346,26 @@ class ControlCentre:
         row.pack_start(scale, True, True, 0)
         setattr(self, f"slider_{key}", scale)
         if key == "sound":
-            button = Gtk.Button()
-            button.set_relief(Gtk.ReliefStyle.NONE)
-            button.set_tooltip_text(self.t["mute"])
-            button.add(Gtk.Image.new_from_icon_name("audio-volume-muted", Gtk.IconSize.BUTTON))
-            button.connect("clicked", self.on_mute)
-            row.pack_start(button, False, False, 0)
+            mute = Gtk.Button()
+            mute.set_relief(Gtk.ReliefStyle.NONE)
+            mute.set_tooltip_text(self.t["mute"])
+            mute.add(Gtk.Image.new_from_icon_name("audio-volume-muted", Gtk.IconSize.BUTTON))
+            mute.connect("clicked", self.on_mute)
+            row.pack_start(mute, False, False, 0)
         return row
 
+    # --- الحالة ---
     def set_state(self, key, text, on=False, unavailable=False):
-        button = self.tiles[key]
-        context = button.get_style_context()
+        widget = self.tiles[key]
+        context = widget.get_style_context()
         for cls in ("on", "unavailable"):
             context.remove_class(cls)
         if unavailable:
             context.add_class("unavailable")
         elif on:
             context.add_class("on")
-        self.states[key].set_text(text)
+        if key in self.states:
+            self.states[key].set_text(text)
 
     def refresh(self):
         ok, out = run(["nmcli", "radio", "wifi"])
@@ -327,28 +378,40 @@ class ControlCentre:
         self.set_state("bluetooth", self.t["unavailable"] if bt is None else
                        (self.t["on"] if bt else self.t["off"]), bool(bt), bt is None)
 
-        ok, out = run(["dl-firewall", "status"])
-        fw = parse_firewall_state(out) if ok else None
-        self.set_state("firewall", self.t["unavailable"] if fw is None else
-                       (self.t["on"] if fw else self.t["off"]), bool(fw), fw is None)
-
         ok, out = run(["nmcli", "-t", "-f", "TYPE,NAME", "connection", "show", "--active"])
         vpn = any(line.startswith("vpn") for line in (out or "").splitlines()) if ok else None
         self.set_state("vpn", self.t["unavailable"] if vpn is None else
                        (self.t["on"] if vpn else self.t["off"]), bool(vpn), vpn is None)
+
+        ok, out = run(["rfkill", "list"])
+        plane = parse_radio_blocked(out) if ok else None
+        self.set_state("airplane", self.t["unavailable"] if plane is None else
+                       (self.t["on"] if plane else self.t["off"]), bool(plane), plane is None)
+
+        ok, out = run(["dl-firewall", "status"])
+        fw = parse_firewall_state(out) if ok else None
+        self.set_state("firewall", self.t["unavailable"] if fw is None else
+                       (self.t["on"] if fw else self.t["off"]), bool(fw), fw is None)
 
         ok, out = run(["gsettings", "get", "org.gnome.desktop.interface", "color-scheme"])
         dark = parse_dark_mode(out) if ok else None
         self.set_state("dark", self.t["unavailable"] if dark is None else
                        (self.t["on"] if dark else self.t["off"]), bool(dark), dark is None)
 
+        night = run(["pgrep", "-x", "redshift"])[0]
+        self.set_state("night", self.t["on"] if night else self.t["off"], night)
+
+        focus = os.path.exists(os.path.expanduser("~/.config/deeplinux/focus"))
+        self.set_state("focus", self.t["on"] if focus else self.t["off"], focus)
+
         ok, out = run(["dl-update", "status"])
         count = parse_updates_count(out) if ok else None
-        if count is None:
-            self.set_state("updates", self.t["unavailable"], False, True)
+        # صف التحديثات بيظهر بس لما يكون فيه تحديث مستني فعلاً
+        if count and count > 0:
+            self.set_state("updates", self.t["updates_pending"].format(count), True)
+            self.update_row.show_all()
         else:
-            self.set_state("updates", self.t["up_to_date"] if count == 0
-                           else self.t["updates_pending"].format(count), count > 0)
+            self.update_row.hide()
 
         ok, out = run(["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"])
         volume = parse_wpctl_volume(out) if ok else None
@@ -359,35 +422,35 @@ class ControlCentre:
         if bright is not None:
             self.slider_brightness.set_value(max(5, bright * 100))
 
-        focus = os.path.exists(os.path.expanduser("~/.config/deeplinux/focus"))
-        self.set_state("focus", self.t["on"] if focus else self.t["off"], focus)
-
-        night = run(["pgrep", "-x", "redshift"])[0]
-        self.set_state("night", self.t["on"] if night else self.t["off"], night)
-
     # --- الأفعال ---
     def on_tile(self, _button, key):
         {
             "wifi": self.toggle_wifi,
             "bluetooth": self.toggle_bluetooth,
+            "airplane": self.toggle_airplane,
             "focus": self.toggle_focus,
             "firewall": self.toggle_firewall,
             "dark": self.toggle_dark,
             "night": self.toggle_night,
             "vpn": lambda: self.open_settings("pointer"),
-            "updates": lambda: run(["dl-update", "notify"]),
+            "updates": lambda: self.open_settings("notifications"),
         }.get(key, lambda: None)()
         self.refresh()
 
     def on_long_press(self, _button, event, key):
         if event.button == 3:
-            pages = {"wifi": "pointer", "bluetooth": "pointer", "sound": "sound",
-                     "brightness": "sound", "updates": "notifications"}
+            pages = {"wifi": "pointer", "bluetooth": "pointer", "airplane": "pointer",
+                     "vpn": "pointer", "sound": "sound", "brightness": "sound",
+                     "updates": "notifications"}
             self.open_settings(pages.get(key, "pointer"))
         return False
 
     def open_settings(self, page):
         subprocess.Popen(["setsid", SETTINGS, "--page", page],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def run_updates(self):
+        subprocess.Popen(["setsid", "/usr/local/bin/dl-update", "install"],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def toggle_wifi(self):
@@ -401,6 +464,12 @@ class ControlCentre:
         current = parse_bluetooth_powered(out) if ok else None
         if current is not None:
             run(["bluetoothctl", "power", "off" if current else "on"])
+
+    def toggle_airplane(self):
+        ok, out = run(["rfkill", "list"])
+        current = parse_radio_blocked(out) if ok else None
+        if current is not None:
+            run(["rfkill", "unblock" if current else "block", "all"])
 
     def toggle_firewall(self):
         ok, out = run(["dl-firewall", "status"])
@@ -446,8 +515,7 @@ class ControlCentre:
 
     def show(self):
         self.win.show_all()
-        # لازم نصغّر النافذة بعد show_all عشان GTK تعيد حساب الارتفاع الطبيعي
-        self.win.resize(1, 1)
+        self.win.resize(1, 1)   # خلي GTK تعيد حساب الارتفاع الطبيعي
         display = Gdk.Display.get_default()
         monitor = display.get_primary_monitor() or display.get_monitor(0)
         geometry = monitor.get_geometry()
