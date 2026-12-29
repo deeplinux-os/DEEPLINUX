@@ -537,6 +537,26 @@ class IconsAndTerminalTest(Prepared):
         self.assertIn("wireshark", snap["gui_icons_present"])
 
 
+class PreviewIconAuditTest(Prepared):
+    """كل أيقونة في اللقطات لازم تتحل من Papirus — الرسم الاحتياطي ميتستخدمش."""
+
+    def test_every_preview_glyph_resolves_to_a_theme_icon(self):
+        src = open(os.path.join(ROOT, "tools", "render_os_previews.py"),
+                   encoding="utf-8").read()
+        block = re.search(r"GLYPH_ICONS = \{(.*?)\}", src, re.S).group(1)
+        pairs = re.findall(r'"([a-z-]+)":\s*"([a-z-]+)"', block)
+        self.assertGreaterEqual(len(pairs), 10, pairs)
+        icons = os.path.join(PAYLOAD, "branding", "preview-icons")
+        for kind, icon in pairs:
+            self.assertTrue(os.path.isfile(os.path.join(icons, icon + ".png")),
+                            f"{kind} -> {icon}.png مش موجود (هيترسم بالإيد)")
+
+    def test_preview_icon_pack_is_present(self):
+        icons = os.path.join(PAYLOAD, "branding", "preview-icons")
+        pngs = [n for n in os.listdir(icons) if n.endswith(".png")]
+        self.assertGreaterEqual(len(pngs), 35, pngs)
+
+
 class NamingRuleTest(Prepared):
     """أسماء الأدوات أوامر: تفضل لاتيني في الوضع العربي، والترجمة للوصف والواجهة بس."""
 

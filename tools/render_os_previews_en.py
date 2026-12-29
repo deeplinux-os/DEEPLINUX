@@ -370,21 +370,60 @@ def about():
 def login():
     img = wallpaper()
     d = ImageDraw.Draw(img)
-    lg = logo_img(96)
-    img.paste(lg, ((W - lg.width) // 2, 110), lg)
-    lt(d, (W / 2, 240), "DEEPLINUX OS", f(26, "Bold"), INK, "mm")
-    lt(d, (W / 2, 270), "GO DEEP. THINK BEYOND.", f(11, "SemiBold"), CYAN, "mm")
-    rr(d, (W / 2 - 250, 320, W / 2 + 250, 530), 18, fill=(14, 11, 22), outline=(62, 55, 88), width=1)
-    d.ellipse([W / 2 - 34, 344, W / 2 + 34, 412], fill=(40, 32, 70), outline=VIO, width=2)
-    lt(d, (W / 2, 378), "A", f(26, "Bold"), INK, "mm")
-    lt(d, (W / 2, 436), "Abdelfatah Abdelhamed", f(15, "Bold"), INK, "mm")
-    rr(d, (W / 2 - 190, 456, W / 2 + 190, 500), 9, fill=(26, 21, 42), outline=LINE, width=1)
-    lt(d, (W / 2 - 174, 478), "Password", f(12), FAINT)
-    rr(d, (W / 2 + 110, 460, W / 2 + 186, 496), 7, fill=VIO)
-    lt(d, (W / 2 + 148, 478), "Sign in", f(11, "Bold"), (255, 255, 255), "mm")
-    lt(d, (40, H - 70), "Session: XFCE  ·  Language: English (US)  ·  Keyboard: US", f(12), DIM)
-    lt(d, (W - 40, H - 70), "22:05  ·  Tue 29 Dec", f(12), DIM, "rm")
-    mark(img, "login screen, English default — design render")
+    # the greeter's own top panel: clock on the left, session and language on the right
+    d.rectangle([0, 0, W, 46], fill=(10, 8, 16))
+    lt(d, (24, 23), "22:05", f(14, "SemiBold"), INK, "lm")
+    lt(d, (86, 23), "Tue 29 Dec", f(12), DIM, "lm")
+    x = W - 26
+    for name, label in (("power", ""), ("session", "XFCE"), ("keyboard", "US")):
+        ic = app_icon(name, 18)
+        if ic is not None:
+            img.paste(ic, (int(x - 18), 14), ic)
+        x -= 26
+        if label:
+            lt(d, (x, 23), label, f(12), DIM, "rm")
+            x -= d.textlength(label, font=f(12)) + 12
+    # the card
+    cw, ch = 520, 384
+    cx, cy = (W - cw) // 2, 196
+    lg = logo_img(64)
+    img.paste(lg, ((W - lg.width) // 2, cy - 92), lg)
+    rr(d, (cx, cy, cx + cw, cy + ch), 20, fill=(13, 10, 21), outline=(64, 56, 92), width=1)
+    av = 96
+    ax, ay = W // 2 - av // 2, cy + 28
+    d.ellipse([ax - 2, ay - 2, ax + av + 2, ay + av + 2], outline=VIO, width=2)
+    d.ellipse([ax, ay, ax + av, ay + av], fill=(40, 32, 70))
+    lt(d, (W // 2, ay + av // 2), "AA", f(30, "Bold"), INK, "mm")
+    lt(d, (W // 2, ay + av + 26), "Abdelfatah Abdelhamed", f(18, "Bold"), INK, "mm")
+    lt(d, (W // 2, ay + av + 50), "deeplinux-os", f(11), FAINT, "mm")
+    # password field with the reveal control
+    fx0, fx1 = cx + 40, cx + cw - 40
+    fy0, fy1 = ay + av + 62, ay + av + 110
+    rr(d, (fx0, fy0, fx1, fy1), 11, fill=(24, 19, 38), outline=VIO, width=2)
+    lock = app_icon("lock", 18)
+    if lock is not None:
+        img.paste(lock, (int(fx0 + 16), int(fy0 + 16)), lock)
+    lt(d, (fx0 + 46, (fy0 + fy1) // 2), "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022",
+       f(15, "Bold"), INK, "lm")
+    eye = app_icon("reveal", 18)
+    if eye is not None:
+        img.paste(eye, (int(fx1 - 34), int(fy0 + 16)), eye)
+    # caps lock warning, straight from the greeter
+    wy = fy1 + 16
+    warn = app_icon("warning", 16)
+    if warn is not None:
+        img.paste(warn, (int(W // 2 - 96), int(wy - 2)), warn)
+    lt(d, (W // 2 - 72, wy + 6), "Caps Lock is on", f(12), (255, 190, 90), "lm")
+    # sign-in row
+    by = cy + ch - 60
+    rr(d, (W // 2 - 90, by, W // 2 + 90, by + 40), 10, fill=VIO)
+    lt(d, (W // 2, by + 20), "Sign in", f(13, "Bold"), (255, 255, 255), "mm")
+    # keyboard hints
+    lt(d, (W // 2, cy + ch + 28),
+       "Enter sign in   \u00b7   Tab move   \u00b7   Esc clear   \u00b7   F1 session   \u00b7   F2 language",
+       f(11), FAINT, "mm")
+    lt(d, (W // 2, cy + ch + 50), "DEEPLINUX OS 1.0", f(11, "Bold"), DIM, "mm")
+    mark(img, "login screen (slick-greeter), English default - design render")
     return img
 
 
