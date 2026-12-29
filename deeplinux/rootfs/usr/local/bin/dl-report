@@ -26,6 +26,49 @@ def _first(paths):
     return paths[0]
 
 
+ARABIC_CANDIDATES = [
+    "/usr/share/fonts/truetype/fonts-hosny-amiri/Amiri-Regular.ttf",
+    "/usr/share/fonts/truetype/hosny-amiri/Amiri-Regular.ttf",
+    "/usr/share/fonts/truetype/amiri/Amiri-Regular.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+]
+ARABIC_BOLD_CANDIDATES = [
+    "/usr/share/fonts/truetype/fonts-hosny-amiri/Amiri-Bold.ttf",
+    "/usr/share/fonts/truetype/hosny-amiri/Amiri-Bold.ttf",
+    "/usr/share/fonts/truetype/amiri/Amiri-Bold.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+]
+
+
+def arabic_form_coverage(path):
+    """كام شكل من أشكال الحروف العربية (FE70–FEFF) موجود في الخط فعلاً."""
+    try:
+        from fontTools.ttLib import TTFont
+        font = TTFont(path, fontNumber=0, lazy=True)
+        cmap = font.getBestCmap()
+        return sum(1 for c in range(0xFE70, 0xFF00) if c in cmap)
+    except Exception:                      # noqa: BLE001
+        return -1                          # مش عارفين: بنعتبره مش متأكد
+
+
+def pick_arabic_font(candidates):
+    """أول خط فيه تغطية كاملة لأشكال الحروف — مش أول خط موجود.
+
+    Cairo اللي في الصورة فيه تغطية ناقصة، فالحروف بتطلع متباعدة. بنختار
+    الخط اللي بيدي أشكال موصولة فعلاً.
+    """
+    best, best_score = None, -1
+    for path in candidates:              # الترتيب في القايمة بيفصل عند التعادل
+        if not os.path.exists(path):
+            continue
+        score = arabic_form_coverage(path)
+        if score > best_score:
+            best, best_score = path, score
+    if best and best_score > 0:
+        return best
+    return _first(candidates)
+
+
 FONT = _first(["/usr/share/fonts/truetype/deeplinux/Cairo.ttf",
                os.path.join(os.path.dirname(os.path.abspath(__file__)),
                             "../../../../branding/fonts/Cairo.ttf")])
@@ -127,12 +170,13 @@ def shape(text, lang):
         return text or ""
     try:
         import arabic_reshaper
+        from bidi.algorithm import get_display
     except ImportError:
-        raise SystemExit("dl-report: Arabic shaping needs python3-arabic-reshaper. "
-                         "Install it; the report would be wrong without it.")
-    # وصل الحروف بس. ترتيب الاتجاه بيعمله reportlab نفسه (wordWrap='RTL')،
-    # ولو عملناه هنا كمان النص بيتقلب مرتين ويطلع مقلوب.
-    return arabic_reshaper.reshape(str(text))
+        raise SystemExit("dl-report: Arabic shaping needs python3-arabic-reshaper and "
+                         "python3-bidi. Install them; the report would be wrong without them.")
+    # وصل الحروف + ترتيب الاتجاه. بعد كده reportlab بيرسم من الشمال لليمين
+    # (wordWrap='LTR')، فالنص بيطلع صح ومش مقلوب مرتين.
+    return get_display(arabic_reshaper.reshape(str(text)))
 
 
 def load_engagement(slug):
@@ -195,15 +239,23 @@ def build(slug, lang="ar", out=None):
     findings = load_findings(path)
     evidence = load_evidence(path)
 
-    font_name = "Cairo"
-    font_bold = "Cairo-Bold"
-    pdfmetrics.registerFont(TTFont(font_name, FONT))
-    pdfmetrics.registerFont(TTFont(font_bold, FONT_BOLD if os.path.exists(FONT_BOLD) else FONT))
+    if lang == "ar":
+        body_font = pick_arabic_font(ARABIC_CANDIDATES)
+        bold_font = pick_arabic_font(ARABIC_BOLD_CANDIDATES)
+        if not os.path.exists(bold_font):
+            bold_font = body_font
+    else:
+        body_font, bold_font = FONT, FONT_BOLD
+    font_name = "DLBody"
+    font_bold = "DLBold"
+    pdfmetrics.registerFont(TTFont(font_name, body_font))
+    pdfmetrics.registerFont(TTFont(font_bold, bold_font))
     pdfmetrics.registerFontFamily(font_name, normal=font_name, bold=font_bold,
                                   italic=font_name, boldItalic=font_bold)
 
     align = TA_RIGHT if lang == "ar" else TA_LEFT
-    wrap = "RTL" if lang == "ar" else "LTR"
+    # الاتجاه اتعالج في shape()، فبنخلي reportlab يرسم بالترتيب اللي وصل له
+    wrap = "LTR"
     styles = getSampleStyleSheet()
     h1 = ParagraphStyle("h1", wordWrap=wrap, parent=styles["Heading1"], fontName=font_bold, fontSize=17,
                         textColor=colors.HexColor(INK), alignment=align, spaceAfter=6,
@@ -236,6 +288,9 @@ def build(slug, lang="ar", out=None):
     doc = BaseDocTemplate(out, pagesize=A4, title=shape(t["report"], lang),
                           author="Abdelfatah Abdelhamed", creator=f"DEEPLINUX OS {VERSION}")
     frame = Frame(16 * mm, 20 * mm, A4[0] - 32 * mm, A4[1] - 40 * mm, id="body")
+    counts_text = t["counts"].format(len(data.get("targets") or []), len(findings),
+                                     data.get("commands", 0))
+
     # ---- الغلاف: بيترسم على الصفحة نفسها عشان مفيش تراكب ----
     def cover(canvas, doc_):
         canvas.saveState()
@@ -276,6 +331,16 @@ def build(slug, lang="ar", out=None):
         canvas.setFont(font_bold, 13)
         canvas.setFillColor(colors.HexColor(INK))
         canvas.drawString(18 * mm, y - 2 * mm, CREDIT[2])
+        # خط رفيع + أرقام التقييم + السرية: بيملأ الغلاف من غير زحمة
+        canvas.setStrokeColor(colors.HexColor("#D9D5E8"))
+        canvas.setLineWidth(0.8)
+        canvas.line(18 * mm, y - 10 * mm, width - 18 * mm, y - 10 * mm)
+        canvas.setFont(font_name, 11)
+        canvas.setFillColor(colors.HexColor(INK))
+        canvas.drawRightString(width - 18 * mm, y - 18 * mm, shape(counts_text, lang))
+        canvas.setFont(font_name, 9)
+        canvas.setFillColor(colors.HexColor("#8F88AB"))
+        canvas.drawRightString(width - 18 * mm, y - 25 * mm, shape(t["confidential"], lang))
         canvas.restoreState()
 
     doc.addPageTemplates([
