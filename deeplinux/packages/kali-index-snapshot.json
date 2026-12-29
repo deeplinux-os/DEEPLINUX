@@ -745,6 +745,21 @@
    "version": "2.37-9",
    "area": "main",
    "verified": "2026-12-30"
+  },
+  "xfce4-screenshooter": {
+   "version": "1.11.3-1",
+   "area": "main",
+   "verified": "2026-12-30"
+  },
+  "xfce4-appfinder": {
+   "version": "4.20.0-2",
+   "area": "main",
+   "verified": "2026-12-30"
+  },
+  "wmctrl": {
+   "version": "1.07+git20240228.1105759-1",
+   "area": "main",
+   "verified": "2026-12-30"
   }
  },
  "supplemented_from": "pkg.kali.org (per-package pages), checked 2026-12-30 for the firewall and AppArmor packages"

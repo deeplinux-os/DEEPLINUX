@@ -330,7 +330,11 @@ def build_script():
 
 
 def build_assets():
-    from PIL import Image, ImageDraw, ImageFilter
+    try:
+        from PIL import Image, ImageDraw, ImageFilter
+    except ImportError:  # noqa: BLE001
+        raise SystemExit("gen_splash: Pillow is missing. Install python3-pil "
+                         "(the build container needs it: prepare.py runs this generator).")
 
     os.makedirs(OUT, exist_ok=True)
     made = []

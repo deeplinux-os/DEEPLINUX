@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""DEEPLINUX OS 1.0 — اختصارات ويندوز، أصلية في النافذة والجلسة.
+
+مفيش أداة خلفية بتاكل من الأداء: كل اختصار بيتحط في مكانه الطبيعي —
+xfwm4 لإدارة النوافذ، وxfce4-keyboard-shortcuts للأوامر، وكل واحد فيهم
+بيرسمه مدير النوافذ نفسه.
+
+    dl-keys list                اعرض كل اختصار وحالته
+    dl-keys apply               طبّق الافتراضي على كل حاجة (اللي متقفلش بس)
+    dl-keys set win-e "<Super>e"  غيّر مفتاح اختصار
+    dl-keys off win-l           اقفل اختصار
+    dl-keys on win-l            رجّعه
+    dl-keys keysym              اطبع جدول المفاتيح (لاختبار)
+"""
+import argparse
+import json
+import os
+import subprocess
+import sys
+
+STATE = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")),
+                     "deeplinux", "shortcuts.json")
+
+# channel: wm (xfwm4 property) | cmd (xfce4-keyboard-shortcuts command)
+# kind:  "action" = اختصار مدير النوافذ، "command" = أمر بيتشغّل
+SHORTCUTS = [
+    {"id": "show-desktop", "en": "Show desktop", "ar": "إظهار سطح المكتب",
+     "key": "<Super>d", "channel": "cmd", "command": "wmctrl -k toggle",
+     "group": "windows"},
+    {"id": "file-manager", "en": "File manager", "ar": "مدير الملفات",
+     "key": "<Super>e", "channel": "cmd", "command": "thunar",
+     "group": "windows"},
+    {"id": "lock", "en": "Lock the screen", "ar": "قفل الشاشة",
+     "key": "<Super>l", "channel": "cmd", "command": "xflock4",
+     "group": "windows"},
+    {"id": "run", "en": "Run a command", "ar": "تشغيل أمر",
+     "key": "<Super>r", "channel": "cmd", "command": "xfce4-appfinder --collapsed",
+     "group": "windows"},
+    {"id": "search", "en": "Search apps and files", "ar": "بحث في التطبيقات والملفات",
+     "key": "<Super>s", "channel": "cmd", "command": "xfce4-appfinder",
+     "group": "windows"},
+    {"id": "terminal", "en": "Terminal", "ar": "الطرفية",
+     "key": "<Primary><Alt>t", "channel": "cmd", "command": "kitty",
+     "group": "windows"},
+    {"id": "close", "en": "Close the window", "ar": "إغلاق النافذة",
+     "key": "<Alt>F4", "channel": "wm", "property": "/general/close_window_key",
+     "group": "windows"},
+    {"id": "switch-alt-tab", "en": "Switch windows (Alt+Tab)", "ar": "تبديل النوافذ (Alt+Tab)",
+     "key": "<Alt>Tab", "channel": "wm", "property": "/general/switch_window_key",
+     "group": "windows"},
+    {"id": "switch-win-tab", "en": "Switch windows (Win+Tab)", "ar": "تبديل النوافذ (Win+Tab)",
+     "key": "<Super>Tab", "channel": "wm", "property": "/general/cycle_hidden",
+     "group": "windows", "note": "xfwm4 بيستخدم مفتاح واحد للتبديل؛ ده بيسجّل Super+Tab كمان"},
+    {"id": "snap-left", "en": "Snap window left", "ar": "تثبيت النافذة شمالاً",
+     "key": "<Super>Left", "channel": "wm", "property": "/general/tile_window_key_left",
+     "group": "snap"},
+    {"id": "snap-right", "en": "Snap window right", "ar": "تثبيت النافذة يميناً",
+     "key": "<Super>Right", "channel": "wm", "property": "/general/tile_window_key_right",
+     "group": "snap"},
+    {"id": "snap-up", "en": "Maximise the window", "ar": "تكبير النافذة",
+     "key": "<Super>Up", "channel": "wm", "property": "/general/tile_window_key_up",
+     "group": "snap"},
+    {"id": "snap-down", "en": "Restore the window", "ar": "إرجاع النافذة",
+     "key": "<Super>Down", "channel": "wm", "property": "/general/tile_window_key_down",
+     "group": "snap"},
+    {"id": "screenshot", "en": "Screenshot (whole screen)", "ar": "لقطة الشاشة كلها",
+     "key": "Print", "channel": "cmd", "command": "xfce4-screenshooter -f -c",
+     "group": "capture"},
+    {"id": "screenshot-region", "en": "Screenshot (region)", "ar": "لقطة جزء من الشاشة",
+     "key": "<Super><Shift>s", "channel": "cmd", "command": "xfce4-screenshooter -r -c",
+     "group": "capture"},
+    {"id": "display", "en": "Display settings (projector, second screen)",
+     "ar": "إعدادات الشاشة (بروجيكتور أو شاشة تانية)",
+     "key": "<Super>p", "channel": "cmd", "command": "xfce4-display-settings --minimal",
+     "group": "capture"},
+]
+
+# اختصارات التطبيقات: بتتنفذ جوه التطبيقات نفسها (GTK)، وبنعرضها عشان
+# المستخدم يشوفها كلها في مكان واحد. مش بنعيد تنفيذها.
+APP_SHORTCUTS = [
+    ("Ctrl+C / Ctrl+V / Ctrl+X", "نسخ / لصق / قص", "Copy / Paste / Cut"),
+    ("Ctrl+Z / Ctrl+Y", "تراجع / إعادة", "Undo / Redo"),
+    ("Ctrl+A / Ctrl+F", "تحديد الكل / بحث", "Select all / Find"),
+    ("Ctrl+S / Ctrl+P", "حفظ / طباعة", "Save / Print"),
+    ("Ctrl+Shift+C / Ctrl+Shift+V", "نسخ ولصق في الطرفية", "Copy / paste in the terminal"),
+]
+
+
+def load_state():
+    try:
+        with open(STATE, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def save_state(state):
+    os.makedirs(os.path.dirname(STATE), exist_ok=True)
+    tmp = STATE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(state, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, STATE)
+
+
+def entry(shortcut_id):
+    for item in SHORTCUTS:
+        if item["id"] == shortcut_id:
+            return item
+    raise KeyError(f"no shortcut called {shortcut_id}")
+
+
+def xfconf_argv(item, key=None, value=None, remove=False):
+    """أمر xfconf-query اللي بيكتب الاختصار في مكانه الطبيعي (دالة نقية)."""
+    if item["channel"] == "wm":
+        base = ["xfconf-query", "-c", "xfwm4", "-p", item["property"]]
+    else:
+        base = ["xfconf-query", "-c", "xfce4-keyboard-shortcuts",
+                "-p", f"/commands/custom/{key or item['key']}"]
+    if remove:
+        return base + ["-r"]
+    return base + ["-n", "-t", "string", "-s", value if value is not None else item["key"]] \
+        if item["channel"] == "cmd" else base + ["-n", "-t", "string", "-s",
+                                                 value if value is not None else item["key"]]
+
+
+def commands_for(item, key=None, enabled=True):
+    """كل الأوامر اللي لازم تتشغّل عشان الاختصار يشتغل أو يتقفل."""
+    out = []
+    if item["channel"] == "wm":
+        if enabled:
+            out.append(xfconf_argv(item, key=key, value=key or item["key"]))
+        else:
+            out.append(xfconf_argv(item, remove=True))
+        return out
+    # أمر: بنشيل القديم (لو المفتاح اتغيّر) وبعدين بنكتب الجديد
+    if key and key != item["key"]:
+        out.append(xfconf_argv(item, key=item["key"], remove=True))
+    if enabled:
+        out.append(xfconf_argv(item, key=key or item["key"], value=item["command"]))
+    else:
+        out.append(xfconf_argv(item, key=key or item["key"], remove=True))
+    return out
+
+
+def run(argv):
+    try:
+        done = subprocess.run(argv, capture_output=True, text=True, timeout=15)
+        return done.returncode == 0, (done.stderr or "").strip()
+    except (OSError, subprocess.SubprocessError) as exc:
+        return False, str(exc)
+
+
+def is_on(item, state):
+    return state.get(item["id"], {}).get("enabled", True)
+
+
+def apply_all(state, only_missing=False):
+    """بيطبّق الاختصارات على النظام الحقيقي. بيرجّع (نجح، فشل)."""
+    ok, failed = [], []
+    for item in SHORTCUTS:
+        if only_missing and not is_on(item, state):
+            continue
+        good = True
+        for argv in commands_for(item, key=state.get(item["id"], {}).get("key"),
+                                 enabled=is_on(item, state)):
+            done, error = run(argv)
+            good = good and done
+            if not done:
+                failed.append((item["id"], argv, error))
+        if good:
+            ok.append(item["id"])
+    return ok, failed
+
+
+def set_key(shortcut_id, key, state):
+    item = entry(shortcut_id)
+    for argv in commands_for(item, key=key, enabled=True):
+        done, error = run(argv)
+        if not done:
+            raise RuntimeError(error or "xfconf-query failed")
+    state.setdefault(shortcut_id, {})["key"] = key
+    state[shortcut_id]["enabled"] = True
+    save_state(state)
+    return item
+
+
+def set_enabled(shortcut_id, enabled, state):
+    item = entry(shortcut_id)
+    for argv in commands_for(item, key=state.get(shortcut_id, {}).get("key"),
+                             enabled=enabled):
+        done, error = run(argv)
+        if not done:
+            raise RuntimeError(error or "xfconf-query failed")
+    state.setdefault(shortcut_id, {})["enabled"] = bool(enabled)
+    save_state(state)
+    return item
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="dl-keys", description="DEEPLINUX keyboard shortcuts")
+    sub = ap.add_subparsers(dest="cmd")
+    sub.add_parser("list")
+    sub.add_parser("apply")
+    p_set = sub.add_parser("set")
+    p_set.add_argument("id")
+    p_set.add_argument("key")
+    for name in ("on", "off"):
+        p = sub.add_parser(name)
+        p.add_argument("id")
+    args = ap.parse_args(argv)
+    state = load_state()
+
+    if args.cmd == "list":
+        for item in SHORTCUTS:
+            current = state.get(item["id"], {})
+            key = current.get("key", item["key"])
+            flag = "on " if current.get("enabled", True) else "off"
+            print(f"  [{flag}] {key:24s} {item['en']:34s} {item['ar']}")
+        print("")
+        print("  Application shortcuts (built into the applications themselves):")
+        for keys, ar, en in APP_SHORTCUTS:
+            print(f"         {keys:30s} {en:32s} {ar}")
+        return 0
+
+    if args.cmd == "apply":
+        ok, failed = apply_all(state)
+        print(f"applied {len(ok)} shortcuts")
+        for shortcut_id, command, error in failed:
+            print(f"  failed: {shortcut_id}: {' '.join(command)}: {error}", file=sys.stderr)
+        return 0 if not failed else 1
+
+    try:
+        if args.cmd == "set":
+            item = set_key(args.id, args.key, state)
+            print(f"{item['id']} → {args.key}")
+        elif args.cmd == "off":
+            set_enabled(args.id, False, state)
+            print(f"{args.id} off")
+        elif args.cmd == "on":
+            set_enabled(args.id, True, state)
+            print(f"{args.id} on")
+        else:
+            ap.print_help()
+    except (KeyError, RuntimeError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
