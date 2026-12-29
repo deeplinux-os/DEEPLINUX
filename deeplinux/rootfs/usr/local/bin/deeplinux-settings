@@ -52,6 +52,11 @@ TEXT = {
         "no_devices": "No USB devices found.",
         "mute": "Mute",
         "notify_note": "Opacity, silence and per-app rules are in the notification settings window.",
+        "boot": "Boot",
+        "boot_sound": "Boot sound",
+        "boot_sound_note": "A quiet hum, a click as each line is typed, a beep when a stage completes, and a rising tone when the system is ready. Press M during boot to mute that boot only. A machine with no audio boots silently and at the same speed.",
+        "boot_play": "Play the boot sound now",
+        "boot_failed": "Could not save: {}",
         "open": "Open",
         "close": "Close",
     },
@@ -85,12 +90,36 @@ TEXT = {
         "no_devices": "مفيش أجهزة USB.",
         "mute": "كتم",
         "notify_note": "الشفافية والكتم وقواعد التطبيقات في نافذة إعدادات الإشعارات.",
+        "boot": "الإقلاع",
+        "boot_sound": "صوت الإقلاع",
+        "boot_sound_note": "همهمة خافتة، كليك مع كل سطر بيتكتب، بيب لما مرحلة تخلص، ونغمة صاعدة لما النظام يبقى جاهز. مفتاح M أثناء الإقلاع بيكتم الإقلاع ده بس. الجهاز اللي ملهوش صوت بيقلع في صمت وبنفس السرعة.",
+        "boot_play": "شغّل صوت الإقلاع دلوقتي",
+        "boot_failed": "مقدرتش أحفظ: {}",
         "open": "افتح",
         "close": "إغلاق",
     },
 }
 
 LAYOUTS = ["us", "gb", "de", "fr", "es", "it", "ru", "tr", "ar", "eg", "gr", "pl"]
+
+
+BOOT_CONF = "/etc/deeplinux/boot.conf"
+
+
+def boot_sound_on():
+    """صوت الإقلاع مفعّل؟ من الملف الحقيقي."""
+    try:
+        with open(BOOT_CONF, encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, value = line.split("=", 1)
+                if key.strip() == "sound":
+                    return value.strip().lower() not in ("off", "no", "false", "0")
+    except OSError:
+        pass
+    return True
 
 
 def lang():
@@ -270,8 +299,10 @@ class Settings:
         self.stack.add_titled(self.scrolled(self.usb_page()), "usb", self.t["usb"])
         self.stack.add_titled(self.scrolled(self.notify_page()), "notifications",
                               self.t["notifications"])
+        self.stack.add_titled(self.scrolled(self.boot_page()), "boot", self.t["boot"])
         for name, icon in (("pointer", "input-mouse"), ("sound", "audio-speakers"),
-                           ("usb", "media-removable"), ("notifications", "preferences-system-notifications")):
+                           ("usb", "media-removable"), ("notifications", "preferences-system-notifications"),
+                           ("boot", "system-reboot")):
             child = self.stack.get_child_by_name(name)
             if child is not None:
                 self.stack.child_set_property(child, "icon-name", icon)
@@ -513,6 +544,44 @@ class Settings:
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
         box.pack_start(btn, False, False, 8)
         return box
+
+    # --- الإقلاع ---
+    def boot_page(self):
+        box = self.column()
+        self.section(box, self.t["boot"])
+
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        label = Gtk.Label(label=self.t["boot_sound"], xalign=0)
+        switch = Gtk.Switch()
+        switch.set_active(boot_sound_on())
+        switch.connect("toggled", lambda w: self.set_boot_sound(w.get_active()))
+        row.pack_start(label, True, True, 0)
+        row.pack_end(switch, False, False, 0)
+        box.pack_start(row, False, False, 4)
+        self.hint(box, self.t["boot_sound_note"])
+
+        play = Gtk.Button(label=self.t["boot_play"])
+        play.connect("clicked", lambda _b: subprocess.Popen(
+            ["setsid", "/usr/lib/deeplinux/boot/boot-audio.py", "--test"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+        box.pack_start(play, False, False, 8)
+        return box
+
+    def set_boot_sound(self, state):
+        value = "on" if state else "off"
+        ok = False
+        for argv in (["/usr/lib/deeplinux/boot/boot-audio.py", "--set", value],
+                     ["pkexec", "/usr/lib/deeplinux/boot/boot-audio.py", "--set", value]):
+            try:
+                done = subprocess.run(argv, capture_output=True, text=True, timeout=8)
+            except (OSError, subprocess.SubprocessError):
+                continue
+            if done.returncode == 0:
+                ok = True
+                break
+        if not ok:
+            self.hint_note = Gtk.Label(label=self.t["boot_failed"].format("boot.conf"))
+            self.hint_note.show()
 
     def show(self):
         self.win.show_all()

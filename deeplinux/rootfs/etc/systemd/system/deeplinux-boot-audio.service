@@ -1,0 +1,16 @@
+[Unit]
+Description=DEEPLINUX boot sound
+Documentation=file:/usr/share/doc/deeplinux/ADDITIONS.md
+DefaultDependencies=no
+After=plymouth-start.service
+Before=graphical.target
+ConditionPathExists=!/run/deeplinux/boot-sound-muted
+
+[Service]
+Type=oneshot
+ExecStart=-/usr/lib/deeplinux/boot/boot-audio.py --background
+RemainAfterExit=no
+TimeoutStartSec=6
+
+[Install]
+WantedBy=sysinit.target

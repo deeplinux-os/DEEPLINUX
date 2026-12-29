@@ -1,0 +1,16 @@
+[Unit]
+Description=DEEPLINUX boot panel probe (real hardware values for the boot screen)
+Documentation=file:/usr/share/doc/deeplinux/ADDITIONS.md
+DefaultDependencies=no
+After=plymouth-start.service
+Before=graphical.target
+
+[Service]
+Type=oneshot
+ExecStart=-/usr/bin/python3 /usr/lib/deeplinux/boot/panel.py
+RemainAfterExit=yes
+TimeoutStartSec=8
+Nice=-5
+
+[Install]
+WantedBy=sysinit.target

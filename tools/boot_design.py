@@ -5,9 +5,14 @@
 الشاشة دي هي المصدر الوحيد لشكل الإقلاع: نفس الخط الزمني بيطلّع
 الفريمات (الصورة) والكيوهات (الصوت)، عشان الصوت مايسبقش الحركة ولا يتأخر عنها.
 
+الشاشة نصين: الطرفية على الشمال، ولوحة معلومات حيّة على اليمين
+(عتاد، نواة، حالة أمان، تقدّم ووقت). والبانر السفلي متوازن: الشعار
+والاعتماد على الشمال، وحالة النظام على اليمين.
+
 الناتج:
   render_frame(t)  -> صورة PIL عند لحظة t
   line_cues()      -> كيوهات سطور اللوج (وقت البداية والنهاية)
+  panel_rows()     -> صفوف لوحة المعلومات ووقت ظهور كل صف
   audio_cues()     -> كيوهات الصوت (همهمة، كليك، بيب، نغمة صاعدة)
 """
 import os
@@ -26,6 +31,7 @@ DIM = (104, 100, 122)
 INK = (222, 219, 234)
 PURPLE = (143, 116, 255)
 GREEN = (56, 243, 154)
+AMBER = (243, 196, 96)
 RULE = (40, 36, 58)
 CAPTION = (96, 92, 112)
 
@@ -60,7 +66,7 @@ RISE_T0 = 5.62
 RISE_DUR = 0.92
 READY_T = 7.00
 
-# (stamp, text, kind) — kind: ok | plain | motto
+# (stamp, text, kind) — kind: ok | plain
 LOG_LINES = [
     ("00.000", "DEEPLINUX OS 1.0 - live system booting", "plain"),
     ("00.041", "linux 6.12.9-amd64 x86_64  cmdline: quiet splash", "plain"),
@@ -76,6 +82,31 @@ LOG_LINES = [
     ("02.110", "Reached target Graphical Interface", "ok"),
 ]
 
+# لوحة المعلومات: (section, label, value, tone) — tone: ink | good | warn
+# القيم دي أمثلة ثابتة للتصميم؛ في الإقلاع الحقيقي الـprobe بيجيبها من الجهاز.
+PANEL = [
+    ("SYSTEM", "OS", "DEEPLINUX OS 1.0", "ink"),
+    ("SYSTEM", "KERNEL", "6.12.9-amd64  x86_64", "ink"),
+    ("SYSTEM", "BUILD", "1.0  (stable)", "ink"),
+    ("HARDWARE", "CPU", "AMD Ryzen 7 5800H  16 threads", "ink"),
+    ("HARDWARE", "MEMORY", "15.5 GiB available", "ink"),
+    ("HARDWARE", "GPU", "NVIDIA RTX 3060  detected", "ink"),
+    ("SECURITY", "FIREWALL", "ACTIVE  default deny inbound", "good"),
+    ("SECURITY", "SECURE BOOT", "ENABLED  signed chain", "good"),
+    ("SECURITY", "ENCRYPTION", "LUKS2  + TPM2 unlock", "good"),
+    ("BOOT", "SERVICES", "12 started  0 failed", "good"),
+    ("BOOT", "ELAPSED", "0.00 s", "ink"),          # بتتحدث كل فريم
+]
+
+PANEL_T0 = 0.85
+PANEL_STEP = 0.40
+
+STATUS_LINES = [
+    ("SYSTEM READY", GREEN, 6.30, 13, 6),
+    ("12 SERVICES STARTED   0 FAILED", DIM, 6.45, 12, 0),
+    ("FIREWALL ACTIVE   SECURE BOOT ON   DISK ENCRYPTED", DIM, 6.58, 12, 0),
+]
+
 
 def _type_dur(text):
     return min(TYPE_MAX, max(TYPE_MIN, len(text) * TYPE_PER_CHAR))
@@ -89,6 +120,15 @@ def line_cues():
         d = _type_dur(text)
         out.append({"t0": t, "t1": t + d, "stamp": stamp, "text": text, "kind": kind})
         t += LOG_STEP
+    return out
+
+
+def panel_rows():
+    """صفوف اللوحة بوقت ظهورها — بتظهر ورا بعضها والوقت بيتحرك حيّ."""
+    out = []
+    for i, (section, label, value, tone) in enumerate(PANEL):
+        out.append({"t": PANEL_T0 + i * PANEL_STEP, "section": section,
+                    "label": label, "value": value, "tone": tone})
     return out
 
 
@@ -114,20 +154,24 @@ def audio_cues():
     return cues
 
 
-# ---------------------------------------------------------------- drawing ----
+# ---------------------------------------------------------------- helpers ----
 
 def _font(size, bold=False):
     return ImageFont.truetype(MONO_BOLD if bold else MONO, max(8, int(size)))
 
 
 def _letterspaced(draw, xy, text, fnt, fill, spacing=6, reveal=1.0):
-    """كتابة بحروف متباعدة، بتظهر حرف ورا حرف."""
     x, y = xy
     n = int(round(len(text) * max(0.0, min(1.0, reveal))))
     for ch in text[:n]:
         draw.text((x, y), ch, font=fnt, fill=fill)
         x += draw.textlength(ch, font=fnt) + spacing
     return x
+
+
+def _letterspaced_right(draw, x_right, y, text, fnt, fill, spacing=6, reveal=1.0):
+    width = _letterspaced_width(draw, text, fnt, spacing)
+    _letterspaced(draw, (x_right - width, y), text, fnt, fill, spacing, reveal)
 
 
 def _letterspaced_width(draw, text, fnt, spacing):
@@ -150,6 +194,11 @@ def _progress(t, t0, dur):
     return max(0.0, min(1.0, (t - t0) / dur))
 
 
+def _mix(a, b, x):
+    x = max(0.0, min(1.0, x))
+    return tuple(int(a[i] + (b[i] - a[i]) * x) for i in range(3))
+
+
 def _scanlines(image, step=3, alpha=18):
     layer = Image.new("RGBA", image.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
@@ -166,22 +215,15 @@ def _glow(image, box, colour, radius=26, strength=110):
     return Image.alpha_composite(image.convert("RGBA"), layer)
 
 
-def render_frame(t, width=1920, height=1080, caption=None):
-    """صورة الإقلاع عند اللحظة t (ثانية)."""
-    image = Image.new("RGBA", (width, height), BLACK + (255,))
-    draw = ImageDraw.Draw(image)
+# ---------------------------------------------------------------- drawing ----
 
-    scale = width / 1920.0
-    log_size = 19 * scale
-    fnt = _font(log_size)
-    left = int(96 * scale)
-    top = int(120 * scale)
+def _draw_terminal(image, draw, t, scale, left, top):
+    fnt = _font(19 * scale)
     line_h = int(30 * scale)
     stamp_w = int(84 * scale)
-
-    # سطور اللوج — كتابة حرف ورا حرف، والمؤشر بيرمش في آخر سطر بيتكتب
-    y = top
     cursor_xy = None
+
+    y = top
     cues = line_cues()
     for idx, line in enumerate(cues):
         if t >= line["t0"]:
@@ -194,14 +236,11 @@ def render_frame(t, width=1920, height=1080, caption=None):
             n = int(round(len(line["text"]) * reveal))
             drawn = line["text"][:n]
             draw.text((x, y), drawn, font=fnt, fill=INK)
-            if reveal < 1.0:
-                cx = x + draw.textlength(drawn, font=fnt)
-                cursor_xy = (cx + int(2 * scale), y, line_h)
-            elif idx == len(cues) - 1 and t < MOTTO_T0:
-                cursor_xy = (x + draw.textlength(drawn, font=fnt) + int(2 * scale), y, line_h)
+            cx = x + draw.textlength(drawn, font=fnt) + int(2 * scale)
+            if reveal < 1.0 or (idx == len(cues) - 1 and t < MOTTO_T0):
+                cursor_xy = (cx, y, line_h)
         y += line_h
 
-    # السطر الأخير: GO DEEP
     if t >= MOTTO_T0:
         reveal = _progress(t, MOTTO_T0, MOTTO_DUR)
         n = int(round(len(MOTTO) * reveal))
@@ -210,14 +249,88 @@ def render_frame(t, width=1920, height=1080, caption=None):
         cx = left + stamp_w + draw.textlength(MOTTO[:n], font=fnt) + int(10 * scale)
         cursor_xy = (cx, motto_y, line_h)
 
-    # المؤشر: مربع بنفسجي بيرمش 2 هرتز
     if cursor_xy and (int(t * 4) % 2 == 0 or (t >= MOTTO_T0 and t < MOTTO_T0 + MOTTO_DUR)):
         cx, cy, lh = cursor_xy
         draw.rectangle([cx, cy + int(4 * scale), cx + int(11 * scale), cy + lh - int(4 * scale)],
                        fill=PURPLE)
+    return y
 
-    # خط فاصل رفيع بيترسم من الشمال لليمين
-    rule_y = int(height * 0.60)
+
+def _draw_panel(image, draw, t, scale, x0, x1, top):
+    """لوحة المعلومات الحيّة على اليمين."""
+    f_section = _font(12 * scale, bold=True)
+    f_label = _font(12 * scale)
+    f_value = _font(14 * scale, bold=True)
+    row_h = int(27 * scale)
+    head_h = int(34 * scale)
+
+    y = top
+    current = None
+    for row in panel_rows():
+        if row["section"] != current:
+            current = row["section"]
+            y += int(10 * scale) if y > top else 0
+            if t >= row["t"] - 0.10:
+                rev = _ease_out(_progress(t, row["t"] - 0.10, 0.22))
+                _letterspaced(draw, (x0, y), current, f_section,
+                              _mix(BLACK, PURPLE, rev), spacing=int(4 * scale), reveal=rev)
+                lw = _letterspaced_width(draw, current, f_section, int(4 * scale))
+                draw.line([(x0 + lw + int(12 * scale), y + int(9 * scale)),
+                           (x1, y + int(9 * scale))], fill=RULE, width=max(1, int(scale)))
+            y += head_h
+
+        if t >= row["t"]:
+            p = _ease_out(_progress(t, row["t"], 0.26))
+            draw.text((x0, y), row["label"], font=f_label, fill=_mix(BLACK, DIM, p))
+            value = row["value"]
+            if row["label"] == "ELAPSED":
+                value = f"{t:04.2f} s"
+            tone = row["tone"]
+            colour = INK if tone == "ink" else (GREEN if tone == "good" else AMBER)
+            draw.text((x1 - draw.textlength(value, font=f_value), y - int(1 * scale)),
+                      value, font=f_value, fill=_mix(BLACK, colour, p))
+        y += row_h
+
+    # شريط التقدّم تحت اللوحة
+    bar_y = y + int(6 * scale)
+    bar_h = int(7 * scale)
+    p = _progress(t, PANEL_T0, READY_T - PANEL_T0)
+    draw.rectangle([x0, bar_y, x1, bar_y + bar_h], outline=RULE, width=max(1, int(scale)))
+    if p > 0:
+        fill_w = int((x1 - x0 - 2 * scale) * p)
+        draw.rectangle([x0 + 1, bar_y + 1, x0 + fill_w, bar_y + bar_h - 1],
+                       fill=_mix(PURPLE, GREEN, p))
+    pct = f"{int(round(p * 100)):3d}%"
+    draw.text((x0, bar_y + bar_h + int(8 * scale)), "BOOT PROGRESS", font=f_label, fill=DIM)
+    draw.text((x1 - draw.textlength(pct, font=f_value), bar_y + bar_h + int(7 * scale)),
+              pct, font=f_value, fill=GREEN if p >= 1.0 else INK)
+    return bar_y + bar_h + int(30 * scale)
+
+
+def render_frame(t, width=1920, height=1080, caption=None):
+    """صورة الإقلاع عند اللحظة t (ثانية)."""
+    image = Image.new("RGBA", (width, height), BLACK + (255,))
+    draw = ImageDraw.Draw(image)
+
+    scale = width / 1920.0
+    left = int(96 * scale)
+    top = int(120 * scale)
+    panel_x0 = int(1054 * scale)
+    panel_x1 = width - left
+
+    # عمودين: طرفية على الشمال ولوحة على اليمين
+    _draw_terminal(image, draw, t, scale, left, top)
+    panel_bottom = _draw_panel(image, draw, t, scale, panel_x0, panel_x1, top)
+
+    # خط فاصل رأسي بين العمودين، بيترسم مع ظهور اللوحة
+    if t >= PANEL_T0:
+        p = _ease_in_out(_progress(t, PANEL_T0, 0.6))
+        div_x = panel_x0 - int(46 * scale)
+        draw.line([(div_x, top), (div_x, top + int((panel_bottom - top) * p))],
+                  fill=RULE, width=max(1, int(scale)))
+
+    # خط فاصل أفقي بين الجزء العلوي والبانر
+    rule_y = int(height * 0.66)
     if t >= RULE_T0:
         p = _ease_in_out(_progress(t, RULE_T0, RULE_DUR))
         draw.line([(left, rule_y), (left + int((width - 2 * left) * p), rule_y)],
@@ -226,7 +339,7 @@ def render_frame(t, width=1920, height=1080, caption=None):
     # اللوجو بيتبلور: تكبير خفيف + ظهور تدريجي + هالة
     logo_size = int(165 * scale)
     logo_x = left
-    logo_y = rule_y + int(40 * scale)
+    logo_y = rule_y + int(44 * scale)
     if t >= LOGO_T0 and os.path.exists(LOGO):
         p = _ease_out(_progress(t, LOGO_T0, LOGO_DUR))
         logo = Image.open(LOGO).convert("RGBA")
@@ -243,13 +356,12 @@ def render_frame(t, width=1920, height=1080, caption=None):
         image.alpha_composite(logo, (logo_x, logo_y))
         draw = ImageDraw.Draw(image)
 
-    # سطر الاعتماد — مواضع ثابتة: العنوان، التخصص، الاسم، والخط تحت الاسم
+    # سطر الاعتماد — مواضع ثابتة
     credit_x = left + int(215 * scale)
-    c1_y = rule_y + int(46 * scale)
+    c1_y = rule_y + int(50 * scale)
     c2_y = c1_y + int(30 * scale)
     name_y = c1_y + int(56 * scale)
-    slots = [(c1_y, 0), (c2_y, 1), (name_y, 2)]
-    for (slot_y, idx) in slots:
+    for slot_y, idx in ((c1_y, 0), (c2_y, 1), (name_y, 2)):
         text, t0, dur, colour, size, spacing = CREDIT[idx]
         if t < t0:
             continue
@@ -258,7 +370,6 @@ def render_frame(t, width=1920, height=1080, caption=None):
         _letterspaced(draw, (credit_x, slot_y), text, f, colour,
                       spacing=int(spacing * scale), reveal=rev)
 
-    # خط أخضر رفيع تحت الاسم
     if t >= UNDERLINE_T0:
         p = _ease_in_out(_progress(t, UNDERLINE_T0, UNDERLINE_DUR))
         f_name = _font(30 * scale, bold=True)
@@ -266,6 +377,20 @@ def render_frame(t, width=1920, height=1080, caption=None):
         uy = name_y + int(42 * scale)
         draw.line([(credit_x, uy), (credit_x + int(name_w * p), uy)],
                   fill=(56, 243, 154, 160), width=max(1, int(2 * scale)))
+
+    # حالة النظام على اليمين — بيوازن بانر الاعتماد
+    for i, (text, colour, t0, size, spacing) in enumerate(STATUS_LINES):
+        if t < t0:
+            continue
+        f = _font(size * scale, bold=(i == 0))
+        rev = _ease_out(_progress(t, t0, 0.3))
+        y = c1_y + int((0, 38, 66)[i] * scale)
+        if spacing:
+            _letterspaced_right(draw, panel_x1, y, text, f, colour,
+                                spacing=int(spacing * scale), reveal=rev)
+        else:
+            w = draw.textlength(text, font=f)
+            draw.text((panel_x1 - w, y), text, font=f, fill=colour)
 
     # شريط ضوء خافت بينزل من فوق لتحت مرة واحدة
     if 0.15 <= t <= 1.15:

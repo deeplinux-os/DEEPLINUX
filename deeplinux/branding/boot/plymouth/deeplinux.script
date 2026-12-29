@@ -1,0 +1,574 @@
+# DEEPLINUX OS 1.0 boot splash — Plymouth script theme.
+# اتولد من tools/gen_splash.py — ممنوع يتعدل بالإيد.
+
+Window.SetBackgroundTopColor (0.000, 0.000, 0.000);
+Window.SetBackgroundBottomColor (0.000, 0.000, 0.000);
+
+W = Window.GetWidth ();
+H = Window.GetHeight ();
+s = W / 1920;
+
+if (s < 0.75) { log_font = "DejaVu Sans Mono 12"; credit_small = "DejaVu Sans Mono 12"; credit_mid = "DejaVu Sans Mono 10"; credit_name = "DejaVu Sans Mono 19"; status_font = "DejaVu Sans Mono 9"; pct_font = "DejaVu Sans Mono 11"; }
+else if (s < 1.15) { log_font = "DejaVu Sans Mono 15"; credit_small = "DejaVu Sans Mono 15"; credit_mid = "DejaVu Sans Mono 12"; credit_name = "DejaVu Sans Mono 23"; status_font = "DejaVu Sans Mono 10"; pct_font = "DejaVu Sans Mono 13"; }
+else if (s < 1.6) { log_font = "DejaVu Sans Mono 19"; credit_small = "DejaVu Sans Mono 19"; credit_mid = "DejaVu Sans Mono 15"; credit_name = "DejaVu Sans Mono 30"; status_font = "DejaVu Sans Mono 12"; pct_font = "DejaVu Sans Mono 16"; }
+else { log_font = "DejaVu Sans Mono 26"; credit_small = "DejaVu Sans Mono 26"; credit_mid = "DejaVu Sans Mono 20"; credit_name = "DejaVu Sans Mono 40"; status_font = "DejaVu Sans Mono 16"; pct_font = "DejaVu Sans Mono 21"; }
+
+left = 96 * s;
+top = 120 * s;
+line_h = 30 * s;
+stamp_w = 84 * s;
+rule_y = 0.66 * H;
+
+# ---- سطور اللوج: كل سطر بيظهر في وقته وبيتكتب على خطوات ----
+
+# line 0: DEEPLINUX OS 1.0 - live system booting
+l0_steps = ["DEEPLINUX ", "DEEPLINUX OS 1.0 - ", "DEEPLINUX OS 1.0 - live syst", "DEEPLINUX OS 1.0 - live system booting"];
+l0_ts = Sprite (Image.Text ("00.000", 0.408, 0.392, 0.478, 1, log_font, "left"));
+l0_ts.SetPosition (left, top + 0 * line_h); l0_ts.SetZ (20); l0_ts.SetOpacity (0);
+l0_sprite = Sprite (); l0_sprite.SetPosition (left + stamp_w, top + 0 * line_h); l0_sprite.SetZ (20);
+l0_sprite.SetOpacity (0);
+l0_shown = -1;
+l0_start = 22; l0_per = 2;
+
+# line 1: linux 6.12.9-amd64 x86_64  cmdline: quiet splash
+l1_steps = ["linux 6.12.9", "linux 6.12.9-amd64 x86_6", "linux 6.12.9-amd64 x86_64  cmdline: ", "linux 6.12.9-amd64 x86_64  cmdline: quiet splash"];
+l1_ts = Sprite (Image.Text ("00.041", 0.408, 0.392, 0.478, 1, log_font, "left"));
+l1_ts.SetPosition (left, top + 1 * line_h); l1_ts.SetZ (20); l1_ts.SetOpacity (0);
+l1_sprite = Sprite (); l1_sprite.SetPosition (left + stamp_w, top + 1 * line_h); l1_sprite.SetZ (20);
+l1_sprite.SetOpacity (0);
+l1_shown = -1;
+l1_start = 34; l1_per = 3;
+
+# line 2: Mounted /proc, /sys, /dev
+l2_steps = ["Mounte", "Mounted /pro", "Mounted /proc, /sys", "Mounted /proc, /sys, /dev"];
+l2_ts = Sprite (Image.Text ("00.128", 0.408, 0.392, 0.478, 1, log_font, "left"));
+l2_ts.SetPosition (left, top + 2 * line_h); l2_ts.SetZ (20); l2_ts.SetOpacity (0);
+l2_sprite = Sprite (); l2_sprite.SetPosition (left + stamp_w + 84 * s, top + 2 * line_h); l2_sprite.SetZ (20);
+l2_sprite.SetOpacity (0);
+l2_shown = -1;
+l2_token = Sprite (Image.Text ("[  OK  ]", 0.220, 0.953, 0.604, 1, log_font, "left"));
+l2_token.SetPosition (left + stamp_w, top + 2 * line_h); l2_token.SetZ (20);
+l2_token.SetOpacity (0);
+l2_start = 46; l2_per = 1;
+
+# line 3: Started udev Kernel Device Manager
+l3_steps = ["Started ", "Started udev Kern", "Started udev Kernel Device", "Started udev Kernel Device Manager"];
+l3_ts = Sprite (Image.Text ("00.203", 0.408, 0.392, 0.478, 1, log_font, "left"));
+l3_ts.SetPosition (left, top + 3 * line_h); l3_ts.SetZ (20); l3_ts.SetOpacity (0);
+l3_sprite = Sprite (); l3_sprite.SetPosition (left + stamp_w + 84 * s, top + 3 * line_h); l3_sprite.SetZ (20);
+l3_sprite.SetOpacity (0);
+l3_shown = -1;
+l3_token = Sprite (Image.Text ("[  OK  ]", 0.220, 0.953, 0.604, 1, log_font, "left"));
+l3_token.SetPosition (left + stamp_w, top + 3 * line_h); l3_token.SetZ (20);
+l3_token.SetOpacity (0);
+l3_start = 58; l3_per = 2;
+
+# line 4: Reached target Local File Systems
+l4_steps = ["Reached ", "Reached target L", "Reached target Local File", "Reached target Local File Systems"];
+l4_ts = Sprite (Image.Text ("00.412", 0.408, 0.392, 0.478, 1, log_font, "left"));
+l4_ts.SetPosition (left, top + 4 * line_h); l4_ts.SetZ (20); l4_ts.SetOpacity (0);
+l4_sprite = Sprite (); l4_sprite.SetPosition (left + stamp_w + 84 * s, top + 4 * line_h); l4_sprite.SetZ (20);
+l4_sprite.SetOpacity (0);
+l4_shown = -1;
+l4_token = Sprite (Image.Text ("[  OK  ]", 0.220, 0.953, 0.604, 1, log_font, "left"));
+l4_token.SetPosition (left + stamp_w, top + 4 * line_h); l4_token.SetZ (20);
+l4_token.SetOpacity (0);
+l4_start = 70; l4_per = 2;
+
+# line 5: Started DEEPLINUX firewall (default deny inbound)
+l5_steps = ["Started DEEP", "Started DEEPLINUX firewa", "Started DEEPLINUX firewall (default d", "Started DEEPLINUX firewall (default deny inbound)"];
+l5_ts = Sprite (Image.Text ("00.688", 0.408, 0.392, 0.478, 1, log_font, "left"));
+l5_ts.SetPosition (left, top + 5 * line_h); l5_ts.SetZ (20); l5_ts.SetOpacity (0);
+l5_sprite = Sprite (); l5_sprite.SetPosition (left + stamp_w + 84 * s, top + 5 * line_h); l5_sprite.SetZ (20);
+l5_sprite.SetOpacity (0);
+l5_shown = -1;
+l5_token = Sprite (Image.Text ("[  OK  ]", 0.220, 0.953, 0.604, 1, log_font, "left"));
+l5_token.SetPosition (left + stamp_w, top + 5 * line_h); l5_token.SetZ (20);
+l5_token.SetOpacity (0);
+l5_start = 82; l5_per = 3;
+
+# line 6: Loaded AppArmor policy profiles
+l6_steps = ["Loaded A", "Loaded AppArmor ", "Loaded AppArmor policy ", "Loaded AppArmor policy profiles"];
+l6_ts = Sprite (Image.Text ("00.902", 0.408, 0.392, 0.478, 1, log_font, "left"));
+l6_ts.SetPosition (left, top + 6 * line_h); l6_ts.SetZ (20); l6_ts.SetOpacity (0);
+l6_sprite = Sprite (); l6_sprite.SetPosition (left + stamp_w + 84 * s, top + 6 * line_h); l6_sprite.SetZ (20);
+l6_sprite.SetOpacity (0);
+l6_shown = -1;
+l6_token = Sprite (Image.Text ("[  OK  ]", 0.220, 0.953, 0.604, 1, log_font, "left"));
+l6_token.SetPosition (left + stamp_w, top + 6 * line_h); l6_token.SetZ (20);
+l6_token.SetOpacity (0);
+l6_start = 94; l6_per = 2;
+
+# line 7: Started DEEPLINUX update service
+l7_steps = ["Started ", "Started DEEPLINU", "Started DEEPLINUX update", "Started DEEPLINUX update service"];
+l7_ts = Sprite (Image.Text ("01.144", 0.408, 0.392, 0.478, 1, log_font, "left"));
+l7_ts.SetPosition (left, top + 7 * line_h); l7_ts.SetZ (20); l7_ts.SetOpacity (0);
+l7_sprite = Sprite (); l7_sprite.SetPosition (left + stamp_w + 84 * s, top + 7 * line_h); l7_sprite.SetZ (20);
+l7_sprite.SetOpacity (0);
+l7_shown = -1;
+l7_token = Sprite (Image.Text ("[  OK  ]", 0.220, 0.953, 0.604, 1, log_font, "left"));
+l7_token.SetPosition (left + stamp_w, top + 7 * line_h); l7_token.SetZ (20);
+l7_token.SetOpacity (0);
+l7_start = 106; l7_per = 2;
+
+# line 8: Started Network Manager
+l8_steps = ["Starte", "Started Netw", "Started Network M", "Started Network Manager"];
+l8_ts = Sprite (Image.Text ("01.377", 0.408, 0.392, 0.478, 1, log_font, "left"));
+l8_ts.SetPosition (left, top + 8 * line_h); l8_ts.SetZ (20); l8_ts.SetOpacity (0);
+l8_sprite = Sprite (); l8_sprite.SetPosition (left + stamp_w + 84 * s, top + 8 * line_h); l8_sprite.SetZ (20);
+l8_sprite.SetOpacity (0);
+l8_shown = -1;
+l8_token = Sprite (Image.Text ("[  OK  ]", 0.220, 0.953, 0.604, 1, log_font, "left"));
+l8_token.SetPosition (left + stamp_w, top + 8 * line_h); l8_token.SetZ (20);
+l8_token.SetOpacity (0);
+l8_start = 118; l8_per = 1;
+
+# line 9: Started DEEPLINUX notification daemon
+l9_steps = ["Started D", "Started DEEPLINUX ", "Started DEEPLINUX notificati", "Started DEEPLINUX notification daemon"];
+l9_ts = Sprite (Image.Text ("01.602", 0.408, 0.392, 0.478, 1, log_font, "left"));
+l9_ts.SetPosition (left, top + 9 * line_h); l9_ts.SetZ (20); l9_ts.SetOpacity (0);
+l9_sprite = Sprite (); l9_sprite.SetPosition (left + stamp_w + 84 * s, top + 9 * line_h); l9_sprite.SetZ (20);
+l9_sprite.SetOpacity (0);
+l9_shown = -1;
+l9_token = Sprite (Image.Text ("[  OK  ]", 0.220, 0.953, 0.604, 1, log_font, "left"));
+l9_token.SetPosition (left + stamp_w, top + 9 * line_h); l9_token.SetZ (20);
+l9_token.SetOpacity (0);
+l9_start = 130; l9_per = 2;
+
+# line 10: Started DEEPLINUX hardware detection
+l10_steps = ["Started D", "Started DEEPLINUX ", "Started DEEPLINUX hardware ", "Started DEEPLINUX hardware detection"];
+l10_ts = Sprite (Image.Text ("01.884", 0.408, 0.392, 0.478, 1, log_font, "left"));
+l10_ts.SetPosition (left, top + 10 * line_h); l10_ts.SetZ (20); l10_ts.SetOpacity (0);
+l10_sprite = Sprite (); l10_sprite.SetPosition (left + stamp_w + 84 * s, top + 10 * line_h); l10_sprite.SetZ (20);
+l10_sprite.SetOpacity (0);
+l10_shown = -1;
+l10_token = Sprite (Image.Text ("[  OK  ]", 0.220, 0.953, 0.604, 1, log_font, "left"));
+l10_token.SetPosition (left + stamp_w, top + 10 * line_h); l10_token.SetZ (20);
+l10_token.SetOpacity (0);
+l10_start = 142; l10_per = 2;
+
+# line 11: Reached target Graphical Interface
+l11_steps = ["Reached ", "Reached target Gr", "Reached target Graphical I", "Reached target Graphical Interface"];
+l11_ts = Sprite (Image.Text ("02.110", 0.408, 0.392, 0.478, 1, log_font, "left"));
+l11_ts.SetPosition (left, top + 11 * line_h); l11_ts.SetZ (20); l11_ts.SetOpacity (0);
+l11_sprite = Sprite (); l11_sprite.SetPosition (left + stamp_w + 84 * s, top + 11 * line_h); l11_sprite.SetZ (20);
+l11_sprite.SetOpacity (0);
+l11_shown = -1;
+l11_token = Sprite (Image.Text ("[  OK  ]", 0.220, 0.953, 0.604, 1, log_font, "left"));
+l11_token.SetPosition (left + stamp_w, top + 11 * line_h); l11_token.SetZ (20);
+l11_token.SetOpacity (0);
+l11_start = 154; l11_per = 2;
+
+# ---- السطر الأخير ----
+m_steps = [">>> ", ">>>  GO D", ">>>  GO DEEP. ", ">>>  GO DEEP. THIN", ">>>  GO DEEP. THINK BE", ">>>  GO DEEP. THINK BEYOND."];
+m_sprite = Sprite (); m_sprite.SetPosition (left + stamp_w, top + 12 * line_h);
+m_sprite.SetZ (20); m_sprite.SetOpacity (0); m_shown = -1;
+m_start = 170; m_per = 2;
+cursor = Sprite (Image ("/usr/share/plymouth/themes/deeplinux/cursor.png"));
+cursor.SetPosition (left + stamp_w, top + 12 * line_h); cursor.SetZ (21); cursor.SetOpacity (0);
+
+# ---- الخط الفاصل: 24 قطعة بتظهر واحدة ورا التانية ----
+rule_parts = [
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/rule.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/rule.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/rule.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/rule.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/rule.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/rule.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/rule.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/rule.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/rule.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/rule.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/rule.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/rule.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/rule.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/rule.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/rule.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/rule.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/rule.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/rule.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/rule.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/rule.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/rule.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/rule.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/rule.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/rule.png"))
+];
+for (i = 0; i < 24; i++) {
+  rule_parts[i].SetPosition (left + i * 72 * s, rule_y);
+  rule_parts[i].SetZ (15);
+  rule_parts[i].SetOpacity (0);
+}
+rule_start = 191; rule_per = 1;
+rule_shown = 0;
+
+# ---- الشعار: بيتبلور بهالة ----
+logo = Sprite (Image ("/usr/share/plymouth/themes/deeplinux/splash-logo.png"));
+logo.SetPosition (left, rule_y + 44 * s); logo.SetZ (18); logo.SetOpacity (0);
+logo_start = 201; logo_dur = 38;
+
+# ---- الاعتماد ----
+c0_steps = ["DEV", "DEVELO", "DEVELOPED", "DEVELOPED & ", "DEVELOPED & ENGI", "DEVELOPED & ENGINEE", "DEVELOPED & ENGINEERED", "DEVELOPED & ENGINEERED BY"];
+c0_sprite = Sprite (); c0_sprite.SetPosition (left + 215 * s, rule_y + 50 * s);
+c0_sprite.SetZ (18); c0_sprite.SetOpacity (0); c0_shown = -1;
+c0_start = 217; c0_per = 2;
+c1_steps = ["CYB", "CYBERS", "CYBERSEC", "CYBERSECURI", "CYBERSECURITY ", "CYBERSECURITY EN", "CYBERSECURITY ENGIN", "CYBERSECURITY ENGINEER"];
+c1_sprite = Sprite (); c1_sprite.SetPosition (left + 215 * s, rule_y + 80 * s);
+c1_sprite.SetZ (18); c1_sprite.SetOpacity (0); c1_shown = -1;
+c1_start = 226; c1_per = 2;
+c2_steps = ["ABD", "ABDEL", "ABDELFAT", "ABDELFATAH", "ABDELFATAH AB", "ABDELFATAH ABDEL", "ABDELFATAH ABDELHA", "ABDELFATAH ABDELHAMED"];
+c2_sprite = Sprite (); c2_sprite.SetPosition (left + 215 * s, rule_y + 106 * s);
+c2_sprite.SetZ (18); c2_sprite.SetOpacity (0); c2_shown = -1;
+c2_start = 236; c2_per = 2;
+
+# ---- خط أخضر تحت الاسم: 14 قطعة ----
+under = [
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/underline.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/underline.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/underline.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/underline.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/underline.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/underline.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/underline.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/underline.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/underline.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/underline.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/underline.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/underline.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/underline.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/underline.png"))
+];
+for (i = 0; i < 14; i++) {
+  under[i].SetPosition (left + 215 * s + i * 28 * s, rule_y + 148 * s);
+  under[i].SetZ (18); under[i].SetOpacity (0);
+}
+under_start = 247; under_per = 1; under_shown = 0;
+
+# ---- حالة النظام على اليمين ----
+st0_img = Image.Text ("SYSTEM READY", 0.220, 0.953, 0.604, 1, credit_small, "left");
+st0 = Sprite (st0_img);
+st0.SetZ (18); st0.SetOpacity (0);
+st0_start = 252;
+st1_img = Image.Text ("12 SERVICES STARTED   0 FAILED", 0.408, 0.392, 0.478, 1, status_font, "left");
+st1 = Sprite (st1_img);
+st1.SetZ (18); st1.SetOpacity (0);
+st1_start = 258;
+st2_img = Image.Text ("FIREWALL ACTIVE   SECURE BOOT ON   DISK ENCRYPTED", 0.408, 0.392, 0.478, 1, status_font, "left");
+st2 = Sprite (st2_img);
+st2.SetZ (18); st2.SetOpacity (0);
+st2_start = 263;
+
+# ---- لوحة المعلومات: الصورة بتتولد من قراءة حقيقية للجهاز ----
+panel = Sprite (); panel.SetZ (12); panel.SetOpacity (0);
+panel_loaded = 0; panel_try = 0; panel_fade = 0;
+
+# ---- شريط التقدّم: 40 قطعة + نسبة مئوية ----
+bar = [
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png")),
+  Sprite (Image ("/usr/share/plymouth/themes/deeplinux/bar.png"))
+];
+track = Sprite (Image ("/usr/share/plymouth/themes/deeplinux/track.png"));
+track.SetZ (11); track.SetOpacity (0);
+for (i = 0; i < 40; i++) {
+  bar[i].SetZ (12);
+  bar[i].SetOpacity (0);
+}
+pct_strings = ["0%", "1%", "2%", "3%", "4%", "5%", "6%", "7%", "8%", "9%", "10%", "11%", "12%", "13%", "14%", "15%", "16%", "17%", "18%", "19%", "20%", "21%", "22%", "23%", "24%", "25%", "26%", "27%", "28%", "29%", "30%", "31%", "32%", "33%", "34%", "35%", "36%", "37%", "38%", "39%", "40%", "41%", "42%", "43%", "44%", "45%", "46%", "47%", "48%", "49%", "50%", "51%", "52%", "53%", "54%", "55%", "56%", "57%", "58%", "59%", "60%", "61%", "62%", "63%", "64%", "65%", "66%", "67%", "68%", "69%", "70%", "71%", "72%", "73%", "74%", "75%", "76%", "77%", "78%", "79%", "80%", "81%", "82%", "83%", "84%", "85%", "86%", "87%", "88%", "89%", "90%", "91%", "92%", "93%", "94%", "95%", "96%", "97%", "98%", "99%", "100%"];
+pct = Sprite (); pct.SetZ (12); pct.SetOpacity (0); pct_shown = -1;
+bar_shown = -1;
+
+# ---- الحركة ----
+frame = 0;
+function refresh () {
+  frame = frame + 1;
+
+  if (frame >= l0_start) {
+    l0_ts.SetOpacity (1);
+    l0_sprite.SetOpacity (1);
+    step = Math.Int ((frame - l0_start) / l0_per);
+    if (step > 3) { step = 3; }
+    if (step != l0_shown) {
+      l0_shown = step;
+      l0_sprite.SetImage (Image.Text (l0_steps[step], 0.871, 0.859, 0.918, 1, log_font, "left"));
+    }
+  }
+  if (frame >= l1_start) {
+    l1_ts.SetOpacity (1);
+    l1_sprite.SetOpacity (1);
+    step = Math.Int ((frame - l1_start) / l1_per);
+    if (step > 3) { step = 3; }
+    if (step != l1_shown) {
+      l1_shown = step;
+      l1_sprite.SetImage (Image.Text (l1_steps[step], 0.871, 0.859, 0.918, 1, log_font, "left"));
+    }
+  }
+  if (frame >= l2_start) {
+    l2_ts.SetOpacity (1);
+    l2_token.SetOpacity (1);
+    l2_sprite.SetOpacity (1);
+    step = Math.Int ((frame - l2_start) / l2_per);
+    if (step > 3) { step = 3; }
+    if (step != l2_shown) {
+      l2_shown = step;
+      l2_sprite.SetImage (Image.Text (l2_steps[step], 0.871, 0.859, 0.918, 1, log_font, "left"));
+    }
+  }
+  if (frame >= l3_start) {
+    l3_ts.SetOpacity (1);
+    l3_token.SetOpacity (1);
+    l3_sprite.SetOpacity (1);
+    step = Math.Int ((frame - l3_start) / l3_per);
+    if (step > 3) { step = 3; }
+    if (step != l3_shown) {
+      l3_shown = step;
+      l3_sprite.SetImage (Image.Text (l3_steps[step], 0.871, 0.859, 0.918, 1, log_font, "left"));
+    }
+  }
+  if (frame >= l4_start) {
+    l4_ts.SetOpacity (1);
+    l4_token.SetOpacity (1);
+    l4_sprite.SetOpacity (1);
+    step = Math.Int ((frame - l4_start) / l4_per);
+    if (step > 3) { step = 3; }
+    if (step != l4_shown) {
+      l4_shown = step;
+      l4_sprite.SetImage (Image.Text (l4_steps[step], 0.871, 0.859, 0.918, 1, log_font, "left"));
+    }
+  }
+  if (frame >= l5_start) {
+    l5_ts.SetOpacity (1);
+    l5_token.SetOpacity (1);
+    l5_sprite.SetOpacity (1);
+    step = Math.Int ((frame - l5_start) / l5_per);
+    if (step > 3) { step = 3; }
+    if (step != l5_shown) {
+      l5_shown = step;
+      l5_sprite.SetImage (Image.Text (l5_steps[step], 0.871, 0.859, 0.918, 1, log_font, "left"));
+    }
+  }
+  if (frame >= l6_start) {
+    l6_ts.SetOpacity (1);
+    l6_token.SetOpacity (1);
+    l6_sprite.SetOpacity (1);
+    step = Math.Int ((frame - l6_start) / l6_per);
+    if (step > 3) { step = 3; }
+    if (step != l6_shown) {
+      l6_shown = step;
+      l6_sprite.SetImage (Image.Text (l6_steps[step], 0.871, 0.859, 0.918, 1, log_font, "left"));
+    }
+  }
+  if (frame >= l7_start) {
+    l7_ts.SetOpacity (1);
+    l7_token.SetOpacity (1);
+    l7_sprite.SetOpacity (1);
+    step = Math.Int ((frame - l7_start) / l7_per);
+    if (step > 3) { step = 3; }
+    if (step != l7_shown) {
+      l7_shown = step;
+      l7_sprite.SetImage (Image.Text (l7_steps[step], 0.871, 0.859, 0.918, 1, log_font, "left"));
+    }
+  }
+  if (frame >= l8_start) {
+    l8_ts.SetOpacity (1);
+    l8_token.SetOpacity (1);
+    l8_sprite.SetOpacity (1);
+    step = Math.Int ((frame - l8_start) / l8_per);
+    if (step > 3) { step = 3; }
+    if (step != l8_shown) {
+      l8_shown = step;
+      l8_sprite.SetImage (Image.Text (l8_steps[step], 0.871, 0.859, 0.918, 1, log_font, "left"));
+    }
+  }
+  if (frame >= l9_start) {
+    l9_ts.SetOpacity (1);
+    l9_token.SetOpacity (1);
+    l9_sprite.SetOpacity (1);
+    step = Math.Int ((frame - l9_start) / l9_per);
+    if (step > 3) { step = 3; }
+    if (step != l9_shown) {
+      l9_shown = step;
+      l9_sprite.SetImage (Image.Text (l9_steps[step], 0.871, 0.859, 0.918, 1, log_font, "left"));
+    }
+  }
+  if (frame >= l10_start) {
+    l10_ts.SetOpacity (1);
+    l10_token.SetOpacity (1);
+    l10_sprite.SetOpacity (1);
+    step = Math.Int ((frame - l10_start) / l10_per);
+    if (step > 3) { step = 3; }
+    if (step != l10_shown) {
+      l10_shown = step;
+      l10_sprite.SetImage (Image.Text (l10_steps[step], 0.871, 0.859, 0.918, 1, log_font, "left"));
+    }
+  }
+  if (frame >= l11_start) {
+    l11_ts.SetOpacity (1);
+    l11_token.SetOpacity (1);
+    l11_sprite.SetOpacity (1);
+    step = Math.Int ((frame - l11_start) / l11_per);
+    if (step > 3) { step = 3; }
+    if (step != l11_shown) {
+      l11_shown = step;
+      l11_sprite.SetImage (Image.Text (l11_steps[step], 0.871, 0.859, 0.918, 1, log_font, "left"));
+    }
+  }
+
+  if (frame >= m_start) {
+    m_sprite.SetOpacity (1);
+    step = Math.Int ((frame - m_start) / m_per);
+    if (step > 5) { step = 5; }
+    if (step != m_shown) {
+      m_shown = step;
+      m_sprite.SetImage (Image.Text (m_steps[step], 0.561, 0.455, 1.000, 1, log_font, "left"));
+    }
+    if (m_shown == 5) {
+      if (Math.Int (frame / 12) % 2 == 0) { cursor.SetOpacity (1); }
+      else { cursor.SetOpacity (0); }
+    }
+  }
+
+  if (frame >= rule_start) {
+    want = Math.Int ((frame - rule_start) / rule_per);
+    if (want > 24) { want = 24; }
+    while (rule_shown < want) { rule_parts[rule_shown].SetOpacity (1); rule_shown = rule_shown + 1; }
+  }
+
+  if (frame >= logo_start) {
+    p = (frame - logo_start) / logo_dur;
+    if (p > 1) { p = 1; }
+    logo.SetOpacity (p);
+  }
+
+  if (frame >= c0_start) {
+    step = Math.Int ((frame - c0_start) / c0_per);
+    if (step > 7) { step = 7; }
+    c0_sprite.SetOpacity (1);
+    if (step != c0_shown) {
+      c0_shown = step;
+      c0_sprite.SetImage (Image.Text (c0_steps[step], 0.561, 0.455, 1.000, 1, credit_small, "left"));
+    }
+  }
+  if (frame >= c1_start) {
+    step = Math.Int ((frame - c1_start) / c1_per);
+    if (step > 7) { step = 7; }
+    c1_sprite.SetOpacity (1);
+    if (step != c1_shown) {
+      c1_shown = step;
+      c1_sprite.SetImage (Image.Text (c1_steps[step], 0.220, 0.953, 0.604, 1, credit_mid, "left"));
+    }
+  }
+  if (frame >= c2_start) {
+    step = Math.Int ((frame - c2_start) / c2_per);
+    if (step > 7) { step = 7; }
+    c2_sprite.SetOpacity (1);
+    if (step != c2_shown) {
+      c2_shown = step;
+      c2_sprite.SetImage (Image.Text (c2_steps[step], 0.871, 0.859, 0.918, 1, credit_name, "left"));
+    }
+  }
+
+  if (frame >= under_start) {
+    want = Math.Int ((frame - under_start) / under_per);
+    if (want > 14) { want = 14; }
+    while (under_shown < want) { under[under_shown].SetOpacity (1); under_shown = under_shown + 1; }
+  }
+
+  if (frame >= st0_start) {
+    st0.SetPosition (W - 96 * s - st0_img.GetWidth (), rule_y + 50 * s);
+    st0.SetOpacity (1);
+  }
+  if (frame >= st1_start) {
+    st1.SetPosition (W - 96 * s - st1_img.GetWidth (), rule_y + 78 * s);
+    st1.SetOpacity (1);
+  }
+  if (frame >= st2_start) {
+    st2.SetPosition (W - 96 * s - st2_img.GetWidth (), rule_y + 106 * s);
+    st2.SetOpacity (1);
+  }
+
+  # اللوحة: بنحاول نحمّلها كل 20 فريم لحد ما تظهر (بقت جاهزة من الـprobe)
+  if (panel_loaded == 0) {
+    panel_try = panel_try + 1;
+    if (panel_try % 20 == 0) {
+      img = Image ("/run/deeplinux/boot-panel.png");
+      if (img) {
+        panel.SetImage (img);
+        panel.SetPosition (W - img.GetWidth () - 96 * s, top);
+        panel_loaded = 1;
+      }
+    }
+  } else {
+    if (panel_fade < 20) {
+      panel_fade = panel_fade + 1;
+      panel.SetOpacity (panel_fade / 20);
+    }
+  }
+
+  # شريط التقدّم من Plymouth نفسه (تقدّم حقيقي، مش تخمين)
+  progress = boot_progress;
+  want = Math.Int (progress * 40);
+  if (want != bar_shown) {
+    if (bar_shown < 0) {
+      track.SetPosition (W - 96 * s - 40 * 40 * s, H - 120 * s);
+      track.SetOpacity (0.6);
+      for (i = 0; i < 40; i++) { bar[i].SetPosition (W - 96 * s - 40 * 40 * s + i * 40 * s, H - 120 * s); }
+    }
+    for (i = 0; i < 40; i++) {
+      if (i < want) { bar[i].SetOpacity (1); } else { bar[i].SetOpacity (0); }
+    }
+    bar_shown = want;
+  }
+  p = Math.Int (progress * 100);
+  if (p != pct_shown) {
+    pct_shown = p;
+    pct_img = Image.Text (pct_strings[p], 0.220, 0.953, 0.604, 1, pct_font, "left");
+    pct.SetImage (pct_img);
+    pct.SetPosition (W - 96 * s - pct_img.GetWidth (), H - 150 * s);
+    pct.SetOpacity (1);
+  }
+}
+
+boot_progress = 0;
+function on_boot_progress (duration, progress) { boot_progress = progress; }
+Plymouth.SetBootProgressFunction (on_boot_progress);
+Plymouth.SetRefreshRate (40);
+Plymouth.SetRefreshFunction (refresh);
+

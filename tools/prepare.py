@@ -39,6 +39,15 @@ EXPECTED = [
     "includes.chroot/usr/share/plymouth/themes/deeplinux/deeplinux.plymouth",
     "includes.chroot/usr/share/plymouth/themes/deeplinux/deeplinux.script",
     "includes.chroot/usr/share/plymouth/themes/deeplinux/logo.png",
+    "includes.chroot/usr/share/plymouth/themes/deeplinux/splash-logo.png",
+    "includes.chroot/usr/share/plymouth/themes/deeplinux/bar.png",
+    "includes.chroot/usr/share/plymouth/themes/deeplinux/rule.png",
+    "includes.chroot/usr/lib/deeplinux/boot/panel.py",
+    "includes.chroot/usr/lib/deeplinux/boot/boot-audio.py",
+    "includes.chroot/usr/lib/deeplinux/boot/boot-audio.wav",
+    "includes.chroot/etc/deeplinux/boot.conf",
+    "includes.chroot/etc/systemd/system/deeplinux-boot-audio.service",
+    "includes.chroot/etc/systemd/system/deeplinux-boot-panel.service",
     "includes.chroot/usr/share/fonts/truetype/deeplinux/Cairo.ttf",
     "includes.chroot/usr/share/pixmaps/deeplinux.png",
     "includes.chroot/usr/share/applications/deeplinux-der3.desktop",
@@ -165,6 +174,22 @@ def prepare():
 
     ply = os.path.join(CHROOT, "usr/share/plymouth/themes/deeplinux")
     copy(os.path.join(ASSETS, "deeplinux-logo-256.png"), os.path.join(ply, "logo.png"))
+
+    # شاشة الإقلاع الحقيقية: الثيم بيتولد من نفس تصميم الإقلاع (boot_design.py)
+    generator = os.path.join(ROOT, "tools", "gen_splash.py")
+    if os.path.isfile(generator):
+        subprocess.run([sys.executable, generator], check=True, stdout=subprocess.DEVNULL)
+    splash_src = os.path.join(BRAND, "boot", "plymouth")
+    if os.path.isdir(splash_src):
+        for name in sorted(os.listdir(splash_src)):
+            copy(os.path.join(splash_src, name), os.path.join(ply, name))
+        say("boot splash → plymouth theme (generated from the boot design)")
+
+    # صوت الإقلاع
+    boot_audio = os.path.join(BRAND, "boot", "boot-audio.wav")
+    if os.path.isfile(boot_audio):
+        copy(boot_audio, os.path.join(CHROOT, "usr/lib/deeplinux/boot/boot-audio.wav"))
+        say("boot audio → /usr/lib/deeplinux/boot/boot-audio.wav")
 
     copy(os.path.join(ASSETS, "deeplinux-logo-256.png"),
          os.path.join(CHROOT, "usr/share/pixmaps/deeplinux.png"))

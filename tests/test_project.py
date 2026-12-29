@@ -201,8 +201,11 @@ class BootChainTest(Prepared):
         conf = open(os.path.join(d, "deeplinux.plymouth"), encoding="utf-8").read()
         self.assertIn("ModuleName=script", conf)
         script = open(os.path.join(d, "deeplinux.script"), encoding="utf-8").read()
-        self.assertIn('Image("logo.png")', script)
+        self.assertIn('Image ("/usr/share/plymouth/themes/deeplinux/splash-logo.png")', script)
+        self.assertIn("DEVELOPED & ENGINEERED BY", script)
+        self.assertIn("Plymouth.SetBootProgressFunction", script)
         self.assertTrue(os.path.isfile(os.path.join(d, "logo.png")))
+        self.assertTrue(os.path.isfile(os.path.join(d, "splash-logo.png")))
         # الإعدادات لازم تطابق اسم الثيم
         pd = open(os.path.join(CHROOT, "etc/plymouth/plymouthd.conf"), encoding="utf-8").read()
         self.assertIn("Theme=deeplinux", pd)

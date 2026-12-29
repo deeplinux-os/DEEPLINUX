@@ -79,6 +79,24 @@ class TestSoundLevel(unittest.TestCase):
             self.assertGreater(float(np.max(np.abs(seg))), 0.05)
 
 
+class TestPanel(unittest.TestCase):
+    def test_every_panel_row_is_up_before_the_ready_tone(self):
+        rows = boot_design.panel_rows()
+        self.assertEqual(len(rows), len(boot_design.PANEL))
+        self.assertLess(max(r["t"] for r in rows), boot_design.READY_T)
+
+    def test_panel_fills_across_the_boot_not_at_once(self):
+        rows = boot_design.panel_rows()
+        self.assertGreater(rows[-1]["t"] - rows[0]["t"], 2.0)
+
+    def test_sections_are_in_order(self):
+        order = []
+        for section, _, _, _ in boot_design.PANEL:
+            if not order or order[-1] != section:
+                order.append(section)
+        self.assertEqual(order, ["SYSTEM", "HARDWARE", "SECURITY", "BOOT"])
+
+
 class TestFrames(unittest.TestCase):
     def test_renders_at_two_sizes(self):
         for w, h in ((1920, 1080), (1366, 768)):
