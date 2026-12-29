@@ -81,6 +81,12 @@ button.cc-round label, button.cc-round image { color: #f6f4fc; }
 .cc-name { font-weight: 600; font-size: 12px; }
 .cc-state { font-size: 11px; color: rgba(246,244,252,0.72); }
 .cc-cap { font-size: 10px; color: rgba(246,244,252,0.80); }
+button.cc-mute { background-color: rgba(255,255,255,0.12); background-image: none;
+             border: 1px solid rgba(255,255,255,0.16); border-radius: 12px;
+             padding: 0; color: #f6f4fc; box-shadow: none; }
+button.cc-mute:hover { background-color: rgba(255,255,255,0.20); }
+button.cc-mute.on { background-color: #7c5cff; border-color: #7c5cff; }
+button.cc-mute image { color: #f6f4fc; }
 .cc-slider { background-color: rgba(255,255,255,0.07); border-radius: 18px;
              border: 1px solid rgba(255,255,255,0.09); padding: 8px 10px; }
 label { color: #f6f4fc; }
@@ -347,10 +353,16 @@ class ControlCentre:
         setattr(self, f"slider_{key}", scale)
         if key == "sound":
             mute = Gtk.Button()
-            mute.set_relief(Gtk.ReliefStyle.NONE)
+            mute.get_style_context().add_class("cc-mute")
+            mute.set_size_request(40, 34)
+            mute.set_valign(Gtk.Align.CENTER)
             mute.set_tooltip_text(self.t["mute"])
-            mute.add(Gtk.Image.new_from_icon_name("audio-volume-muted", Gtk.IconSize.BUTTON))
+            self.mute_icon = Gtk.Image.new_from_icon_name("audio-volume-high",
+                                                          Gtk.IconSize.BUTTON)
+            self.mute_icon.set_pixel_size(18)
+            mute.add(self.mute_icon)
             mute.connect("clicked", self.on_mute)
+            self.mute_button = mute
             row.pack_start(mute, False, False, 0)
         return row
 
@@ -417,6 +429,13 @@ class ControlCentre:
         volume = parse_wpctl_volume(out) if ok else None
         if volume:
             self.slider_sound.set_value(volume[0] * 100)
+            muted = volume[1]
+            self.mute_icon.set_from_icon_name(
+                "audio-volume-muted" if muted else "audio-volume-high", Gtk.IconSize.BUTTON)
+            context = self.mute_button.get_style_context()
+            context.remove_class("on")
+            if muted:
+                context.add_class("on")
         ok, out = run(["brightnessctl", "-m"])
         bright = parse_brightnessctl(out) if ok else None
         if bright is not None:
