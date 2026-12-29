@@ -1,651 +1,736 @@
 {
- "fetched_at": "2026-12-29T20:10:53+00:00",
- "mirror": "https://kali.download/kali",
- "source": "dists/kali-rolling/{main,contrib,non-free,non-free-firmware}/binary-amd64/Packages.gz",
- "index_size": 74000,
- "note": "لقطة تحقق فقط: بتثبت إن أسماء الحزم دي كانت موجودة في كالي rolling وقت السحب. مش بديل عن apt.",
- "packages": {
-  "aircrack-ng": {
-   "version": "1:1.7+git20230807.4bf83f1a-5",
-   "area": "main"
-  },
-  "amass": {
-   "version": "5.1.3-0kali1",
-   "area": "main"
-  },
-  "armitage": {
-   "version": "20221206-0kali1",
-   "area": "main"
-  },
-  "arp-scan": {
-   "version": "1.10.0-2+b1",
-   "area": "main"
-  },
-  "autopsy": {
-   "version": "2.24-6kali1",
-   "area": "main"
-  },
-  "bettercap": {
-   "version": "2.41.5-0kali1",
-   "area": "main"
-  },
-  "binwalk": {
-   "version": "2.4.3+dfsg1-3",
-   "area": "main"
-  },
-  "burpsuite": {
-   "version": "2026.11.2-0kali1",
-   "area": "main"
-  },
-  "cewl": {
-   "version": "6.2.1-1",
-   "area": "main"
-  },
-  "chisel": {
-   "version": "1.13.0-0kali1",
-   "area": "main"
-  },
-  "commix": {
-   "version": "4.1+dfsg-2",
-   "area": "main"
-  },
-  "console-setup": {
-   "version": "1.250",
-   "area": "main"
-  },
-  "crunch": {
-   "version": "3.6-3.1",
-   "area": "main"
-  },
-  "dnsenum": {
-   "version": "1.3.2-1",
-   "area": "main"
-  },
-  "dnsrecon": {
-   "version": "1.6.3-1",
-   "area": "main"
-  },
-  "enum4linux": {
-   "version": "0.9.1-0kali2",
-   "area": "main"
-  },
-  "evil-winrm": {
-   "version": "4.1-0kali3",
-   "area": "main"
-  },
-  "exploitdb": {
-   "version": "20261124-0kali1",
-   "area": "main"
-  },
-  "feroxbuster": {
-   "version": "2.14.0-0kali1",
-   "area": "main"
-  },
-  "ffuf": {
-   "version": "2.3.0-1",
-   "area": "main"
-  },
-  "fierce": {
-   "version": "1.6.0-2",
-   "area": "main"
-  },
-  "firefox-esr": {
-   "version": "153.8.0esr-2",
-   "area": "main"
-  },
-  "fonts-hosny-amiri": {
-   "version": "1.003-8",
-   "area": "main"
-  },
-  "fonts-liberation": {
-   "version": "1:2.1.5-3",
-   "area": "main"
-  },
-  "fonts-noto-color-emoji": {
-   "version": "2.051-1",
-   "area": "main"
-  },
-  "fonts-noto-core": {
-   "version": "20201225-6",
-   "area": "main"
-  },
-  "foremost": {
-   "version": "1.5.7-12+b1",
-   "area": "main"
-  },
-  "gdb": {
-   "version": "18.1-3",
-   "area": "main"
-  },
-  "ghidra": {
-   "version": "12.2+ds-0kali2",
-   "area": "main"
-  },
-  "gobuster": {
-   "version": "3.8.2-1",
-   "area": "main"
-  },
-  "hashcat": {
-   "version": "8.1.0+ds1-1",
-   "area": "main"
-  },
-  "hydra": {
-   "version": "9.9-1",
-   "area": "main"
-  },
-  "impacket-scripts": {
-   "version": "1.10",
-   "area": "main"
-  },
-  "john": {
-   "version": "1.9.0-Jumbo-1+git20261116-0kali1",
-   "area": "main"
-  },
-  "kali-desktop-live": {
-   "version": "2026.4.6",
-   "area": "main"
-  },
-  "kali-desktop-xfce": {
-   "version": "2026.4.6",
-   "area": "main"
-  },
-  "kali-linux-core": {
-   "version": "2026.4.6",
-   "area": "main"
-  },
-  "kali-linux-default": {
-   "version": "2026.4.6",
-   "area": "main"
-  },
-  "keyboard-configuration": {
-   "version": "1.250",
-   "area": "main"
-  },
-  "kismet": {
-   "version": "2026.10.R1-0kali1",
-   "area": "main"
-  },
-  "lightdm": {
-   "version": "1.33.1-5",
-   "area": "main"
-  },
-  "lightdm-gtk-greeter": {
-   "version": "2.0.9-6",
-   "area": "main"
-  },
-  "locales": {
-   "version": "2.43-9",
-   "area": "main"
-  },
-  "metasploit-framework": {
-   "version": "6.5.12-0kali2",
-   "area": "main"
-  },
-  "mitmproxy": {
-   "version": "12.3.1-0kali1",
-   "area": "main"
-  },
-  "netcat-traditional": {
-   "version": "1.10-51",
-   "area": "main"
-  },
-  "netdiscover": {
-   "version": "0.21-1",
-   "area": "main"
-  },
-  "netexec": {
-   "version": "1.5.1-0kali2",
-   "area": "main"
-  },
-  "nikto": {
-   "version": "1:2.6.1-0kali1",
-   "area": "non-free"
-  },
-  "nmap": {
-   "version": "7.993+dfsg-1kali1",
-   "area": "main"
-  },
-  "nuclei": {
-   "version": "3.11.1-0kali1",
-   "area": "main"
-  },
-  "plymouth": {
-   "version": "26.134.222-3",
-   "area": "main"
-  },
-  "plymouth-themes": {
-   "version": "26.134.222-3",
-   "area": "main"
-  },
-  "proxychains4": {
-   "version": "4.18-1",
-   "area": "main"
-  },
-  "python3": {
-   "version": "3.14.8-1",
-   "area": "main"
-  },
-  "radare2": {
-   "version": "6.0.4+dfsg-1",
-   "area": "main"
-  },
-  "reaver": {
-   "version": "1.6.6-2+b1",
-   "area": "main"
-  },
-  "responder": {
-   "version": "3.2.2.0-0kali2",
-   "area": "main"
-  },
-  "rustscan": {
-   "version": "2.4.1-0kali1",
-   "area": "main"
-  },
-  "set": {
-   "version": "8.1.3+git20260604-0kali1",
-   "area": "main"
-  },
-  "smbmap": {
-   "version": "1.10.7-1",
-   "area": "main"
-  },
-  "socat": {
-   "version": "1.8.1.3-2",
-   "area": "main"
-  },
-  "sqlmap": {
-   "version": "1.10.12-1",
-   "area": "main"
-  },
-  "sshuttle": {
-   "version": "2.1.0-1",
-   "area": "main"
-  },
-  "steghide": {
-   "version": "0.5.1+git20240220-3",
-   "area": "main"
-  },
-  "subfinder": {
-   "version": "2.17.0-0kali1",
-   "area": "main"
-  },
-  "tcpdump": {
-   "version": "4.99.7-2",
-   "area": "main"
-  },
-  "theharvester": {
-   "version": "4.11.1-0kali2",
-   "area": "main"
-  },
-  "wafw00f": {
-   "version": "2.4.2-1",
-   "area": "main"
-  },
-  "whatweb": {
-   "version": "0.6.4-1",
-   "area": "main"
-  },
-  "wifite": {
-   "version": "3.0.0-1",
-   "area": "main"
-  },
-  "wireshark": {
-   "version": "4.6.10-1",
-   "area": "main"
-  },
-  "wordlists": {
-   "version": "2026.2.0",
-   "area": "main"
-  },
-  "wpscan": {
-   "version": "4.2.1-0kali2",
-   "area": "non-free"
-  },
-  "xsser": {
-   "version": "1.8.4-0kali3",
-   "area": "main"
-  },
-  "zaproxy": {
-   "version": "2.17.1-0kali1",
-   "area": "main"
-  },
-  "calamares": {
-   "version": "3.4.3-3",
-   "area": "main"
-  },
-  "cryptsetup": {
-   "version": "2:2.8.9-1",
-   "area": "main"
-  },
-  "efibootmgr": {
-   "version": "18-4.1",
-   "area": "main"
-  },
-  "fonts-dejavu": {
-   "version": "2.37-9",
-   "area": "main"
-  },
-  "fonts-noto-cjk": {
-   "version": "1:20240730+repack1-1",
-   "area": "main"
-  },
-  "grub-efi-amd64-bin": {
-   "version": "2.14-5+kali1",
-   "area": "main"
-  },
-  "grub-pc-bin": {
-   "version": "2.14-5+kali1",
-   "area": "main"
-  },
-  "keyutils": {
-   "version": "1.6.3-6+b2",
-   "area": "main"
-  },
-  "locales-all": {
-   "version": "2.43-9",
-   "area": "main"
-  },
-  "lxpolkit": {
-   "version": "0.5.7-1",
-   "area": "main"
-  },
-  "os-prober": {
-   "version": "1.85",
-   "area": "main"
-  },
-  "pkexec": {
-   "version": "128-1+kali1",
-   "area": "main"
-  },
-  "polkitd": {
-   "version": "128-1+kali1",
-   "area": "main"
-  },
-  "rsync": {
-   "version": "3.5.2+ds1-2",
-   "area": "main"
-  },
-  "zsh": {
-   "version": "5.9.2-2+b1",
-   "area": "main"
-  },
-  "zsh-autosuggestions": {
-   "version": "0.7.1-1",
-   "area": "main"
-  },
-  "zsh-syntax-highlighting": {
-   "version": "0.8.0-2",
-   "area": "main"
-  },
-  "tmux": {
-   "version": "3.8a-1",
-   "area": "main"
-  },
-  "terminator": {
-   "version": "2.1.6-1",
-   "area": "main"
-  },
-  "fzf": {
-   "version": "0.74.5-1",
-   "area": "main"
-  },
-  "fonts-powerline": {
-   "version": "2.8.4-2",
-   "area": "main"
-  },
-  "bat": {
-   "version": "0.26.1+ds-3",
-   "area": "main"
-  },
-  "eza": {
-   "version": "0.23.5-5",
-   "area": "main"
-  },
-  "kitty": {
-   "version": "0.48.2-2",
-   "area": "main"
-  },
-  "libgl1-mesa-dri": {
-   "version": "26.3.2-2",
-   "area": "main"
-  },
-  "fonts-jetbrains-mono": {
-   "version": "2.304+ds-7",
-   "area": "main"
-  },
-  "papirus-icon-theme": {
-   "version": "20260801-1",
-   "area": "main"
-  },
-  "adwaita-icon-theme": {
-   "version": "51.0-1",
-   "area": "main"
-  },
-  "hicolor-icon-theme": {
-   "version": "0.18-2",
-   "area": "main"
-  },
-  "slick-greeter": {
-   "version": "2.2.13-1",
-   "area": "main"
-  },
-  "nodejs": {
-   "version": "24.24.0+dfsg+~cs24.19.4-2",
-   "area": "main"
-  },
-  "npm": {
-   "version": "12.2.3+ds1-1",
-   "area": "main"
-  },
-  "docker.io": {
-   "version": "28.5.2+dfsg4-5",
-   "area": "main"
-  },
-  "docker-compose": {
-   "version": "2.40.3-3",
-   "area": "main"
-  },
-  "libreoffice": {
-   "version": "4:26.8.3.1-3+b2",
-   "area": "main"
-  },
-  "gimp": {
-   "version": "3.2.8-1+b1",
-   "area": "main"
-  },
-  "inkscape": {
-   "version": "1.4.3-2+b4",
-   "area": "main"
-  },
-  "obs-studio": {
-   "version": "32.2.2+ds-1+b2",
-   "area": "main"
-  },
-  "keepassxc": {
-   "version": "2.8.0+dfsg1-1",
-   "area": "main"
-  },
-  "flatpak": {
-   "version": "1.18.6-1",
-   "area": "main"
-  },
-  "timeshift": {
-   "version": "26.11.1-1",
-   "area": "main"
-  },
-  "cups": {
-   "version": "2.4.21-2",
-   "area": "main"
-  },
-  "hunspell-ar": {
-   "version": "3.5.2014-11-08-5",
-   "area": "main"
-  },
-  "tlp": {
-   "version": "1.10.2-2",
-   "area": "main"
-  },
-  "wireguard-tools": {
-   "version": "1.0.20260223-2",
-   "area": "main"
-  },
-  "default-mysql-client": {
-   "version": "1.1.1",
-   "area": "main"
-  },
-  "code-oss": {
-   "version": "1.101.1+ds+really1.99.3-0kali1",
-   "area": "main"
-  },
-  "cherrytree": {
-   "version": "1.7.3+dfsg-0.1+b1",
-   "area": "main"
-  },
-  "postgresql-client": {
-   "version": "18+295",
-   "area": "main"
-  },
-  "sqlite3": {
-   "version": "3.54.1-2",
-   "area": "main"
-  },
-  "bluez": {
-   "version": "5.88-1+b1",
-   "area": "main"
-  },
-  "openvpn": {
-   "version": "2.7.10-1",
-   "area": "main"
-  },
-  "gparted": {
-   "version": "1.8.0-1",
-   "area": "main"
-  },
-  "hunspell": {
-   "version": "1.7.6-3",
-   "area": "main"
-  },
-  "light-locker": {
-   "version": "1.8.0-3+b1",
-   "area": "main"
-  },
-  "xfce4-power-manager": {
-   "version": "4.20.1-1",
-   "area": "main"
-  },
-  "libpam-modules": {
-   "version": "1.7.0-8",
-   "area": "main"
-  },
-  "nftables": {
-   "version": "1.1.7-3",
-   "area": "main"
-  },
-  "apparmor": {
-   "version": "5.0.2-8",
-   "area": "main"
-  },
-  "apparmor-profiles": {
-   "version": "5.0.2-8",
-   "area": "main"
-  },
-  "python3-gi": {
-   "version": "3.58.1-1",
-   "area": "main"
-  },
-  "gir1.2-gtk-3.0": {
-   "version": "3.24.52-3",
-   "area": "main"
-  },
-  "network-manager": {
-   "version": "1.58.1-1",
-   "area": "main"
-  },
-  "wpasupplicant": {
-   "version": "2:2.11-10",
-   "area": "main"
-  },
-  "wireless-regdb": {
-   "version": "2026.",
-   "area": "main",
-   "note": "tracker shows a truncated version string"
-  },
-  "firmware-iwlwifi": {
-   "version": "20261019-1",
-   "area": "non-free-firmware"
-  },
-  "firmware-brcm80211": {
-   "version": "20261019-1",
-   "area": "non-free-firmware"
-  },
-  "firmware-realtek": {
-   "version": "20261019-1",
-   "area": "non-free-firmware"
-  },
-  "firmware-atheros": {
-   "version": "20261019-1",
-   "area": "non-free-firmware"
-  },
-  "firmware-mediatek": {
-   "version": "20261019-1",
-   "area": "non-free-firmware"
-  },
-  "firmware-misc-nonfree": {
-   "version": "20261019-1",
-   "area": "non-free-firmware"
-  },
-  "firmware-linux-nonfree": {
-   "version": "20261019-1",
-   "area": "non-free-firmware"
-  },
-  "mesa-vulkan-drivers": {
-   "version": "26.3.2-2",
-   "area": "main"
-  },
-  "mesa-utils": {
-   "version": "9.0.0-2",
-   "area": "main"
-  },
-  "xserver-xorg-video-intel": {
-   "version": "2:2.99.917+git20210115-1",
-   "area": "main"
-  },
-  "xserver-xorg-video-amdgpu": {
-   "version": "25.0.0-1",
-   "area": "main"
-  },
-  "xserver-xorg-video-nouveau": {
-   "version": "1:1.0.18-1",
-   "area": "main"
-  },
-  "xserver-xorg-video-vesa": {
-   "version": "1:2.6.0-2",
-   "area": "main"
-  },
-  "xserver-xorg-video-fbdev": {
-   "version": "1:0.5.0-2",
-   "area": "main"
-  },
-  "firmware-amd-graphics": {
-   "version": "20261019-",
-   "area": "non-free-firmware"
-  },
-  "nvidia-detect": {
-   "version": "550.",
-   "area": "non-free-firmware"
-  },
-  "picom": {
-   "version": "13-1",
-   "area": "main"
-  },
-  "xfce4-notifyd": {
-   "version": "0.9.7-2",
-   "area": "main"
-  },
-  "libnotify-bin": {
-   "version": "0.8.9-1",
-   "area": "main"
-  }
- },
- "supplemented_from": "pkg.kali.org (per-package pages), checked 2026-12-30 for the firewall and AppArmor packages"
+  "fetched_at": "2026-12-29T20:10:53+00:00",
+  "mirror": "https://kali.download/kali",
+  "source": "dists/kali-rolling/{main,contrib,non-free,non-free-firmware}/binary-amd64/Packages.gz",
+  "index_size": 74000,
+  "note": "لقطة تحقق فقط: بتثبت إن أسماء الحزم دي كانت موجودة في كالي rolling وقت السحب. مش بديل عن apt.",
+  "packages": {
+    "aircrack-ng": {
+      "version": "1:1.7+git20230807.4bf83f1a-5",
+      "area": "main"
+    },
+    "amass": {
+      "version": "5.1.3-0kali1",
+      "area": "main"
+    },
+    "armitage": {
+      "version": "20221206-0kali1",
+      "area": "main"
+    },
+    "arp-scan": {
+      "version": "1.10.0-2+b1",
+      "area": "main"
+    },
+    "autopsy": {
+      "version": "2.24-6kali1",
+      "area": "main"
+    },
+    "bettercap": {
+      "version": "2.41.5-0kali1",
+      "area": "main"
+    },
+    "binwalk": {
+      "version": "2.4.3+dfsg1-3",
+      "area": "main"
+    },
+    "burpsuite": {
+      "version": "2026.11.2-0kali1",
+      "area": "main"
+    },
+    "cewl": {
+      "version": "6.2.1-1",
+      "area": "main"
+    },
+    "chisel": {
+      "version": "1.13.0-0kali1",
+      "area": "main"
+    },
+    "commix": {
+      "version": "4.1+dfsg-2",
+      "area": "main"
+    },
+    "console-setup": {
+      "version": "1.250",
+      "area": "main"
+    },
+    "crunch": {
+      "version": "3.6-3.1",
+      "area": "main"
+    },
+    "dnsenum": {
+      "version": "1.3.2-1",
+      "area": "main"
+    },
+    "dnsrecon": {
+      "version": "1.6.3-1",
+      "area": "main"
+    },
+    "enum4linux": {
+      "version": "0.9.1-0kali2",
+      "area": "main"
+    },
+    "evil-winrm": {
+      "version": "4.1-0kali3",
+      "area": "main"
+    },
+    "exploitdb": {
+      "version": "20261124-0kali1",
+      "area": "main"
+    },
+    "feroxbuster": {
+      "version": "2.14.0-0kali1",
+      "area": "main"
+    },
+    "ffuf": {
+      "version": "2.3.0-1",
+      "area": "main"
+    },
+    "fierce": {
+      "version": "1.6.0-2",
+      "area": "main"
+    },
+    "firefox-esr": {
+      "version": "153.8.0esr-2",
+      "area": "main"
+    },
+    "fonts-hosny-amiri": {
+      "version": "1.003-8",
+      "area": "main"
+    },
+    "fonts-liberation": {
+      "version": "1:2.1.5-3",
+      "area": "main"
+    },
+    "fonts-noto-color-emoji": {
+      "version": "2.051-1",
+      "area": "main"
+    },
+    "fonts-noto-core": {
+      "version": "20201225-6",
+      "area": "main"
+    },
+    "foremost": {
+      "version": "1.5.7-12+b1",
+      "area": "main"
+    },
+    "gdb": {
+      "version": "18.1-3",
+      "area": "main"
+    },
+    "ghidra": {
+      "version": "12.2+ds-0kali2",
+      "area": "main"
+    },
+    "gobuster": {
+      "version": "3.8.2-1",
+      "area": "main"
+    },
+    "hashcat": {
+      "version": "8.1.0+ds1-1",
+      "area": "main"
+    },
+    "hydra": {
+      "version": "9.9-1",
+      "area": "main"
+    },
+    "impacket-scripts": {
+      "version": "1.10",
+      "area": "main"
+    },
+    "john": {
+      "version": "1.9.0-Jumbo-1+git20261116-0kali1",
+      "area": "main"
+    },
+    "kali-desktop-live": {
+      "version": "2026.4.6",
+      "area": "main"
+    },
+    "kali-desktop-xfce": {
+      "version": "2026.4.6",
+      "area": "main"
+    },
+    "kali-linux-core": {
+      "version": "2026.4.6",
+      "area": "main"
+    },
+    "kali-linux-default": {
+      "version": "2026.4.6",
+      "area": "main"
+    },
+    "keyboard-configuration": {
+      "version": "1.250",
+      "area": "main"
+    },
+    "kismet": {
+      "version": "2026.10.R1-0kali1",
+      "area": "main"
+    },
+    "lightdm": {
+      "version": "1.33.1-5",
+      "area": "main"
+    },
+    "lightdm-gtk-greeter": {
+      "version": "2.0.9-6",
+      "area": "main"
+    },
+    "locales": {
+      "version": "2.43-9",
+      "area": "main"
+    },
+    "metasploit-framework": {
+      "version": "6.5.12-0kali2",
+      "area": "main"
+    },
+    "mitmproxy": {
+      "version": "12.3.1-0kali1",
+      "area": "main"
+    },
+    "netcat-traditional": {
+      "version": "1.10-51",
+      "area": "main"
+    },
+    "netdiscover": {
+      "version": "0.21-1",
+      "area": "main"
+    },
+    "netexec": {
+      "version": "1.5.1-0kali2",
+      "area": "main"
+    },
+    "nikto": {
+      "version": "1:2.6.1-0kali1",
+      "area": "non-free"
+    },
+    "nmap": {
+      "version": "7.993+dfsg-1kali1",
+      "area": "main"
+    },
+    "nuclei": {
+      "version": "3.11.1-0kali1",
+      "area": "main"
+    },
+    "plymouth": {
+      "version": "26.134.222-3",
+      "area": "main"
+    },
+    "plymouth-themes": {
+      "version": "26.134.222-3",
+      "area": "main"
+    },
+    "proxychains4": {
+      "version": "4.18-1",
+      "area": "main"
+    },
+    "python3": {
+      "version": "3.14.8-1",
+      "area": "main"
+    },
+    "radare2": {
+      "version": "6.0.4+dfsg-1",
+      "area": "main"
+    },
+    "reaver": {
+      "version": "1.6.6-2+b1",
+      "area": "main"
+    },
+    "responder": {
+      "version": "3.2.2.0-0kali2",
+      "area": "main"
+    },
+    "rustscan": {
+      "version": "2.4.1-0kali1",
+      "area": "main"
+    },
+    "set": {
+      "version": "8.1.3+git20260604-0kali1",
+      "area": "main"
+    },
+    "smbmap": {
+      "version": "1.10.7-1",
+      "area": "main"
+    },
+    "socat": {
+      "version": "1.8.1.3-2",
+      "area": "main"
+    },
+    "sqlmap": {
+      "version": "1.10.12-1",
+      "area": "main"
+    },
+    "sshuttle": {
+      "version": "2.1.0-1",
+      "area": "main"
+    },
+    "steghide": {
+      "version": "0.5.1+git20240220-3",
+      "area": "main"
+    },
+    "subfinder": {
+      "version": "2.17.0-0kali1",
+      "area": "main"
+    },
+    "tcpdump": {
+      "version": "4.99.7-2",
+      "area": "main"
+    },
+    "theharvester": {
+      "version": "4.11.1-0kali2",
+      "area": "main"
+    },
+    "wafw00f": {
+      "version": "2.4.2-1",
+      "area": "main"
+    },
+    "whatweb": {
+      "version": "0.6.4-1",
+      "area": "main"
+    },
+    "wifite": {
+      "version": "3.0.0-1",
+      "area": "main"
+    },
+    "wireshark": {
+      "version": "4.6.10-1",
+      "area": "main"
+    },
+    "wordlists": {
+      "version": "2026.2.0",
+      "area": "main"
+    },
+    "wpscan": {
+      "version": "4.2.1-0kali2",
+      "area": "non-free"
+    },
+    "xsser": {
+      "version": "1.8.4-0kali3",
+      "area": "main"
+    },
+    "zaproxy": {
+      "version": "2.17.1-0kali1",
+      "area": "main"
+    },
+    "calamares": {
+      "version": "3.4.3-3",
+      "area": "main"
+    },
+    "cryptsetup": {
+      "version": "2:2.8.9-1",
+      "area": "main"
+    },
+    "efibootmgr": {
+      "version": "18-4.1",
+      "area": "main"
+    },
+    "fonts-dejavu": {
+      "version": "2.37-9",
+      "area": "main"
+    },
+    "fonts-noto-cjk": {
+      "version": "1:20240730+repack1-1",
+      "area": "main"
+    },
+    "grub-efi-amd64-bin": {
+      "version": "2.14-5+kali1",
+      "area": "main"
+    },
+    "grub-pc-bin": {
+      "version": "2.14-5+kali1",
+      "area": "main"
+    },
+    "keyutils": {
+      "version": "1.6.3-6+b2",
+      "area": "main"
+    },
+    "locales-all": {
+      "version": "2.43-9",
+      "area": "main"
+    },
+    "lxpolkit": {
+      "version": "0.5.7-1",
+      "area": "main"
+    },
+    "os-prober": {
+      "version": "1.85",
+      "area": "main"
+    },
+    "pkexec": {
+      "version": "128-1+kali1",
+      "area": "main"
+    },
+    "polkitd": {
+      "version": "128-1+kali1",
+      "area": "main"
+    },
+    "rsync": {
+      "version": "3.5.2+ds1-2",
+      "area": "main"
+    },
+    "zsh": {
+      "version": "5.9.2-2+b1",
+      "area": "main"
+    },
+    "zsh-autosuggestions": {
+      "version": "0.7.1-1",
+      "area": "main"
+    },
+    "zsh-syntax-highlighting": {
+      "version": "0.8.0-2",
+      "area": "main"
+    },
+    "tmux": {
+      "version": "3.8a-1",
+      "area": "main"
+    },
+    "terminator": {
+      "version": "2.1.6-1",
+      "area": "main"
+    },
+    "fzf": {
+      "version": "0.74.5-1",
+      "area": "main"
+    },
+    "fonts-powerline": {
+      "version": "2.8.4-2",
+      "area": "main"
+    },
+    "bat": {
+      "version": "0.26.1+ds-3",
+      "area": "main"
+    },
+    "eza": {
+      "version": "0.23.5-5",
+      "area": "main"
+    },
+    "kitty": {
+      "version": "0.48.2-2",
+      "area": "main"
+    },
+    "libgl1-mesa-dri": {
+      "version": "26.3.2-2",
+      "area": "main"
+    },
+    "fonts-jetbrains-mono": {
+      "version": "2.304+ds-7",
+      "area": "main"
+    },
+    "papirus-icon-theme": {
+      "version": "20260801-1",
+      "area": "main"
+    },
+    "adwaita-icon-theme": {
+      "version": "51.0-1",
+      "area": "main"
+    },
+    "hicolor-icon-theme": {
+      "version": "0.18-2",
+      "area": "main"
+    },
+    "slick-greeter": {
+      "version": "2.2.13-1",
+      "area": "main"
+    },
+    "nodejs": {
+      "version": "24.24.0+dfsg+~cs24.19.4-2",
+      "area": "main"
+    },
+    "npm": {
+      "version": "12.2.3+ds1-1",
+      "area": "main"
+    },
+    "docker.io": {
+      "version": "28.5.2+dfsg4-5",
+      "area": "main"
+    },
+    "docker-compose": {
+      "version": "2.40.3-3",
+      "area": "main"
+    },
+    "libreoffice": {
+      "version": "4:26.8.3.1-3+b2",
+      "area": "main"
+    },
+    "gimp": {
+      "version": "3.2.8-1+b1",
+      "area": "main"
+    },
+    "inkscape": {
+      "version": "1.4.3-2+b4",
+      "area": "main"
+    },
+    "obs-studio": {
+      "version": "32.2.2+ds-1+b2",
+      "area": "main"
+    },
+    "keepassxc": {
+      "version": "2.8.0+dfsg1-1",
+      "area": "main"
+    },
+    "flatpak": {
+      "version": "1.18.6-1",
+      "area": "main"
+    },
+    "timeshift": {
+      "version": "26.11.1-1",
+      "area": "main"
+    },
+    "cups": {
+      "version": "2.4.21-2",
+      "area": "main"
+    },
+    "hunspell-ar": {
+      "version": "3.5.2014-11-08-5",
+      "area": "main"
+    },
+    "tlp": {
+      "version": "1.10.2-2",
+      "area": "main"
+    },
+    "wireguard-tools": {
+      "version": "1.0.20260223-2",
+      "area": "main"
+    },
+    "default-mysql-client": {
+      "version": "1.1.1",
+      "area": "main"
+    },
+    "code-oss": {
+      "version": "1.101.1+ds+really1.99.3-0kali1",
+      "area": "main"
+    },
+    "cherrytree": {
+      "version": "1.7.3+dfsg-0.1+b1",
+      "area": "main"
+    },
+    "postgresql-client": {
+      "version": "18+295",
+      "area": "main"
+    },
+    "sqlite3": {
+      "version": "3.54.1-2",
+      "area": "main"
+    },
+    "bluez": {
+      "version": "5.88-1+b1",
+      "area": "main"
+    },
+    "openvpn": {
+      "version": "2.7.10-1",
+      "area": "main"
+    },
+    "gparted": {
+      "version": "1.8.0-1",
+      "area": "main"
+    },
+    "hunspell": {
+      "version": "1.7.6-3",
+      "area": "main"
+    },
+    "light-locker": {
+      "version": "1.8.0-3+b1",
+      "area": "main"
+    },
+    "xfce4-power-manager": {
+      "version": "4.20.1-1",
+      "area": "main"
+    },
+    "libpam-modules": {
+      "version": "1.7.0-8",
+      "area": "main"
+    },
+    "nftables": {
+      "version": "1.1.7-3",
+      "area": "main"
+    },
+    "apparmor": {
+      "version": "5.0.2-8",
+      "area": "main"
+    },
+    "apparmor-profiles": {
+      "version": "5.0.2-8",
+      "area": "main"
+    },
+    "python3-gi": {
+      "version": "3.58.1-1",
+      "area": "main"
+    },
+    "gir1.2-gtk-3.0": {
+      "version": "3.24.52-3",
+      "area": "main"
+    },
+    "network-manager": {
+      "version": "1.58.1-1",
+      "area": "main"
+    },
+    "wpasupplicant": {
+      "version": "2:2.11-10",
+      "area": "main"
+    },
+    "wireless-regdb": {
+      "version": "2026.",
+      "area": "main",
+      "note": "tracker shows a truncated version string"
+    },
+    "firmware-iwlwifi": {
+      "version": "20261019-1",
+      "area": "non-free-firmware"
+    },
+    "firmware-brcm80211": {
+      "version": "20261019-1",
+      "area": "non-free-firmware"
+    },
+    "firmware-realtek": {
+      "version": "20261019-1",
+      "area": "non-free-firmware"
+    },
+    "firmware-atheros": {
+      "version": "20261019-1",
+      "area": "non-free-firmware"
+    },
+    "firmware-mediatek": {
+      "version": "20261019-1",
+      "area": "non-free-firmware"
+    },
+    "firmware-misc-nonfree": {
+      "version": "20261019-1",
+      "area": "non-free-firmware"
+    },
+    "firmware-linux-nonfree": {
+      "version": "20261019-1",
+      "area": "non-free-firmware"
+    },
+    "mesa-vulkan-drivers": {
+      "version": "26.3.2-2",
+      "area": "main"
+    },
+    "mesa-utils": {
+      "version": "9.0.0-2",
+      "area": "main"
+    },
+    "xserver-xorg-video-intel": {
+      "version": "2:2.99.917+git20210115-1",
+      "area": "main"
+    },
+    "xserver-xorg-video-amdgpu": {
+      "version": "25.0.0-1",
+      "area": "main"
+    },
+    "xserver-xorg-video-nouveau": {
+      "version": "1:1.0.18-1",
+      "area": "main"
+    },
+    "xserver-xorg-video-vesa": {
+      "version": "1:2.6.0-2",
+      "area": "main"
+    },
+    "xserver-xorg-video-fbdev": {
+      "version": "1:0.5.0-2",
+      "area": "main"
+    },
+    "firmware-amd-graphics": {
+      "version": "20261019-",
+      "area": "non-free-firmware"
+    },
+    "nvidia-detect": {
+      "version": "550.",
+      "area": "non-free-firmware"
+    },
+    "picom": {
+      "version": "13-1",
+      "area": "main"
+    },
+    "xfce4-notifyd": {
+      "version": "0.9.7-2",
+      "area": "main"
+    },
+    "libnotify-bin": {
+      "version": "0.8.9-1",
+      "area": "main"
+    },
+    "pipewire": {
+      "version": "1.6.9-2",
+      "area": "main",
+      "verified": "2026-12-30"
+    },
+    "pipewire-pulse": {
+      "version": "1.6.12-1",
+      "area": "main",
+      "verified": "2026-12-30"
+    },
+    "pipewire-alsa": {
+      "version": "1.6.12-1",
+      "area": "main",
+      "verified": "2026-12-30"
+    },
+    "wireplumber": {
+      "version": "0.5.21-1",
+      "area": "main",
+      "verified": "2026-12-30"
+    },
+    "libspa-0.2-bluetooth": {
+      "version": "1.6.12-1",
+      "area": "main",
+      "verified": "2026-12-30"
+    },
+    "alsa-utils": {
+      "version": "1.2.16-1",
+      "area": "main",
+      "verified": "2026-12-30"
+    },
+    "xfce4-pulseaudio-plugin": {
+      "version": "0.5.1-1",
+      "area": "main",
+      "verified": "2026-12-30"
+    },
+    "usbutils": {
+      "version": "latest",
+      "area": "main",
+      "verified": "2026-12-30"
+    },
+    "udisks2": {
+      "version": "2.11.2-1",
+      "area": "main",
+      "verified": "2026-12-30"
+    },
+    "usbguard": {
+      "version": "4.7.4",
+      "area": "main",
+      "verified": "2026-12-30"
+    },
+    "gvfs": {
+      "version": "1.62.0-3",
+      "area": "main",
+      "verified": "2026-12-30"
+    },
+    "gvfs-backends": {
+      "version": "1.62.0-3",
+      "area": "main",
+      "verified": "2026-12-30"
+    },
+    "thunar-volman": {
+      "version": "4.20.0-1",
+      "area": "main",
+      "verified": "2026-12-30"
+    },
+    "xfconf": {
+      "version": "4.20.0-2",
+      "area": "main",
+      "verified": "2026-12-30"
+    },
+    "x11-xserver-utils": {
+      "version": "latest",
+      "area": "main",
+      "verified": "2026-12-30"
+    },
+    "x11-xkb-utils": {
+      "version": "latest",
+      "area": "main",
+      "verified": "2026-12-30"
+    },
+    "xfce4-settings": {
+      "version": "4.20.5-1",
+      "area": "main",
+      "verified": "2026-12-30"
+    }
+  },
+  "supplemented_from": "pkg.kali.org (per-package pages), checked 2026-12-30 for the firewall and AppArmor packages"
 }

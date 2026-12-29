@@ -579,6 +579,32 @@ class NotifyDaemonTest(Prepared):
         self.assertIn('"en": {', text)
         self.assertIn('"ar": {', text)
 
+    def test_settings_theme_and_speed_scale(self):
+        import importlib.util, shutil, tempfile
+        src = os.path.join(CHROOT, "usr/local/bin/deeplinux-settings")
+        text = open(src, encoding="utf-8").read()
+        # هوية DEEPLINUX مش Adwaita الفاتح
+        self.assertIn("CSS = ", text)
+        self.assertIn("#0a0711", text)
+        self.assertIn("#7c5cff", text)
+        self.assertIn("background-image: none", text)
+        self.assertIn("Papirus-Dark", text)
+        self.assertIn("Cairo", text)
+        # الرقم الخام اتشال لصالح مقياس مقروء
+        self.assertIn("def speed_word", text)
+        self.assertIn("set_draw_value(False)", text)
+        tmp = tempfile.mkdtemp(); path = os.path.join(tmp, "deeplinux-settings")
+        shutil.copyfile(src, path)
+        spec = importlib.util.spec_from_loader(
+            "dl_settings", importlib.machinery.SourceFileLoader("dl_settings", path))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        self.assertEqual(mod.speed_word(-1), "slow")
+        self.assertEqual(mod.speed_word(0), "slow")
+        self.assertEqual(mod.speed_word(3), "normal")
+        self.assertEqual(mod.speed_word(7), "fast")
+        self.assertEqual(mod.speed_word("x"), "normal")
+
     def test_daemon_has_slide_and_opacity(self):
         src = open(os.path.join(CHROOT, "usr/local/bin/dl-notifyd"), encoding="utf-8").read()
         self.assertIn("def slide_in", src)

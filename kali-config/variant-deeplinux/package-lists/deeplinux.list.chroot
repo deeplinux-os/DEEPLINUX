@@ -136,3 +136,27 @@ nvidia-detect
 picom
 xfce4-notifyd
 libnotify-bin
+
+## الصوت: PipeWire + WirePlumber (ده ستاك كالي الحالي، مش PulseAudio القديم)
+## pipewire-pulse عشان أي برنامج لسه بينده على PulseAPI يشتغل عادي
+pipewire
+pipewire-pulse
+pipewire-alsa
+wireplumber
+libspa-0.2-bluetooth
+alsa-utils
+xfce4-pulseaudio-plugin
+
+## USB والأقراص: التعرف والفتح والفصل الآمن
+usbutils
+udisks2
+usbguard
+gvfs
+gvfs-backends
+thunar-volman
+
+## الماوس والكيبورد: الإعدادات بتتكتب في xfconf وX
+xfconf
+x11-xserver-utils
+x11-xkb-utils
+xfce4-settings
