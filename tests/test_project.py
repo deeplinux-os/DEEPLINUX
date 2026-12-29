@@ -451,5 +451,32 @@ class InstallerTests(unittest.TestCase):
         self.assertGreaterEqual(len(shots), 9, shots)
 
 
+class ExecutableModeTests(unittest.TestCase):
+    """الملفات التنفيذية لازم تكون +x في الـgit، وإلا البناء بيفشل بـ126 على الـrunner."""
+
+    NEED_EXEC = [
+        "build.sh", "auto/config", "deeplinux-build.sh", "build-in-container.sh",
+        "deeplinux/rootfs/usr/local/bin/deeplinux-welcome",
+        "kali-config/variant-deeplinux/hooks/live/zz-deeplinux.chroot",
+        "kali-config/variant-deeplinux/hooks/binary/zz-deeplinux.binary",
+        "kali-config/common/hooks/live/kali-hacks.chroot",
+    ]
+
+    def test_git_mode_is_755(self):
+        out = subprocess.run(["git", "ls-files", "-s"], cwd=ROOT, capture_output=True, text=True)
+        if out.returncode != 0:
+            self.skipTest("مفيش git هنا")
+        modes = {}
+        for line in out.stdout.splitlines():
+            meta, path = line.split("\t", 1)
+            modes[path] = meta.split()[0]
+        for path in self.NEED_EXEC:
+            self.assertEqual(modes.get(path), "100755", path)
+
+    def test_filesystem_mode_is_executable(self):
+        for path in self.NEED_EXEC:
+            self.assertTrue(os.access(os.path.join(ROOT, path), os.X_OK), path)
+
+
 if __name__ == "__main__":
     unittest.main()
