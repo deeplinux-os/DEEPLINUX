@@ -33,8 +33,10 @@ tools/repo_publish.sh /tmp/debs /tmp/public   # يوقّع ويجهّز شجرة
 `repo_publish.sh` بيفشل لو مفيش مفتاح، وبيفشل لو التوقيع الناتج مش صحيح. مفيش
 مستودع غير موقّع بيخرج من السكربت.
 
-في CI نفس الحاجة بتحصل في `.github/workflows/apt-repo.yml` (يدوي أو على tag `v*`)،
-وبتتنشر على فرع `gh-pages` اللي GitHub Pages بيخدمه.
+في CI نفس الحاجة بتحصل في `.github/workflows/apt-repo.yml` (يدوي أو على tag `v*`).
+المستودع بيتحط في `site/apt/` وصفحة الإصدارات في `site/releases/`، والموقع بينشر
+مجلد `site/` بالكامل عن طريق `pages.yml`. يعني مفيش فرع `gh-pages` ومفيش أي إعداد
+في المستودع مطلوب — الصفحات شغالة بالفعل على GitHub Actions.
 
 ## سطر المستودع في النظام
 
@@ -54,4 +56,4 @@ deb [signed-by=/usr/share/keyrings/deeplinux-archive-keyring.gpg] https://deepli
 1. تشغيل `tools/repo_keygen.sh` (أو توفير مفتاح موجود) ورفع المفتاح الخاص كـSecret.
 2. إنشاء مشروع SourceForge باسم `deeplinux` ورفع الـISO عليه، وبعدها رابط التحميل في
    الموقع يتغيّر للرابط الحقيقي (مش هخترع رابط قبل ما المشروع يوجد).
-3. التأكد إن GitHub Pages مفعّل على فرع `gh-pages` في إعدادات المستودع.
+3. لا شيء غير ده: الصفحات مفعّلة بالفعل وبتتنشر من `site/`.

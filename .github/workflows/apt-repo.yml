@@ -61,10 +61,22 @@ jobs:
           chmod +x tools/repo_publish.sh
           tools/repo_publish.sh /tmp/debs /tmp/public
 
-      - name: Publish to GitHub Pages
-        uses: peaceiris/actions-gh-pages@v4
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: /tmp/public
-          keep_files: true
-          commit_message: "apt: publish ${{ github.event.inputs.version || '1.0' }}"
+      # الموقع بينشر مجلد site/ عن طريق workflow اسمه pages.yml،
+      # فالمستودع بيتحط جوه site/apt وينتشر مع الموقع نفسه —
+      # مش محتاجين فرع gh-pages ولا أي إعداد في المستودع.
+      - name: Place the repository inside the site
+        run: |
+          rm -rf site/apt site/releases
+          cp -r /tmp/public/apt site/apt
+          cp -r /tmp/public/releases site/releases
+
+      - name: Commit and push (this triggers the Pages deploy)
+        run: |
+          git config user.name "deeplinux-bot"
+          git config user.email "bot@deeplinux.local"
+          git add site/apt site/releases
+          git commit -m "apt: publish ${{ github.event.inputs.version || '1.0' }}" || echo "nothing to commit"
+          for i in 1 2 3 4 5; do
+            git pull --rebase --autostash origin main && git push && break
+            sleep 6
+          done
