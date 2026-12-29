@@ -44,6 +44,11 @@ EXPECTED = [
     "includes.chroot/usr/share/applications/deeplinux-der3.desktop",
     "includes.chroot/etc/os-release",
     "includes.chroot/etc/calamares/settings.conf",
+    "includes.chroot/etc/zsh/zshrc",
+    "includes.chroot/etc/skel/.tmux.conf",
+    "includes.chroot/etc/xdg/terminator/config",
+    "includes.chroot/usr/share/zsh/vendor-completions/_der3",
+    "includes.chroot/usr/share/der3/catalog/en.json",
     "includes.chroot/etc/calamares/branding/deeplinux/branding.desc",
     "includes.chroot/etc/calamares/branding/deeplinux/stylesheet.qss",
     "includes.chroot/etc/calamares/branding/deeplinux/logo.png",
@@ -123,6 +128,20 @@ def prepare():
          os.path.join(CHROOT, "usr/share/der3/gui/der3.html"), 0o644)
     copy(os.path.join(DER3, "catalog", "der3-catalog.json"),
          os.path.join(CHROOT, "usr/share/der3/catalog/der3-catalog.json"), 0o644)
+    # English strings: der3 reads en.json from the same folder as the catalog
+    copy(os.path.join(DER3, "catalog", "en.json"),
+         os.path.join(CHROOT, "usr/share/der3/catalog/en.json"), 0o644)
+    # إكمال zsh لأوامر der3 — بيتولد من الـCLI نفسه
+    comp = subprocess.run([sys.executable, os.path.join(CHROOT, "usr/local/bin/der3"),
+                           "completion", "zsh"], capture_output=True, text=True,
+                          env={**os.environ,
+                               "DER3_CATALOG": os.path.join(
+                                   CHROOT, "usr/share/der3/catalog/der3-catalog.json")})
+    if comp.returncode == 0 and comp.stdout.strip():
+        dest = os.path.join(CHROOT, "usr/share/zsh/vendor-completions/_der3")
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        with open(dest, "w", encoding="utf-8") as f:
+            f.write(comp.stdout)
     say("der3 → /usr/local/bin + /usr/share/der3")
 
     # 4) الهوية البصرية

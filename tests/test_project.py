@@ -259,14 +259,18 @@ class SystemConfigTest(Prepared):
 
     def test_locale_and_keyboard(self):
         loc = open(os.path.join(CHROOT, "etc/default/locale"), encoding="utf-8").read()
-        self.assertIn("LANG=ar_EG.UTF-8", loc)
+        # الافتراضي إنجليزي كامل؛ العربي اختياري من المثبت أو الإعدادات
+        self.assertIn("LANG=en_US.UTF-8", loc)
+        self.assertIn("LANGUAGE=en_US:en", loc)
+        self.assertNotIn("ar_EG.UTF-8", loc)
         kb = open(os.path.join(CHROOT, "etc/default/keyboard"), encoding="utf-8").read()
-        self.assertIn('XKBLAYOUT="eg,us"', kb)
+        self.assertIn('XKBLAYOUT="us,eg"', kb)
+        self.assertIn("grp:alt_shift_toggle", kb)
 
     def test_auto_config_branding(self):
         c = read("auto", "config")
         for s in ('--iso-volume "DEEPLINUX Live"', '--iso-application "DEEPLINUX"',
-                  "hostname=deeplinux", "locales=ar_EG.UTF-8", "keyboard-layouts=eg,us",
+                  "hostname=deeplinux", "locales=en_US.UTF-8", "keyboard-layouts=us,eg",
                   "timezone=Africa/Cairo"):
             self.assertIn(s, c)
         # منطق الدمج لازم يفضل زي ما هو
@@ -334,10 +338,18 @@ class Der3PayloadTest(Prepared):
     def test_catalog_loaded_by_der3(self):
         env = dict(os.environ, DER3_CATALOG=os.path.join(
             CHROOT, "usr/share/der3/catalog/der3-catalog.json"))
-        r = py(os.path.join(CHROOT, "usr/local/bin/der3"), "cats", env=env)
+        exe = os.path.join(CHROOT, "usr/local/bin/der3")
+        r = py(exe, "cats", env=env)
         self.assertEqual(r.returncode, 0, r.stderr)
-        for section in ("جمع المعلومات", "فحص الويب", "التحليل الجنائي"):
+        for section in ("Reconnaissance", "Web", "Forensics"):
             self.assertIn(section, r.stdout)
+        # الافتراضي إنجليزي بالكامل — مفيش حرف عربي في مخرجات der3
+        self.assertIsNone(re.search(r"[\u0600-\u06FF]", r.stdout), r.stdout[:400])
+        # والعربي يشتغل بالأمر الصريح بس
+        ar = py(exe, "cats", env=dict(env, DER3_LANG="ar"))
+        self.assertEqual(ar.returncode, 0, ar.stderr)
+        for section in ("جمع المعلومات", "فحص الويب", "التحليل الجنائي"):
+            self.assertIn(section, ar.stdout)
 
     def test_ui_built_offline(self):
         html = open(os.path.join(CHROOT, "usr/share/der3/gui/der3.html"), encoding="utf-8").read()
@@ -445,6 +457,26 @@ class InstallerTests(unittest.TestCase):
         for l in data["languages"]:
             self.assertTrue(l["name"] and l["native"], l)
 
+    def test_os_previews_english_default(self):
+        d = os.path.join(PAYLOAD, "branding", "os-previews-en")
+        shots = sorted(n for n in os.listdir(d) if n.startswith("os-en-") and n.endswith(".png"))
+        self.assertGreaterEqual(len(shots), 9, shots)
+        for n in shots:
+            self.assertGreater(os.path.getsize(os.path.join(d, n)), 40000, n)
+
+    def test_os_previews_arabic_mode(self):
+        d = os.path.join(PAYLOAD, "branding", "os-previews-ar")
+        shots = sorted(n for n in os.listdir(d) if n.startswith("os-ar-") and n.endswith(".png"))
+        self.assertGreaterEqual(len(shots), 5, shots)
+        # لازم لقطة واحدة على الأقل توضّح إن الترمنال بيفضل إنجليزي في الوضع العربي
+        self.assertIn("os-ar-4-terminal.png", shots)
+
+    def test_terminal_content_is_english_only(self):
+        # العربي ممنوع جوه الترمنال: مفيش حرف عربي في إعدادات الـshell والـmultiplexer والـemulator
+        for rel in ("etc/zsh/zshrc", "etc/skel/.tmux.conf", "etc/xdg/terminator/config"):
+            txt = open(os.path.join(CHROOT, rel), encoding="utf-8").read()
+            self.assertIsNone(re.search(r"[\u0600-\u06FF]", txt), rel)
+
     def test_previews_exist_and_labelled(self):
         d = os.path.join(PAYLOAD, "branding", "installer-previews")
         shots = sorted(n for n in os.listdir(d) if n.startswith("installer-"))
@@ -530,6 +562,74 @@ class PartitionAndUsbTests(unittest.TestCase):
         d = os.path.join(PAYLOAD, "branding", "installer-previews")
         for name in ("installer-5-disk.png", "installer-5b-manual.png", "installer-5c-usb.png"):
             self.assertTrue(os.path.exists(os.path.join(d, name)), name)
+
+
+class TerminalTests(unittest.TestCase):
+    """الطرفية: إنجليزي بالكامل + الميزات (إكمال، اقتراحات، تلوين، تاريخ، تاب، تقسيم)."""
+
+    ARABIC = re.compile(r"[\u0600-\u06FF]")
+
+    def setUp(self):
+        self.der3 = os.path.join(PAYLOAD, "der3", "bin", "der3")
+        self.catalog = os.path.join(PAYLOAD, "der3", "catalog", "der3-catalog.json")
+
+    def run_der3(self, *args):
+        env = dict(os.environ, DER3_CATALOG=self.catalog)
+        env.pop("DER3_LANG", None)
+        return subprocess.run([sys.executable, self.der3, *args],
+                              capture_output=True, text=True, env=env)
+
+    def test_default_output_is_english(self):
+        for args in ((), ("show", "nmap"), ("find", "wifi"), ("doctor",)):
+            out = self.run_der3(*args)
+            self.assertEqual(out.returncode, 0, out.stderr)
+            self.assertIsNone(self.ARABIC.search(out.stdout + out.stderr),
+                              f"عربي في مخرجات {args}")
+
+    def test_arabic_is_opt_in(self):
+        out = self.run_der3("--lang", "ar", "show", "nmap")
+        self.assertIsNotNone(self.ARABIC.search(out.stdout), "العربي مش شغال بـ--lang ar")
+
+    def test_completion_script(self):
+        out = self.run_der3("completion", "zsh")
+        self.assertIn("#compdef der3", out.stdout)
+        self.assertIn("_der3", out.stdout)
+
+    def test_shell_configs_are_english(self):
+        for rel in ("etc/zsh/zshrc", "etc/skel/.tmux.conf", "etc/xdg/terminator/config"):
+            txt = read("kali-config", "variant-deeplinux", "includes.chroot", rel)
+            self.assertIsNone(self.ARABIC.search(txt), f"عربي في {rel}")
+
+    def test_terminal_features_configured(self):
+        zsh = read("kali-config", "variant-deeplinux", "includes.chroot", "etc/zsh/zshrc")
+        for needle in ("zsh-autosuggestions", "zsh-syntax-highlighting",
+                       "history-search-backward", "SHARE_HISTORY", "compinit", "alias "):
+            self.assertIn(needle, zsh, needle)
+        tmux = read("kali-config", "variant-deeplinux", "includes.chroot", "etc/skel/.tmux.conf")
+        for needle in ("split-window -h", "split-window -v", "mouse on", "history-limit"):
+            self.assertIn(needle, tmux, needle)
+        term = read("kali-config", "variant-deeplinux", "includes.chroot",
+                    "etc/xdg/terminator/config")
+        self.assertIn("custom_command = /usr/bin/zsh", term)
+
+    def test_terminal_packages(self):
+        pkgs = read("kali-config", "variant-deeplinux", "package-lists", "deeplinux.list.chroot")
+        for name in ("zsh", "zsh-autosuggestions", "zsh-syntax-highlighting", "tmux",
+                     "terminator", "fzf"):
+            self.assertIn("\n" + name + "\n", "\n" + pkgs, name)
+
+    def test_completion_installed_into_image(self):
+        path = os.path.join(CHROOT, "usr/share/zsh/vendor-completions/_der3")
+        self.assertTrue(os.path.exists(path), path)
+        self.assertIn("#compdef der3", open(path, encoding="utf-8").read())
+
+    def test_english_catalog_covers_every_tool(self):
+        cat = json.load(open(self.catalog, encoding="utf-8"))
+        en = json.load(open(os.path.join(PAYLOAD, "der3", "catalog", "en.json"), encoding="utf-8"))
+        for t in cat["tools"]:
+            self.assertTrue(en["tools"].get(t["id"]), t["id"])
+        for c in cat["categories"]:
+            self.assertIn(c["id"], en["categories"])
 
 
 if __name__ == "__main__":

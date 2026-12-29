@@ -1,0 +1,83 @@
+# DEEPLINUX — global zsh configuration (English only).
+# Everything here ships with the image: completion, suggestions, highlighting,
+# history search, aliases and a tidy two-line prompt.
+
+# ---------- history ----------
+HISTFILE=${HISTFILE:-$HOME/.zsh_history}
+HISTSIZE=100000
+SAVEHIST=100000
+setopt SHARE_HISTORY INC_APPEND_HISTORY HIST_IGNORE_DUPS HIST_REDUCE_BLANKS
+setopt AUTO_CD INTERACTIVE_COMMENTS NO_BEEP
+
+# ---------- completion ----------
+fpath=(/usr/share/zsh/vendor-completions $fpath)
+autoload -Uz compinit && compinit -u -d "$HOME/.zcompdump"
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}' 'r:|[._-]=* r:|=*'
+zstyle ':completion:*' list-colors ''
+zstyle ':completion:*' group-name ''
+setopt COMPLETE_IN_WORD ALWAYS_TO_END
+
+# ---------- history search on the arrow keys ----------
+bindkey '^[[A' history-search-backward
+bindkey '^[[B' history-search-forward
+bindkey '^R' history-incremental-search-backward
+
+# ---------- suggestions (typed-ahead ghost text) ----------
+[ -f /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ] && \
+  source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=#6b6585'
+ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+
+# ---------- syntax highlighting for commands and arguments ----------
+[ -f /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ] && \
+  source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+ZSH_HIGHLIGHT_HIGHLIGHTERS=(main brackets pattern)
+ZSH_HIGHLIGHT_STYLES[command]='fg=#22d3ee,bold'
+ZSH_HIGHLIGHT_STYLES[builtin]='fg=#22d3ee'
+ZSH_HIGHLIGHT_STYLES[alias]='fg=#a78bfa,bold'
+ZSH_HIGHLIGHT_STYLES[path]='fg=#e8e6f2,underline'
+ZSH_HIGHLIGHT_STYLES[unknown-token]='fg=#ff5f56'
+ZSH_HIGHLIGHT_STYLES[comment]='fg=#6b6585'
+
+# ---------- fzf (fuzzy finder) ----------
+[ -f /usr/share/doc/fzf/examples/key-bindings.zsh ] && \
+  source /usr/share/doc/fzf/examples/key-bindings.zsh
+[ -f /usr/share/doc/fzf/examples/completion.zsh ] && \
+  source /usr/share/doc/fzf/examples/completion.zsh
+
+# ---------- aliases ----------
+alias ll='ls -alF --color=auto'
+alias la='ls -A --color=auto'
+alias lt='ls -lt --color=auto | head -20'
+alias ..='cd ..'
+alias ...='cd ../..'
+alias grep='grep --color=auto'
+alias df='df -h'
+alias free='free -h 2>/dev/null || head -3 /proc/meminfo'
+alias ports='ss -tulpen'
+alias listen='ss -ltnp'
+alias serve='python3 -m http.server 8000'
+alias myip='ip -brief addr show scope global'
+alias sniff='sudo tcpdump -i any -nn'
+alias hash='hashcat --help | head -40'
+alias web='feroxbuster --help | head -40'
+alias wifi='nmcli device wifi list'
+alias msf='sudo msfconsole -q'
+alias tools='der3'
+alias sysinfo='fastfetch 2>/dev/null || uname -a'
+alias update='sudo apt update && sudo apt full-upgrade -y'
+
+# ---------- prompt ----------
+autoload -Uz vcs_info
+zstyle ':vcs_info:git:*' formats ' %F{#a78bfa}(%b)%f'
+precmd() { vcs_info }
+
+PROMPT='%F{#22d3ee}%n%f%F{#6b6585}@%f%F{#a78bfa}%m%f %F{#e8e6f2}%~%f${vcs_info_msg_0_}
+%F{#22d3ee}❯%f '
+
+# ---------- greeting ----------
+if [[ -o interactive ]] && [ -z "$DEEPLINUX_GREETED" ]; then
+  export DEEPLINUX_GREETED=1
+  print -P "%F{#a78bfa}DEEPLINUX OS%f %F{#6b6585}1.0 · type %f%F{#22d3ee}der3%f%F{#6b6585} for the tool catalogue · %f%F{#22d3ee}der3 doctor%f%F{#6b6585} for what is installed%f"
+fi

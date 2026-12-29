@@ -1,11 +1,6 @@
-LANG=ar_EG.UTF-8
-LANGUAGE=ar_EG:ar:en_US:en
-LC_NUMERIC=ar_EG.UTF-8
-LC_TIME=ar_EG.UTF-8
-LC_MONETARY=ar_EG.UTF-8
-LC_PAPER=ar_EG.UTF-8
-LC_NAME=ar_EG.UTF-8
-LC_ADDRESS=ar_EG.UTF-8
-LC_TELEPHONE=ar_EG.UTF-8
-LC_MEASUREMENT=ar_EG.UTF-8
-LC_IDENTIFICATION=ar_EG.UTF-8
+# DEEPLINUX — English (US) is the shipped default, left to right.
+# Arabic is a choice in the installer or in Settings; it switches the whole
+# system to Arabic and right to left. The terminal stays English either way.
+LANG=en_US.UTF-8
+LANGUAGE=en_US:en
+LC_ALL=

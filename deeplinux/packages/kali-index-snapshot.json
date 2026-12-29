@@ -364,6 +364,42 @@
   "rsync": {
    "version": "3.5.2+ds1-2",
    "area": "main"
+  },
+  "zsh": {
+   "version": "5.9.2-2+b1",
+   "area": "main"
+  },
+  "zsh-autosuggestions": {
+   "version": "0.7.1-1",
+   "area": "main"
+  },
+  "zsh-syntax-highlighting": {
+   "version": "0.8.0-2",
+   "area": "main"
+  },
+  "tmux": {
+   "version": "3.8a-1",
+   "area": "main"
+  },
+  "terminator": {
+   "version": "2.1.6-1",
+   "area": "main"
+  },
+  "fzf": {
+   "version": "0.74.5-1",
+   "area": "main"
+  },
+  "fonts-powerline": {
+   "version": "2.8.4-2",
+   "area": "main"
+  },
+  "bat": {
+   "version": "0.26.1+ds-3",
+   "area": "main"
+  },
+  "eza": {
+   "version": "0.23.5-5",
+   "area": "main"
   }
  }
 }

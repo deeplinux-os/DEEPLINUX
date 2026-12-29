@@ -1,0 +1,99 @@
+{
+ "note": "English strings for der3. Generated from the site's EN/CAT_EN tables; Arabic lives in der3-catalog.json.",
+ "categories": {
+  "recon": [
+   "Reconnaissance",
+   "Map the network and the domain before touching anything."
+  ],
+  "web": [
+   "Web",
+   "The way in for most engagements: paths, versions, known issues."
+  ],
+  "pass": [
+   "Passwords",
+   "Credential testing, hash cracking and wordlist building."
+  ],
+  "wifi": [
+   "Wireless",
+   "Scan, analyse and test wireless networks around you."
+  ],
+  "mitm": [
+   "Sniffing & MITM",
+   "See what crosses the wire and understand it."
+  ],
+  "exploit": [
+   "Exploitation",
+   "Turn a finding into real control of a machine."
+  ],
+  "post": [
+   "Post-Exploitation",
+   "Move through the network once you are inside."
+  ],
+  "forensics": [
+   "Forensics",
+   "Unpack files, recover data and analyse unknown binaries."
+  ]
+ },
+ "tools": {
+  "nmap": "Port and service scanner. The first tool on any network job.",
+  "rustscan": "Scans all 65,535 ports in seconds, then hands them to nmap.",
+  "arp-scan": "Lists every device on the local network with its MAC and vendor.",
+  "netdiscover": "Finds hosts on a wireless network without DHCP.",
+  "dnsrecon": "Collects DNS records, mail servers and tries zone transfers.",
+  "dnsenum": "Enumerates DNS records and hunts for subdomains.",
+  "fierce": "Discovers subdomains and the IPs behind a domain.",
+  "theharvester": "Harvests emails, names and hosts from public sources.",
+  "amass": "Maps a whole organisation's external attack surface.",
+  "subfinder": "Fast passive subdomain discovery from dozens of sources.",
+  "nikto": "Web server scanner for risky files and outdated software.",
+  "whatweb": "Fingerprints the CMS, server and versions behind a site.",
+  "wafw00f": "Detects and identifies web application firewalls.",
+  "gobuster": "Brute-forces directories and files with a wordlist.",
+  "ffuf": "Very fast fuzzing for paths, parameters and subdomains.",
+  "feroxbuster": "Recursive content discovery that follows every directory.",
+  "wpscan": "WordPress scanner: version, plugins, users and weak passwords.",
+  "nuclei": "Runs thousands of community templates for known issues.",
+  "sqlmap": "Detects and exploits SQL injection, and dumps databases.",
+  "commix": "Finds OS command injection in web forms.",
+  "xsser": "Tests pages and parameters for cross-site scripting.",
+  "burpsuite": "Intercepting proxy for hands-on web testing.",
+  "zaproxy": "Open-source web proxy with an automated scanner.",
+  "hydra": "Password testing against SSH, FTP, HTTP and more.",
+  "john": "Cracks password hashes with wordlists and rules.",
+  "hashcat": "GPU-accelerated hash cracking for hundreds of formats.",
+  "crunch": "Generates wordlists from length, charset and pattern rules.",
+  "cewl": "Builds a wordlist from the words on a target site.",
+  "wordlists": "The ready-made wordlists that ship with the system.",
+  "aircrack-ng": "Wireless suite: monitor mode, capture and WEP/WPA cracking.",
+  "wifite": "Automates the wireless workflow from scan to crack.",
+  "reaver": "Attacks WPS-enabled routers to recover their passphrase.",
+  "kismet": "Passive wireless detector and network discovery.",
+  "bettercap": "Full network and wireless attack framework.",
+  "responder": "Poison LLMNR/NBT-NS and capture Windows hashes.",
+  "wireshark": "Deep packet analysis with a graphical interface.",
+  "tcpdump": "Command-line packet capture you can open in Wireshark.",
+  "mitmproxy": "Interactive HTTPS proxy for inspecting and editing traffic.",
+  "netcat": "Direct TCP/UDP connections, listeners and file transfer.",
+  "metasploit-framework": "The exploitation framework: modules, payloads, sessions.",
+  "msfvenom": "Builds custom payloads for the target platform.",
+  "searchsploit": "Offline search of the Exploit-DB archive.",
+  "setoolkit": "Social-engineering toolkit: cloning, phishing, payloads.",
+  "armitage": "Graphical front end for the Metasploit framework.",
+  "netexec": "Password spraying and command execution across Windows networks.",
+  "impacket-scripts": "Python implementations of Windows protocols and tools.",
+  "evil-winrm": "Interactive Windows shell over WinRM.",
+  "smbmap": "Enumerates SMB shares and your permissions on each.",
+  "enum4linux": "Pulls users, groups and shares from Windows and Samba.",
+  "chisel": "TCP tunnel over HTTP for reaching internal networks.",
+  "proxychains4": "Forces any tool through a SOCKS or TOR proxy.",
+  "sshuttle": "VPN over SSH with no setup on the remote side.",
+  "socat": "Connects any two endpoints: sockets, files, serial lines.",
+  "autopsy": "Graphical forensic analysis of disk images.",
+  "binwalk": "Finds and extracts embedded files inside firmware.",
+  "foremost": "Recovers deleted files by carving file signatures.",
+  "steghide": "Hides and extracts data inside images and audio.",
+  "radare2": "Reverse-engineering framework in the terminal.",
+  "ghidra": "Decompiler that turns binaries back into readable C.",
+  "gdb": "The debugger, with exploit-development add-ons."
+ }
+}

@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""درع (Der3) — طبقة الأدوات العربية جوه DEEPLINUX.
+"""der3 — the DEEPLINUX tool layer.
 
-النموذج الأولي 0.1: الكتالوج + الواجهة العربية + التشغيل + التثبيت.
-الأدوات نفسها أدوات مفتوحة المصدر مثبتة على النظام، درع بيتغلف حوالينها ومش بيعيد كتابتها.
+English by default, everywhere: banner, tables, help, errors.
+Arabic is opt-in only:  der3 --lang ar ...   or  DER3_LANG=ar der3 ...
+
+The tools themselves are upstream open-source packages; der3 curates them,
+documents them and runs them. It never reimplements them.
 """
 import argparse
 import json
@@ -13,13 +16,30 @@ import shutil
 import subprocess
 import sys
 
-VERSION = "0.1.0"
-LEVEL_NAMES = {1: "مبتدئ", 2: "متوسط", 3: "متقدم"}
+VERSION = "1.0"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
+# ---------- language ----------
+LANG = (os.environ.get("DER3_LANG") or "en").strip().lower()
+if LANG not in ("en", "ar"):
+    LANG = "en"
 
-# ---------- الألوان ----------
+
+def T(en, ar):
+    """Pick the string for the active language. English is the default."""
+    return ar if LANG == "ar" else en
+
+
+LEVELS_EN = {1: "Beginner", 2: "Intermediate", 3: "Advanced"}
+LEVELS_AR = {1: "مبتدئ", 2: "متوسط", 3: "متقدم"}
+
+
+def level(t):
+    return (LEVELS_AR if LANG == "ar" else LEVELS_EN).get(t.get("lvl"), "?")
+
+
+# ---------- colours ----------
 def _tty():
     return sys.stdout.isatty() and os.environ.get("NO_COLOR") is None
 
@@ -34,7 +54,6 @@ class C:
 
 
 def width(text):
-    """عرض النص في الترمنال مع تجاهل أكواد الألوان."""
     clean = re.sub(r"\033\[[0-9;]*m", "", text)
     return len(clean)
 
@@ -43,11 +62,10 @@ def pad(text, n):
     return text + " " * max(0, n - width(text))
 
 
-# ---------- الكتالوج ----------
+# ---------- catalog ----------
 def catalog_path(explicit=None):
-    # المسار الصريح هو المرجع: لو حدده ومش موجود، منروحش لمسار تاني في السر
     if explicit and not os.path.isfile(explicit):
-        sys.stderr.write(f"ملف الكتالوج مش موجود: {explicit}\n")
+        sys.stderr.write(f"catalog not found: {explicit}\n")
         sys.exit(3)
     candidates = [
         explicit,
@@ -59,13 +77,43 @@ def catalog_path(explicit=None):
     for c in candidates:
         if c and os.path.isfile(c):
             return os.path.abspath(c)
-    sys.stderr.write("مش لاقي كتالوج درع. حدد المسار بـ --catalog أو DER3_CATALOG.\n")
+    sys.stderr.write("der3: no catalog found. Use --catalog PATH or DER3_CATALOG.\n")
     sys.exit(3)
 
 
 def load_catalog(path=None):
-    with open(catalog_path(path), encoding="utf-8") as f:
-        return json.load(f)
+    p = catalog_path(path)
+    with open(p, encoding="utf-8") as f:
+        cat = json.load(f)
+    # English strings live next to the catalog; Arabic stays in the catalog itself.
+    en_path = os.path.join(os.path.dirname(p), "en.json")
+    if os.path.isfile(en_path):
+        with open(en_path, encoding="utf-8") as f:
+            cat["_en"] = json.load(f)
+    return cat
+
+
+def en_data(cat):
+    return cat.get("_en") or {}
+
+
+def cat_name(cat, c):
+    if LANG == "ar":
+        return c.get("ar") or c["id"]
+    return en_data(cat).get("categories", {}).get(c["id"], [c.get("en") or c["id"]])[0]
+
+
+def cat_blurb(cat, c):
+    if LANG == "ar":
+        return c.get("blurb", "")
+    v = en_data(cat).get("categories", {}).get(c["id"], [None, ""])
+    return v[1] if len(v) > 1 else ""
+
+
+def tool_desc(cat, t):
+    if LANG == "ar":
+        return t.get("desc", "")
+    return en_data(cat).get("tools", {}).get(t["id"], "")
 
 
 def cat_of(cat, cid):
@@ -97,20 +145,22 @@ def search(cat, q):
         return []
     hits = []
     for t in cat["tools"]:
-        hay = " ".join([t["id"], t["cmd"], t["ar"], t["desc"], " ".join(t["tags"])])
+        hay = " ".join([t["id"], t["cmd"], t.get("ar", ""), tool_desc(cat, t),
+                        " ".join(t.get("tags", []))])
         if q in ar_norm(hay):
             hits.append(t)
     return hits
 
 
-# ---------- العرض ----------
+# ---------- views ----------
 def header(cat):
-    print()
-    print(f"  {C.B}{C.CY}درع{C.R} {C.DIM}v{VERSION}{C.R}  {C.DIM}— {cat['tagline']}{C.R}")
     total = len(cat["tools"])
     have = sum(1 for t in cat["tools"] if installed(t))
-    print(f"  {C.DIM}{total} أداة في {len(cat['categories'])} أقسام   ·   "
-          f"متاح على الجهاز: {have}{C.R}")
+    print()
+    print(f"  {C.B}{C.CY}der3{C.R} {C.DIM}v{VERSION}{C.R}  {C.DIM}— "
+          f"{T('DEEPLINUX tool layer', 'طبقة أدوات DEEPLINUX')}{C.R}")
+    print(f"  {C.DIM}{total} tools in {len(cat['categories'])} sections   ·   "
+          f"installed: {have}{C.R}")
     print()
 
 
@@ -120,16 +170,17 @@ def cmd_dashboard(cat, args):
     for c in cat["categories"]:
         tools = [t for t in cat["tools"] if t["cat"] == c["id"]]
         have = sum(1 for t in tools if installed(t))
-        rows.append((c["ar"], f"{len(tools)}", f"{have}", c["blurb"]))
+        rows.append((cat_name(cat, c), str(len(tools)), str(have), cat_blurb(cat, c)))
     w1 = max(width(r[0]) for r in rows) + 2
-    w2 = 8
-    w3 = 8
-    print(f"  {C.B}{pad('القسم', w1)}{pad('أدوات', w2)}{pad('متاح', w3)}الوصف{C.R}")
-    for ar, n, have, blurb in rows:
-        print(f"  {pad(C.CY + ar + C.R, w1 + len(C.CY + C.R))}{pad(n, w2)}{pad(have, w3)}{C.DIM}{blurb}{C.R}")
+    w2, w3 = 8, 8
+    print(f"  {C.B}{pad(T('SECTION', 'القسم'), w1)}{pad(T('TOOLS', 'أدوات'), w2)}"
+          f"{pad(T('READY', 'متاح'), w3)}{T('WHAT IT IS', 'الوصف')}{C.R}")
+    for name, n, have, blurb in rows:
+        print(f"  {pad(C.CY + name + C.R, w1 + len(C.CY + C.R))}{pad(n, w2)}{pad(have, w3)}"
+              f"{C.DIM}{blurb}{C.R}")
     print()
-    print(f"  {C.DIM}أوامر: {C.R}der3 cats{C.DIM} · {C.R}der3 ls <قسم>{C.DIM} · {C.R}"
-          f"der3 show <أداة>{C.DIM} · {C.R}der3 find <كلمة>{C.DIM} · {C.R}der3 doctor{C.DIM} · "
+    print(f"  {C.DIM}commands:{C.R} der3 cats{C.DIM} · {C.R}der3 ls <section>{C.DIM} · {C.R}"
+          f"der3 show <tool>{C.DIM} · {C.R}der3 find <word>{C.DIM} · {C.R}der3 doctor{C.DIM} · "
           f"{C.R}der3 gui{C.DIM} · {C.R}der3 install{C.R}")
     print()
 
@@ -138,25 +189,27 @@ def cmd_cats(cat, args):
     header(cat)
     for c in cat["categories"]:
         tools = [t for t in cat["tools"] if t["cat"] == c["id"]]
-        print(f"  {C.B}{C.CY}{c['ar']}{C.R} {C.DIM}({c['id']}) — {len(tools)} أداة{C.R}")
-        print(f"    {c['blurb']}")
+        print(f"  {C.B}{C.CY}{cat_name(cat, c)}{C.R} {C.DIM}({c['id']}) — "
+              f"{len(tools)} {T('tools', 'أداة')}{C.R}")
+        print(f"    {cat_blurb(cat, c)}")
         print(f"    {C.DIM}{' · '.join(t['id'] for t in tools)}{C.R}")
         print()
 
 
-def print_tool_table(tools, cat):
+def print_tool_table(cat, tools):
     if not tools:
-        print("  مفيش نتائج.\n")
+        print(f"  {T('no results.', 'مفيش نتائج.')}\n")
         return
     w1 = max(width(t["id"]) for t in tools) + 2
-    w2 = max(width(t["ar"]) for t in tools) + 2
-    print(f"  {C.B}{pad('الأداة', w1)}{pad('الاسم العربي', w2)}{pad('المستوى', 8)}الوصف{C.R}")
+    w2 = 12
+    print(f"  {C.B}{pad('TOOL', w1)}{pad('LEVEL', w2)}"
+          f"{T('WHAT IT DOES', 'الوصف')}{C.R}")
     for t in tools:
         mark = f"{C.GR}●{C.R}" if installed(t) else f"{C.RD}○{C.R}"
-        lvl = LEVEL_NAMES.get(t["lvl"], "?")
-        short = t["desc"].split("،")[0].split(".")[0][:62]
-        print(f"  {mark} {pad(t['id'], w1)}{pad(t['ar'], w2)}{pad(lvl, 8)}{C.DIM}{short}{C.R}")
-    print(f"\n  {C.DIM}● متاح على الجهاز   ○ محتاج تثبيت{C.R}\n")
+        desc = tool_desc(cat, t)
+        short = desc.split(". ")[0].split("،")[0][:64]
+        print(f"  {mark} {pad(t['id'], w1)}{pad(level(t), w2)}{C.DIM}{short}{C.R}")
+    print(f"\n  {C.DIM}● installed   ○ run 'der3 install' to add it{C.R}\n")
 
 
 def cmd_ls(cat, args):
@@ -164,46 +217,48 @@ def cmd_ls(cat, args):
     if args.what:
         c = None
         for x in cat["categories"]:
-            if x["id"] == args.what or x["ar"] == args.what:
+            if x["id"] == args.what or x.get("ar") == args.what:
                 c = x
                 break
         if not c:
-            sys.stderr.write(f"قسم غير معروف: {args.what}\n")
+            sys.stderr.write(f"unknown section: {args.what}\n")
             sys.exit(2)
-        print(f"  {C.B}{c['ar']}{C.R} — {c['blurb']}\n")
-        print_tool_table([t for t in cat["tools"] if t["cat"] == c["id"]], cat)
+        print(f"  {C.B}{cat_name(cat, c)}{C.R} — {cat_blurb(cat, c)}\n")
+        print_tool_table(cat, [t for t in cat["tools"] if t["cat"] == c["id"]])
     else:
-        print_tool_table(cat["tools"], cat)
+        print_tool_table(cat, cat["tools"])
 
 
 def cmd_show(cat, args):
     t = tool_of(cat, args.tool)
     if not t:
-        sys.stderr.write(f"مفيش أداة اسمها {args.tool}. جرّب: der3 find {args.tool}\n")
+        sys.stderr.write(f"no tool named {args.tool}. try: der3 find {args.tool}\n")
         sys.exit(2)
     c = cat_of(cat, t["cat"])
     ok = installed(t)
     print()
-    print(f"  {C.B}{C.CY}{t['id']}{C.R}  {C.B}{t['ar']}{C.R}")
-    print(f"  {C.DIM}{c['ar']} · المستوى: {LEVEL_NAMES.get(t['lvl'])} · "
-          f"{'متاح على الجهاز' if ok else 'مش مثبت'}{C.R}")
+    print(f"  {C.B}{C.CY}{t['id']}{C.R}  {C.B}{tool_desc(cat, t).split('.')[0]}{C.R}"
+          if LANG != "ar" else
+          f"  {C.B}{C.CY}{t['id']}{C.R}  {C.B}{t.get('ar', '')}{C.R}")
+    print(f"  {C.DIM}{cat_name(cat, c)} · {T('level', 'المستوى')}: {level(t)} · "
+          f"{T('installed' if ok else 'not installed', 'متاح على الجهاز' if ok else 'مش مثبت')}{C.R}")
     print()
-    print(f"  {t['desc']}")
+    print(f"  {tool_desc(cat, t)}")
     print()
-    print(f"  {C.B}مثال:{C.R}")
+    print(f"  {C.B}{T('example', 'مثال')}:{C.R}")
     print(f"    {C.GR}{t['example']}{C.R}")
     print()
-    print(f"  {C.B}تشغيل:{C.R}    der3 run {t['id']} --help")
+    print(f"  {C.B}{T('run', 'تشغيل')}:{C.R}    der3 run {t['id']} --help")
     if not ok:
-        print(f"  {C.B}تثبيت:{C.R}    sudo apt install -y {t['pkg']}")
+        print(f"  {C.B}{T('install', 'تثبيت')}:{C.R} sudo apt install -y {t['pkg']}")
     print()
 
 
 def cmd_find(cat, args):
     hits = search(cat, args.query)
     header(cat)
-    print(f"  {C.DIM}نتائج البحث عن «{args.query}»: {len(hits)}{C.R}\n")
-    print_tool_table(hits, cat)
+    print(f"  {C.DIM}{T('matches for', 'نتائج البحث عن')} \"{args.query}\": {len(hits)}{C.R}\n")
+    print_tool_table(cat, hits)
 
 
 def cmd_doctor(cat, args):
@@ -212,31 +267,33 @@ def cmd_doctor(cat, args):
     for c in cat["categories"]:
         tools = [t for t in cat["tools"] if t["cat"] == c["id"]]
         have = [t for t in tools if installed(t)]
-        print(f"  {C.B}{c['ar']}{C.R} {C.DIM}({len(have)}/{len(tools)}){C.R}")
+        print(f"  {C.B}{cat_name(cat, c)}{C.R} {C.DIM}({len(have)}/{len(tools)}){C.R}")
         for t in tools:
             if installed(t):
                 print(f"    {C.GR}●{C.R} {pad(t['id'], 26)}{C.DIM}{shutil.which(t['cmd'])}{C.R}")
             else:
-                print(f"    {C.RD}○{C.R} {pad(t['id'], 26)}{C.DIM}مش مثبت — {t['pkg']}{C.R}")
+                print(f"    {C.RD}○{C.R} {pad(t['id'], 26)}{C.DIM}"
+                      f"{T('missing', 'مش مثبت')} — {t['pkg']}{C.R}")
                 miss.append(t["pkg"])
     print()
     if miss:
         pkgs = sorted(set(miss))
-        print(f"  {C.YL}ناقص {len(pkgs)} حزمة. للتثبيت:{C.R}")
+        print(f"  {C.YL}{len(pkgs)} {T('packages missing. install with:', 'حزمة ناقصة. للتثبيت:')}{C.R}")
         print(f"    sudo apt install -y {' '.join(pkgs)}")
     else:
-        print(f"  {C.GR}كل أدوات درع موجودة على الجهاز.{C.R}")
+        print(f"  {C.GR}{T('every der3 tool is present on this system.', 'كل أدوات درع موجودة على الجهاز.')}{C.R}")
     print()
 
 
 def cmd_run(cat, args):
     t = tool_of(cat, args.tool)
     if not t:
-        sys.stderr.write(f"درع مش بيعرف أداة اسمها {args.tool}. الأدوات المسموحة بس من الكتالوج.\n")
+        sys.stderr.write(f"der3 does not know a tool named {args.tool}. "
+                         f"only catalog tools can run.\n")
         sys.exit(2)
     path = shutil.which(t["cmd"])
     if not path:
-        sys.stderr.write(f"{t['id']} مش مثبت. ثبته: sudo apt install -y {t['pkg']}\n")
+        sys.stderr.write(f"{t['id']} is not installed. sudo apt install -y {t['pkg']}\n")
         sys.exit(4)
     argv = [path] + list(args.rest or [])
     os.execv(path, argv)
@@ -253,36 +310,72 @@ def cmd_install(cat, args):
             else:
                 t = tool_of(cat, name)
                 if not t:
-                    sys.stderr.write(f"مش عارف: {name}\n")
+                    sys.stderr.write(f"unknown target: {name}\n")
                     sys.exit(2)
                 tools.append(t)
     else:
         tools = cat["tools"]
     pkgs = sorted({t["pkg"] for t in tools if not installed(t)})
     if not pkgs:
-        print("كل الحزم المطلوبة متثبتة بالفعل.\n")
+        print("every required package is already installed.\n")
         return
     cmd = ["sudo", "apt", "install", "-y"] + pkgs
     print()
-    print(f"  {C.B}هيتثبت {len(pkgs)} حزمة من مستودع النظام:{C.R}")
+    print(f"  {C.B}{len(pkgs)} packages from the system repository:{C.R}")
     for p in pkgs:
         print(f"    · {p}")
     print()
-    print(f"  {C.DIM}الأمر:{C.R} {' '.join(cmd)}")
+    print(f"  {C.DIM}command:{C.R} {' '.join(cmd)}")
     print()
     if not args.yes:
-        print(f"  {C.DIM}دي معاينة بس. للتشغيل الفعلي زوّد --yes{C.R}\n")
+        print(f"  {C.DIM}preview only. add --yes to run it.{C.R}\n")
         return
-    print(f"  {C.YL}جاري التثبيت…{C.R}\n")
+    print(f"  {C.YL}installing…{C.R}\n")
     sys.exit(subprocess.call(cmd))
 
 
-# ---------- الواجهة الرسومية ----------
+# ---------- shell completion ----------
+COMPLETION_ZSH = """#compdef der3
+# der3 — DEEPLINUX tool layer. Generated by 'der3 completion zsh'.
+_der3() {
+  local -a cmds tools sections
+  cmds=(cats ls show find doctor run install gui completion version)
+  if (( CURRENT == 2 )); then
+    _describe 'command' cmds
+    return
+  fi
+  case $words[2] in
+    ls|show|run|install)
+      tools=($(der3 _tools 2>/dev/null))
+      _describe 'tool or section' tools
+      ;;
+  esac
+}
+_der3 "$@"
+"""
+
+
+def cmd_completion(cat, args):
+    if args.shell in ("zsh", "zsh-completion"):
+        sys.stdout.write(COMPLETION_ZSH)
+    else:
+        sys.stdout.write("complete -W \"cats ls show find doctor run install gui\" der3\n")
+    return 0
+
+
+def cmd_tools(cat, args):
+    """Machine-readable list for shell completion."""
+    out = [t["id"] for t in cat["tools"]] + [c["id"] for c in cat["categories"]]
+    sys.stdout.write("\n".join(out) + "\n")
+    return 0
+
+
+# ---------- GUI ----------
 def gui_html_path():
     for p in (os.path.join(HERE, "..", "gui", "der3.html"), "/usr/share/der3/gui/der3.html"):
         if os.path.isfile(p):
             return os.path.abspath(p)
-    sys.stderr.write("ملف الواجهة مش موجود. شغّل gui/build_gui.py الأول.\n")
+    sys.stderr.write("der3: GUI file missing. run gui/build_gui.py first.\n")
     sys.exit(3)
 
 
@@ -330,29 +423,30 @@ def cmd_gui(cat, args):
                 n = int(self.headers.get("Content-Length", 0))
                 data = json.loads(self.rfile.read(n) or b"{}")
             except Exception:
-                return self._json({"ok": False, "error": "طلب غير صالح"}, 400)
+                return self._json({"ok": False, "error": "invalid request"}, 400)
             tid = data.get("id", "")
             extra = data.get("args") or []
             t = tool_of(cat, tid)
             if not t:
-                return self._json({"ok": False, "error": "أداة مش في كتالوج درع"}, 403)
+                return self._json({"ok": False, "error": "tool not in the der3 catalog"}, 403)
             if not isinstance(extra, list) or len(extra) > 20 or \
                     not all(isinstance(a, str) and len(a) < 500 and "\n" not in a for a in extra):
-                return self._json({"ok": False, "error": "بارامترات غير مسموحة"}, 400)
+                return self._json({"ok": False, "error": "arguments not allowed"}, 400)
             path = shutil.which(t["cmd"])
             if not path:
-                return self._json({"ok": False, "error": f"{t['id']} مش مثبت",
+                return self._json({"ok": False, "error": f"{t['id']} is not installed",
                                    "install": f"sudo apt install -y {t['pkg']}"}, 409)
-            term = next((x for x in ("x-terminal-emulator", "qterminal", "xfce4-terminal",
-                                     "konsole", "gnome-terminal", "xterm") if shutil.which(x)), None)
+            term = next((x for x in ("x-terminal-emulator", "terminator", "qterminal",
+                                     "xfce4-terminal", "konsole", "gnome-terminal", "xterm")
+                         if shutil.which(x)), None)
             if not term:
-                return self._json({"ok": False, "error": "مفيش ترمنال رسومي على الجهاز"}, 409)
+                return self._json({"ok": False, "error": "no graphical terminal found"}, 409)
             argv = [term, "-e", path] + extra
             try:
                 subprocess.Popen(argv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                  start_new_session=True)
             except Exception as e:
-                return self._json({"ok": False, "error": f"فشل التشغيل: {e}"}, 500)
+                return self._json({"ok": False, "error": f"failed to start: {e}"}, 500)
             self._json({"ok": True, "command": " ".join([t["cmd"]] + extra)})
 
     port = args.port
@@ -360,58 +454,66 @@ def cmd_gui(cat, args):
     try:
         httpd = socketserver.TCPServer(("127.0.0.1", port), Handler)
     except OSError as e:
-        sys.stderr.write(f"البورت {port} مشغول: {e}\n")
+        sys.stderr.write(f"port {port} is busy: {e}\n")
         sys.exit(3)
     url = f"http://127.0.0.1:{port}/"
-    print(f"\n  {C.B}{C.CY}درع{C.R} — الواجهة شغالة على {url}")
-    print(f"  {C.DIM}محلي بس (127.0.0.1). اقفل بـ Ctrl+C.{C.R}\n")
+    print(f"\n  {C.B}{C.CY}der3{C.R} — interface on {url}")
+    print(f"  {C.DIM}local only (127.0.0.1). stop with Ctrl+C.{C.R}\n")
     if not args.no_browser:
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
-        print("\n  اتقفلت.\n")
+        print("\n  stopped.\n")
 
 
-# ---------- الأوامر ----------
+# ---------- CLI ----------
 def build_parser():
     p = argparse.ArgumentParser(prog="der3", add_help=True,
-                                description="درع — طبقة الأدوات العربية جوه DEEPLINUX")
-    p.add_argument("--catalog", help="مسار الكتالوج (افتراضي: catalog/der3-catalog.json)")
-    p.add_argument("--version", action="store_true", help="رقم الإصدار")
+                                description="der3 — the DEEPLINUX tool layer (English by default)")
+    p.add_argument("--catalog", help="path to the catalog (default: catalog/der3-catalog.json)")
+    p.add_argument("--lang", choices=["en", "ar"], help="output language (default: en)")
+    p.add_argument("--version", action="store_true", help="print the version")
     sub = p.add_subparsers(dest="cmd")
 
-    sub.add_parser("cats", help="الأقسام")
-    s = sub.add_parser("ls", help="أدوات قسم")
+    sub.add_parser("cats", help="list sections")
+    s = sub.add_parser("ls", help="tools in a section")
     s.add_argument("what", nargs="?")
-    s = sub.add_parser("show", help="تفاصيل أداة")
+    s = sub.add_parser("show", help="details for one tool")
     s.add_argument("tool")
-    s = sub.add_parser("find", help="بحث")
+    s = sub.add_parser("find", help="search tools")
     s.add_argument("query")
-    sub.add_parser("doctor", help="إيه المثبت وإيه الناقص")
-    s = sub.add_parser("run", help="تشغيل أداة من الكتالوج")
+    sub.add_parser("doctor", help="what is installed and what is missing")
+    s = sub.add_parser("run", help="run a catalog tool")
     s.add_argument("tool")
     s.add_argument("rest", nargs=argparse.REMAINDER)
-    s = sub.add_parser("install", help="تثبيت حزم الأدوات")
+    s = sub.add_parser("install", help="install tool packages")
     s.add_argument("targets", nargs="*")
-    s.add_argument("--yes", action="store_true", help="نفّذ التثبيت فعلاً")
-    s = sub.add_parser("gui", help="الواجهة الرسومية")
+    s.add_argument("--yes", action="store_true", help="actually install")
+    s = sub.add_parser("gui", help="browser interface")
     s.add_argument("--port", type=int, default=7311)
     s.add_argument("--no-browser", action="store_true")
+    s = sub.add_parser("completion", help="print a shell completion script")
+    s.add_argument("shell", nargs="?", default="zsh", choices=["zsh", "bash"])
+    sub.add_parser("_tools", help=argparse.SUPPRESS)
     return p
 
 
 def main(argv=None):
+    global LANG
     p = build_parser()
     args = p.parse_args(argv)
+    if getattr(args, "lang", None):
+        LANG = args.lang
     if args.version:
-        print(f"درع {VERSION}")
+        print(f"der3 {VERSION}")
         return 0
     cat = load_catalog(args.catalog)
     table = {
         None: cmd_dashboard, "cats": cmd_cats, "ls": cmd_ls, "show": cmd_show,
         "find": cmd_find, "doctor": cmd_doctor, "run": cmd_run,
         "install": cmd_install, "gui": cmd_gui,
+        "completion": cmd_completion, "_tools": cmd_tools,
     }
     return table[args.cmd](cat, args) or 0
 

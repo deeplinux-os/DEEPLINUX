@@ -46,3 +46,14 @@ locales-all
 ## خطوط تغطي اللغات اللي المثبّت بيعرضها (CJK + لاتيني + عربي + إيموجي)
 fonts-noto-cjk
 fonts-dejavu
+
+## الطرفية: zsh + إكمال + اقتراحات + تلوين + tmux + terminator (كله إنجليزي)
+zsh
+zsh-autosuggestions
+zsh-syntax-highlighting
+tmux
+terminator
+fzf
+fonts-powerline
+bat
+eza

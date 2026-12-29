@@ -140,7 +140,7 @@ lb config noauto \
   --iso-volume "DEEPLINUX Live" \
   --linux-packages linux-image \
   --memtest memtest86+ \
-  --bootappend-live "boot=live components quiet splash noeject hostname=deeplinux locales=ar_EG.UTF-8 keyboard-layouts=eg,us timezone=Africa/Cairo" \
+  --bootappend-live "boot=live components quiet splash noeject hostname=deeplinux locales=en_US.UTF-8 keyboard-layouts=us,eg timezone=Africa/Cairo" \
   --bootappend-live-failsafe "boot=live components noeject memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal" \
   --bootappend-install "net.ifnames=0" \
   --security false \

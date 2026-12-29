@@ -331,35 +331,58 @@ def terminal():
     d = ImageDraw.Draw(img)
     panel(img, d)
     dock(img, d, highlight="terminal")
-    box = (90, 96, W - 90, H - 110)
-    window(img, d, box, "الطرفية — der3", "terminal", body_bg=(10, 8, 16))
+    box = (70, 90, W - 70, H - 96)
+    window(img, d, box, "Terminal — zsh", "terminal", body_bg=(10, 8, 16))
     d = ImageDraw.Draw(img)
-    x = box[2] - 26
-    y = box[1] + 64
-    lines = [
-        ("DEEPLINUX OS 1.0", f(15, "Bold"), CYAN),
-        ("GO DEEP. THINK BEYOND.  ·  درع: 60 أداة في 8 أقسام", f(12), DIM),
-        ("", f(12), DIM),
-        ("deeplinux@deeplinux-os:~$ der3", f(13), INK),
-        ("درع — أدوات الأمن السيبراني بالعربي", f(12), OK),
-        ("الأقسام: استطلاع · ويب · كلمات سر · شبكات لاسلكية · اعتراض", f(12), DIM),
-        ("         استغلال · تحليل جنائي · هندسة عكسية", f(12), DIM),
-        ("", f(12), DIM),
-        ("deeplinux@deeplinux-os:~$ der3 show nmap", f(13), INK),
-        ("الاسم:     nmap  —  ماسح المنافذ والخدمات", f(12), INK),
-        ("المستوى:   مبتدئ", f(12), DIM),
-        ("مثال:      nmap -sV -T4 10.0.0.1", f(12), CYAN),
-        ("", f(12), DIM),
-        ("deeplinux@deeplinux-os:~$ _", f(13), INK),
+    mono = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", 14)
+    mono_b = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf", 14)
+    # tab bar
+    ty = box[1] + 42
+    d.rectangle([box[0] + 1, ty, box[2] - 1, ty + 30], fill=(22, 18, 36))
+    d.rectangle([box[0] + 1, ty, box[0] + 210, ty + 30], fill=(10, 8, 16))
+    lt(d, (box[0] + 18, ty + 15), "1  zsh", mono, INK)
+    lt(d, (box[0] + 200, ty + 15), "+", mono_b, DIM)
+    lt(d, (box[0] + 236, ty + 15), "2  der3 doctor", mono, FAINT)
+    ar(d, (box[2] - 24, ty + 15), "", mono)
+    x = box[0] + 22
+    y = ty + 52
+    L = [
+        ("DEEPLINUX OS 1.0", mono_b, CYAN),
+        ("GO DEEP. THINK BEYOND.", mono, DIM),
+        ("60 tools · 8 sections · 'der3 doctor' shows what is installed", mono, FAINT),
+        ("", mono, DIM),
+        ("deeplinux@deeplinux-os ~ ❯ der3", mono_b, INK),
+        ("SECTION            TOOLS   READY   WHAT IT IS", mono_b, DIM),
+        ("Reconnaissance     10      10      Map the network before touching anything.", mono, INK),
+        ("Web                13      13      Paths, versions, known issues.", mono, INK),
+        ("Passwords          6       6       Hash cracking and wordlists.", mono, INK),
+        ("Wireless           5       5       Scan and test wireless networks.", mono, INK),
+        ("", mono, DIM),
+        ("deeplinux@deeplinux-os ~ ❯ der3 show nmap", mono_b, INK),
+        ("  nmap  Port and service scanner", mono_b, CYAN),
+        ("  Reconnaissance · level: Beginner · installed", mono, DIM),
+        ("  example: nmap -sV -T4 192.168.1.0/24", mono, OK),
+        ("", mono, DIM),
+        ("deeplinux@deeplinux-os ~ ❯ der3 find w", mono_b, INK),
+        ("", mono, DIM),
+        ("deeplinux@deeplinux-os ~ ❯ ", mono_b, INK),
     ]
-    for text, font, colour in lines:
+    ghost_at = None
+    for text, font, colour in L:
         if text:
-            ar(d, (x, y), text, font, colour, "rm")
-        y += 26
-    mark(img, "الطرفية مع بانر درع — رسم تصميمي")
+            lt(d, (x, y), text, font, colour)
+            if "find w" in text:
+                ghost_at = (x + d.textlength(text, font=mono_b), y)
+        y += 24
+    if ghost_at:
+        lt(d, ghost_at, "ifi", mono, (105, 100, 135))
+    # hint bar
+    d.rectangle([box[0] + 1, box[3] - 34, box[2] - 1, box[3] - 1], fill=(22, 18, 36))
+    lt(d, (box[0] + 20, box[3] - 17),
+       "Ctrl+R history search   ·   Ctrl+T files   ·   Tab complete   ·   | / - split panes   ·   tmux tabs",
+       ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", 12), FAINT)
+    mark(img, "الطرفية (zsh) — المحتوى إنجليزي بالكامل — رسم تصميمي")
     return img
-
-
 def settings():
     img = wallpaper()
     d = ImageDraw.Draw(img)
