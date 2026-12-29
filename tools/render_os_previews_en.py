@@ -358,10 +358,10 @@ def about():
         lt(d, (box[2] - 190, y), value, f(12, "SemiBold"), INK)
         d.line([box[0] + 40, y + 22, box[2] - 40, y + 22], fill=LINE, width=1)
         y += 44
-    lt(d, (W / 2, box[3] - 56), "Built by Abdelfatah Abdelhamed · GPL-3.0",
+    lt(d, (W / 2, box[3] - 56), "Built by Abdelfatah Abdelhamed · GPL-3.0-or-later",
        f(12, "SemiBold"), DIM, "mm")
     lt(d, (W / 2, box[3] - 30),
-       "Linux® is a registered trademark of Linus Torvalds — used under a Linux Foundation sublicense (pending)",
+       "Linux® is a registered trademark of Linus Torvalds — used descriptively; no affiliation or endorsement claimed",
        f(9), FAINT, "mm")
     mark(img, "about, English default — design render")
     return img

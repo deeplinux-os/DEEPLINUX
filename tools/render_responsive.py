@@ -429,17 +429,17 @@ def about(w, h):
                    font=f(12, "SemiBold"), fill=INK, anchor="lm")
             d.line([box[0] + 20, y + 32, box[2] - 20, y + 32], fill=LINE, width=1)
             y += 44
-    d.text((w // 2, box[3] - 44), clip(d, "Built by Abdelfatah Abdelhamed \u00b7 GPL-3.0", f(11, "SemiBold"), w - 80),
+    d.text((w // 2, box[3] - 44), clip(d, "Built by Abdelfatah Abdelhamed \u00b7 GPL-3.0-or-later", f(11, "SemiBold"), w - 80),
            font=f(11, "SemiBold"), fill=DIM, anchor="mm")
     # the trademark note: full sentence when it fits, split over two lines when it does not
-    note = ("Linux\u00ae is a registered trademark of Linus Torvalds \u2014 used under a Linux Foundation sublicense (pending)")
+    note = ("Linux\u00ae is a registered trademark of Linus Torvalds \u2014 used descriptively; no affiliation or endorsement claimed")
     nf = f(8)
     if d.textlength(note, font=nf) <= w - 130:
         d.text((w // 2, box[3] - 22), note, font=nf, fill=FAINT, anchor="mm")
     else:
         d.text((w // 2, box[3] - 30), "Linux\u00ae is a registered trademark of Linus Torvalds.",
                font=nf, fill=FAINT, anchor="mm")
-        d.text((w // 2, box[3] - 18), "Used under a Linux Foundation sublicense (pending).",
+        d.text((w // 2, box[3] - 18), "Used descriptively; no affiliation or endorsement claimed.",
                font=nf, fill=FAINT, anchor="mm")
     d.text((box[0] + 14, h - 16), "PREVIEW", font=f(9, "Bold"), fill=FAINT, anchor="lm")
     d.text((box[2] - 14, h - 16), f"{w}px wide", font=f(9), fill=FAINT, anchor="rm")

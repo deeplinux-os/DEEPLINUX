@@ -1,0 +1,25 @@
+DEEPLINUX OS 1.0
+===============
+
+Copyright (C) 2026 Abdelfatah Abdelhamed and the DEEPLINUX project.
+
+The DEEPLINUX layer — the der3 tool and its catalogue, the branding, the build
+scripts, the website and the documentation added in this repository — is free
+software licensed under the GNU General Public License, version 3 or (at your
+option) any later version. The full text is in LICENSE-DEEPLINUX.
+
+This repository is also a fork of Kali's live image build scripts. The `LICENSE`
+file at the root of this repository is the GPL-2.0 text that came with that
+upstream tree, and it continues to govern those upstream files. It does not state
+the licence of the DEEPLINUX layer. UPSTREAM.md records exactly which upstream
+files are involved.
+
+Every other component in the image is a Debian or Kali package and keeps its own
+licence. The authoritative text for each is on the machine at
+/usr/share/doc/<package>/copyright, and the components DEEPLINUX adds or
+configures are listed in LEGAL/THIRD-PARTY-NOTICES.md.
+
+Marks: Linux is a registered trademark of Linus Torvalds. Debian is a registered
+trademark of Software in the Public Interest, Inc. Kali Linux is a trademark of
+Offensive Security. DEEPLINUX is not affiliated with, endorsed by or sponsored by
+any of them; those names appear only to say where the software comes from.

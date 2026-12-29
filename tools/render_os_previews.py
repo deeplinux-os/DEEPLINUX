@@ -500,10 +500,10 @@ def about():
         ar(d, (box[2] - 190, y), value, f(12, "SemiBold"), INK, "rm")
         d.line([box[0] + 40, y + 22, box[2] - 40, y + 22], fill=LINE, width=1)
         y += 44
-    ar(d, (W / 2, box[3] - 56), "صنع وتطوير: عبد الفتاح عبد الحميد · الترخيص GPL-3.0",
+    ar(d, (W / 2, box[3] - 56), "صنع وتطوير: عبد الفتاح عبد الحميد · الترخيص GPL-3.0-or-later",
        f(12, "SemiBold"), DIM, "mm")
     ar(d, (W / 2, box[3] - 30),
-       "Linux® علامة مسجلة لـ Linus Torvalds — تُستخدم بترخيص من Linux Foundation (قيد الطلب)",
+       "Linux® علامة مسجلة لـ Linus Torvalds — تُستخدم وصفياً، ومفيش أي ارتباط أو رعاية",
        f(9), FAINT, "mm")
     mark(img, "حول النظام — رسم تصميمي")
     return img

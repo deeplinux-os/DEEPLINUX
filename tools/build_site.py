@@ -466,7 +466,7 @@ def download_page(cat):
         <li><span>Size</span>about 3–4 GB</li>
         <li><span>Checksum</span>SHA-256, published with it</li>
         <li><span>Cost</span>free</li>
-        <li><span>Licence</span>GPL-3.0 and upstream licences</li>
+        <li><span>Licence</span>GPL-3.0-or-later (our layer), upstream licences for the base</li>
       </ul>
     </div>
   </div>
