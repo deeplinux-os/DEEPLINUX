@@ -66,9 +66,23 @@ done
 
 echo "[deeplinux] hook: done"
 
-# الطرفية الافتراضية: terminator (تابات + تقسيم الشاشة) لو موجود
-if [ -x /usr/bin/terminator ]; then
-    update-alternatives --set x-terminal-emulator /usr/bin/terminator >/dev/null 2>&1 || true
+# الطرفية الافتراضية: kitty (GPU + تابات + تقسيم شاشة + صور داخل الطرفية)
+if [ -x /usr/bin/kitty ]; then
+    update-alternatives --set x-terminal-emulator /usr/bin/kitty >/dev/null 2>&1 || true
+fi
+
+# مجموعة الأيقونات: المظهر الافتراضي للمستخدمين + كاش الأيقونات
+for home in /home/*; do
+  [ -d "$home" ] || continue
+  mkdir -p "$home/.config/xfce4/xfconf/xfce-perchannel-xml"
+  cp -f /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml \
+        "$home/.config/xfce4/xfconf/xfce-perchannel-xml/" 2>/dev/null || true
+  chown -R --reference="$home" "$home/.config" 2>/dev/null || true
+done
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+  for t in /usr/share/icons/DEEPLINUX /usr/share/icons/Papirus-Dark /usr/share/icons/Adwaita /usr/share/icons/hicolor; do
+    [ -d "$t" ] && gtk-update-icon-cache -q -t -f "$t" 2>/dev/null || true
+  done
 fi
 
 # zsh هو الشيل الافتراضي للمستخدمين الجدد (bash لسه موجود)

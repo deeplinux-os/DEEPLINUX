@@ -47,13 +47,20 @@ locales-all
 fonts-noto-cjk
 fonts-dejavu
 
-## الطرفية: zsh + إكمال + اقتراحات + تلوين + tmux + terminator (كله إنجليزي)
+## الطرفية: kitty (GPU) + zsh + إكمال + اقتراحات + تلوين + tmux (كله إنجليزي)
+kitty
+libgl1-mesa-dri
+fonts-jetbrains-mono
 zsh
 zsh-autosuggestions
 zsh-syntax-highlighting
 tmux
-terminator
 fzf
 fonts-powerline
 bat
 eza
+
+## أيقونات النظام: Papirus (SVG كامل) + Adwaita + hicolor كسلسلة بدائل
+papirus-icon-theme
+adwaita-icon-theme
+hicolor-icon-theme

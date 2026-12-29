@@ -224,7 +224,7 @@ def terminal():
     panel(img, d)
     dock(img, d, highlight="terminal")
     box = (70, 90, W - 70, H - 96)
-    window(img, d, box, "Terminal — zsh", "terminal", body_bg=(10, 8, 16))
+    window(img, d, box, "kitty — zsh", "terminal", body_bg=(10, 8, 16))
     d = ImageDraw.Draw(img)
     ty = box[1] + 42
     d.rectangle([box[0] + 1, ty, box[2] - 1, ty + 30], fill=(22, 18, 36))
@@ -266,7 +266,7 @@ def terminal():
         lt(d, ghost, "ifi", mono(14), (105, 100, 135))
     d.rectangle([box[0] + 1, box[3] - 34, box[2] - 1, box[3] - 1], fill=(22, 18, 36))
     lt(d, (box[0] + 20, box[3] - 17),
-       "Ctrl+R history search   ·   Ctrl+T files   ·   Tab complete   ·   | / - split panes   ·   tmux tabs",
+       "Ctrl+P palette   ·   Ctrl+R history   ·   Ctrl+Shift+F search   ·   Ctrl+Shift+E links   ·   Ctrl+Shift+T tab   ·   Ctrl+Shift+\\ split",
        mono(12), FAINT)
     mark(img, "terminal, English always (also in Arabic mode) — design render")
     return img

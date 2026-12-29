@@ -81,3 +81,38 @@ if [[ -o interactive ]] && [ -z "$DEEPLINUX_GREETED" ]; then
   export DEEPLINUX_GREETED=1
   print -P "%F{#a78bfa}DEEPLINUX OS%f %F{#6b6585}1.0 · type %f%F{#22d3ee}der3%f%F{#6b6585} for the tool catalogue · %f%F{#22d3ee}der3 doctor%f%F{#6b6585} for what is installed%f"
 fi
+
+# ---------- command palette (Ctrl+P) ----------
+# One list of everything: aliases, everyday commands, and all 60 der3 tools.
+if [[ -o interactive ]] && (( $+commands[fzf] )); then
+  dl-palette-widget() {
+    zle -I
+    local pick
+    pick=$(dl-palette 2>/dev/null | fzf --height 60% --reverse --no-info \
+             --prompt 'DEEPLINUX > ' --delimiter=$'\t' --with-nth=1,2 | cut -f1)
+    if [[ -n $pick ]]; then
+      BUFFER="$pick"
+      CURSOR=${#BUFFER}
+      zle redisplay
+    fi
+  }
+  zle -N dl-palette-widget
+  bindkey '^P' dl-palette-widget
+fi
+
+# ---------- terminal: kitty + tmux ----------
+# kitty draws the window (GPU, ligatures, true color, inline images);
+# tmux keeps the panes, and dl-session saves the layout to disk.
+if [[ -n ${KITTY_WINDOW_ID:-} ]]; then
+  alias icat='kitten icat'
+  alias img='kitten icat --align left'
+fi
+alias tl='dl-session'
+alias tls='dl-session save'
+alias tlr='dl-session restore'
+alias tll='dl-session list'
+
+# tmux needs the 256-colour terminfo to keep the true-colour palette intact
+if (( $+commands[tmux] )); then
+  export TERM=xterm-256color
+fi

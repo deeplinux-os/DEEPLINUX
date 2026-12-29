@@ -332,7 +332,7 @@ def terminal():
     panel(img, d)
     dock(img, d, highlight="terminal")
     box = (70, 90, W - 70, H - 96)
-    window(img, d, box, "Terminal — zsh", "terminal", body_bg=(10, 8, 16))
+    window(img, d, box, "kitty — zsh", "terminal", body_bg=(10, 8, 16))
     d = ImageDraw.Draw(img)
     mono = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", 14)
     mono_b = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf", 14)
@@ -379,7 +379,7 @@ def terminal():
     # hint bar
     d.rectangle([box[0] + 1, box[3] - 34, box[2] - 1, box[3] - 1], fill=(22, 18, 36))
     lt(d, (box[0] + 20, box[3] - 17),
-       "Ctrl+R history search   ·   Ctrl+T files   ·   Tab complete   ·   | / - split panes   ·   tmux tabs",
+       "Ctrl+P palette   ·   Ctrl+R history   ·   Ctrl+Shift+F search   ·   Ctrl+Shift+E links   ·   Ctrl+Shift+T tab   ·   Ctrl+Shift+\\ split",
        ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", 12), FAINT)
     mark(img, "الطرفية (zsh) — المحتوى إنجليزي بالكامل — رسم تصميمي")
     return img

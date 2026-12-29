@@ -1,0 +1,80 @@
+#!/bin/bash
+# DEEPLINUX OS 1.0 - terminal sessions: the tmux layout is saved to disk and
+# rebuilt on the next start. Offline, no plugins to fetch.
+#
+#   dl-session            attach to the "main" session (create it if needed)
+#   dl-session save       write the current layout to the state file
+#   dl-session restore    rebuild the saved layout
+#   dl-session list       show what is saved
+set -u
+
+STATE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/deeplinux"
+STATE="$STATE_DIR/session.tsv"
+SESSION="${DL_SESSION_NAME:-main}"
+
+usage() {
+  cat <<'TXT'
+dl-session - terminal sessions for DEEPLINUX OS
+
+  dl-session            attach to the main session (create + restore if needed)
+  dl-session save       save the current pane layout
+  dl-session restore    rebuild the saved pane layout
+  dl-session list       show the saved layout
+  dl-session kill       end the main session
+TXT
+}
+
+have_tmux() { command -v tmux >/dev/null 2>&1; }
+
+save() {
+  mkdir -p "$STATE_DIR"
+  if ! have_tmux || ! tmux has-session -t "$SESSION" 2>/dev/null; then
+    echo "dl-session: no running session to save" >&2
+    return 1
+  fi
+  tmux list-panes -s -t "$SESSION" \
+    -F '#{window_index}|#{pane_index}|#{pane_current_path}|#{pane_width}x#{pane_height}' \
+    > "$STATE" || return 1
+  echo "saved $(wc -l < "$STATE") pane(s) to $STATE"
+}
+
+restore() {
+  have_tmux || { echo "dl-session: tmux is not installed" >&2; return 1; }
+  [ -s "$STATE" ] || { echo "dl-session: nothing saved yet" >&2; return 1; }
+  if ! tmux has-session -t "$SESSION" 2>/dev/null; then
+    tmux new-session -d -s "$SESSION" -c "$HOME"
+  fi
+  local first=1 win idx path size
+  while IFS='|' read -r win idx path size; do
+    [ -n "${win:-}" ] || continue
+    if [ "$first" = 1 ]; then
+      tmux select-window -t "$SESSION:$win" 2>/dev/null || true
+      first=0
+      continue
+    fi
+    tmux split-window -t "$SESSION:$win" -c "${path:-$HOME}" 2>/dev/null || \
+      tmux split-window -t "$SESSION:$win" 2>/dev/null || true
+    tmux select-layout -t "$SESSION:$win" tiled 2>/dev/null || true
+  done < "$STATE"
+  echo "restored $SESSION from $STATE"
+}
+
+case "${1:-attach}" in
+  save)    save ;;
+  restore) restore ;;
+  list)    [ -s "$STATE" ] && cat "$STATE" || echo "nothing saved" ;;
+  kill)    tmux kill-session -t "$SESSION" 2>/dev/null || true ;;
+  -h|--help|help) usage ;;
+  attach)
+    have_tmux || { echo "dl-session: tmux is not installed" >&2; exit 1; }
+    if tmux has-session -t "$SESSION" 2>/dev/null; then
+      exec tmux attach-session -t "$SESSION"
+    fi
+    [ -s "$STATE" ] && restore >/dev/null 2>&1
+    if ! tmux has-session -t "$SESSION" 2>/dev/null; then
+      exec tmux new-session -s "$SESSION" -c "$HOME"
+    fi
+    exec tmux attach-session -t "$SESSION"
+    ;;
+  *) usage; exit 2 ;;
+esac

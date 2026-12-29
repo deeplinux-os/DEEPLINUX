@@ -400,6 +400,30 @@
   "eza": {
    "version": "0.23.5-5",
    "area": "main"
+  },
+  "kitty": {
+   "version": "0.48.2-2",
+   "area": "main"
+  },
+  "libgl1-mesa-dri": {
+   "version": "26.3.2-2",
+   "area": "main"
+  },
+  "fonts-jetbrains-mono": {
+   "version": "2.304+ds-7",
+   "area": "main"
+  },
+  "papirus-icon-theme": {
+   "version": "20260801-1",
+   "area": "main"
+  },
+  "adwaita-icon-theme": {
+   "version": "51.0-1",
+   "area": "main"
+  },
+  "hicolor-icon-theme": {
+   "version": "0.18-2",
+   "area": "main"
   }
  }
 }

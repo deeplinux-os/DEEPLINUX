@@ -473,7 +473,7 @@ class InstallerTests(unittest.TestCase):
 
     def test_terminal_content_is_english_only(self):
         # العربي ممنوع جوه الترمنال: مفيش حرف عربي في إعدادات الـshell والـmultiplexer والـemulator
-        for rel in ("etc/zsh/zshrc", "etc/skel/.tmux.conf", "etc/xdg/terminator/config"):
+        for rel in ("etc/zsh/zshrc", "etc/skel/.tmux.conf", "etc/xdg/kitty/kitty.conf"):
             txt = open(os.path.join(CHROOT, rel), encoding="utf-8").read()
             self.assertIsNone(re.search(r"[\u0600-\u06FF]", txt), rel)
 
@@ -481,6 +481,106 @@ class InstallerTests(unittest.TestCase):
         d = os.path.join(PAYLOAD, "branding", "installer-previews")
         shots = sorted(n for n in os.listdir(d) if n.startswith("installer-"))
         self.assertGreaterEqual(len(shots), 9, shots)
+
+
+class IconsAndTerminalTest(Prepared):
+    """الأيقونات: مجموعة SVG واحدة أوفلاين، ومثبّتة كمظهر افتراضي للنظام."""
+
+    def test_icon_theme_is_the_system_default(self):
+        x = open(os.path.join(
+            CHROOT, "etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml"),
+            encoding="utf-8").read()
+        self.assertIn('name="IconThemeName" type="string" value="DEEPLINUX"', x)
+        self.assertIn('name="FallbackIconThemeName" type="string" value="Papirus-Dark"', x)
+        for rel in ("etc/gtk-3.0/settings.ini", "etc/gtk-4.0/settings.ini"):
+            g = open(os.path.join(CHROOT, rel), encoding="utf-8").read()
+            self.assertIn("gtk-icon-theme-name=DEEPLINUX", g)
+            self.assertIn("gtk-fallback-icon-theme=Papirus-Dark", g)
+
+    def test_icon_fallback_chain_ends_at_hicolor(self):
+        idx = open(os.path.join(CHROOT, "usr/share/icons/DEEPLINUX/index.theme"),
+                   encoding="utf-8").read()
+        self.assertIn("Inherits=Papirus-Dark,Adwaita,hicolor", idx)
+
+    def test_icon_packages_are_in_the_image(self):
+        pkgs = open(os.path.join(VARIANT, "package-lists/deeplinux.list.chroot"),
+                    encoding="utf-8").read().split()
+        for pkg in ("papirus-icon-theme", "adwaita-icon-theme", "hicolor-icon-theme"):
+            self.assertIn(pkg, pkgs)
+
+    def test_our_own_icons_are_vector(self):
+        d = os.path.join(CHROOT, "usr/share/icons/DEEPLINUX/scalable/apps")
+        svgs = [n for n in os.listdir(d) if n.endswith(".svg")]
+        self.assertTrue(svgs, "مفيش أيقونات SVG خاصة بينا")
+        for n in svgs:
+            body = open(os.path.join(d, n), encoding="utf-8").read()
+            self.assertIn("<svg", body)
+            self.assertIn("viewBox", body)
+            self.assertNotIn("<image", body)   # فيكتور حقيقي، مش صورة جوه SVG
+
+    def test_brand_icon_at_every_size(self):
+        for size in (32, 64, 128, 256, 512):
+            f = os.path.join(CHROOT, "usr/share/icons/hicolor/%dx%d/apps/deeplinux.png"
+                             % (size, size))
+            self.assertTrue(os.path.isfile(f), f)
+
+    def test_papirus_coverage_snapshot_is_recorded(self):
+        snap = json.load(open(os.path.join(PAYLOAD, "packages", "papirus-coverage.json"),
+                              encoding="utf-8"))
+        self.assertGreater(snap["svg_files_reachable"], 100000, snap["svg_files_reachable"])
+        for ctx in ("apps", "places", "actions", "status", "panel", "mimetypes", "devices"):
+            self.assertIn(ctx, snap["contexts"])
+        self.assertIn("wireshark", snap["gui_icons_present"])
+
+
+class TerminalShowpieceTest(Prepared):
+    """الطرفية: kitty (GPU) + zsh + tmux، وإنجليزي في الحالتين."""
+
+    def test_kitty_is_the_default_terminal(self):
+        pkgs = open(os.path.join(VARIANT, "package-lists/deeplinux.list.chroot"),
+                    encoding="utf-8").read().split()
+        self.assertIn("kitty", pkgs)
+        self.assertNotIn("terminator", pkgs)
+        hook = open(os.path.join(VARIANT, "hooks/live/zz-deeplinux.chroot"),
+                    encoding="utf-8").read()
+        self.assertIn("update-alternatives --set x-terminal-emulator /usr/bin/kitty", hook)
+
+    def test_kitty_config_has_the_features(self):
+        conf = open(os.path.join(CHROOT, "etc/xdg/kitty/kitty.conf"), encoding="utf-8").read()
+        for needle in ("font_family              JetBrains Mono",
+                       "disable_ligatures        never",
+                       "detect_urls              yes",
+                       "scrollback_lines         100000",
+                       "shell                    /usr/bin/zsh",
+                       "tab_bar_style            powerline",
+                       "launch --location=vsplit",
+                       "launch --location=hsplit",
+                       "color4   #22d3ee"):
+            self.assertIn(needle, conf, needle)
+
+    def test_palette_and_session_tools(self):
+        pal = os.path.join(CHROOT, "usr/local/bin/dl-palette")
+        ses = os.path.join(CHROOT, "usr/local/bin/dl-session")
+        for f in (pal, ses):
+            self.assertTrue(os.access(f, os.X_OK), f"{f} مش تنفيذي")
+        self.assertEqual(subprocess.run(["bash", "-n", ses], capture_output=True).returncode, 0)
+        env = dict(os.environ, DER3_CATALOG=os.path.join(
+            CHROOT, "usr/share/der3/catalog/der3-catalog.json"),
+            DL_ZSHRC=os.path.join(CHROOT, "etc/zsh/zshrc"))
+        r = subprocess.run([sys.executable, pal], capture_output=True, text=True, env=env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertGreater(len(r.stdout.splitlines()), 200)
+        self.assertIn("der3 show nmap", r.stdout)
+        self.assertIsNone(re.search(r"[\u0600-\u06FF]", r.stdout), "العربي دخل قائمة الأوامر")
+
+    def test_shell_features_are_configured(self):
+        z = open(os.path.join(CHROOT, "etc/zsh/zshrc"), encoding="utf-8").read()
+        for needle in ("zsh-autosuggestions", "zsh-syntax-highlighting",
+                       "ZSH_AUTOSUGGEST_STRATEGY=(history completion)",
+                       "history-incremental-search-backward",
+                       "dl-palette-widget", "bindkey '^P'",
+                       "alias tl='dl-session'"):
+            self.assertIn(needle, z, needle)
 
 
 class ExecutableModeTests(unittest.TestCase):
@@ -596,7 +696,7 @@ class TerminalTests(unittest.TestCase):
         self.assertIn("_der3", out.stdout)
 
     def test_shell_configs_are_english(self):
-        for rel in ("etc/zsh/zshrc", "etc/skel/.tmux.conf", "etc/xdg/terminator/config"):
+        for rel in ("etc/zsh/zshrc", "etc/skel/.tmux.conf", "etc/xdg/kitty/kitty.conf"):
             txt = read("kali-config", "variant-deeplinux", "includes.chroot", rel)
             self.assertIsNone(self.ARABIC.search(txt), f"عربي في {rel}")
 
@@ -608,14 +708,15 @@ class TerminalTests(unittest.TestCase):
         tmux = read("kali-config", "variant-deeplinux", "includes.chroot", "etc/skel/.tmux.conf")
         for needle in ("split-window -h", "split-window -v", "mouse on", "history-limit"):
             self.assertIn(needle, tmux, needle)
-        term = read("kali-config", "variant-deeplinux", "includes.chroot",
-                    "etc/xdg/terminator/config")
-        self.assertIn("custom_command = /usr/bin/zsh", term)
+        kitty = read("kali-config", "variant-deeplinux", "includes.chroot",
+                     "etc/xdg/kitty/kitty.conf")
+        self.assertIn("shell                    /usr/bin/zsh", kitty)
+        self.assertIn("disable_ligatures        never", kitty)
 
     def test_terminal_packages(self):
         pkgs = read("kali-config", "variant-deeplinux", "package-lists", "deeplinux.list.chroot")
         for name in ("zsh", "zsh-autosuggestions", "zsh-syntax-highlighting", "tmux",
-                     "terminator", "fzf"):
+                     "kitty", "fzf", "fonts-jetbrains-mono"):
             self.assertIn("\n" + name + "\n", "\n" + pkgs, name)
 
     def test_completion_installed_into_image(self):

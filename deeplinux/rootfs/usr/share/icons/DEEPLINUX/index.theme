@@ -1,0 +1,25 @@
+[Icon Theme]
+Name=DEEPLINUX
+Comment=DEEPLINUX system icons: brand mark, then the Papirus set, then Adwaita, then hicolor.
+Inherits=Papirus-Dark,Adwaita,hicolor
+Example=deeplinux
+FollowsColorScheme=true
+Directories=scalable/apps
+DesktopDefault=48
+DesktopSizes=16,22,24,32,48,64,128,256
+ToolbarDefault=22
+ToolbarSizes=16,22,24,32,48
+MainToolbarDefault=22
+MainToolbarSizes=16,22,24,32,48
+SmallDefault=16
+SmallSizes=16,22,24,32,48
+PanelDefault=48
+PanelSizes=16,22,24,32,48,64
+DialogDefault=48
+DialogSizes=16,22,24,32,48,64
+
+[scalable/apps]
+Size=96
+Scale=1
+Context=Applications
+Type=Scalable

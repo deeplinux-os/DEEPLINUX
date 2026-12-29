@@ -1,0 +1,40 @@
+{
+ "theme": "Papirus-Dark 20260801-1 (upstream Papirus)",
+ "license": "GPL-3.0-or-later",
+ "svg_files_reachable": 305730,
+ "contexts": {
+  "apps": 119146,
+  "categories": 100676,
+  "places": 26466,
+  "actions": 19564,
+  "mimetypes": 15446,
+  "panel": 14440,
+  "status": 5438,
+  "devices": 3008,
+  "emblems": 962,
+  "emotes": 390,
+  "animations": 188,
+  "up-to-32": 6
+ },
+ "gui_icons_present": [
+  "armitage",
+  "burpsuite",
+  "firefox-esr",
+  "ghidra",
+  "kitty",
+  "metasploit",
+  "nmap",
+  "thunar",
+  "wireshark",
+  "zaproxy"
+ ],
+ "gui_icons_missing": [
+  "autopsy",
+  "bettercap",
+  "gdb",
+  "kismet",
+  "mitmproxy",
+  "radare2",
+  "sqlmap"
+ ]
+}

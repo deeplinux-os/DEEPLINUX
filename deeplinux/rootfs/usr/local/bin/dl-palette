@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""DEEPLINUX command palette - every command in one list, English only.
+
+Prints one candidate per line as "command<TAB>description". The zsh widget
+bound to Ctrl+P pipes this through fzf and drops the pick on the prompt line.
+Offline: it reads the der3 catalogue and the shell config that ship with the
+image. No network, no cache to warm up.
+"""
+import json
+import os
+import sys
+
+CATALOG = os.environ.get("DER3_CATALOG", "/usr/share/der3/catalog/der3-catalog.json")
+EN = os.environ.get("DER3_EN", os.path.join(os.path.dirname(CATALOG), "en.json"))
+ZSHRC = os.environ.get("DL_ZSHRC", "/etc/zsh/zshrc")
+
+BUILTIN = [
+    ("der3", "tool catalogue"),
+    ("der3 doctor", "what is installed, what is missing"),
+    ("der3 gui", "open the der3 window"),
+    ("der3 find", "search the catalogue"),
+    ("der3 install", "install a tool from the catalogue"),
+    ("dl-session", "terminal session: attach or create"),
+    ("dl-session save", "save the current pane layout"),
+    ("dl-session restore", "rebuild the saved pane layout"),
+    ("dl-palette", "this palette"),
+    ("sudo apt update", "refresh package lists"),
+    ("sudo apt full-upgrade", "upgrade the system"),
+    ("nmap -sV -T4", "port and service scan"),
+    ("sudo wireshark", "packet capture"),
+    ("sudo responder -I eth0", "LLMNR/NBT-NS/mDNS poisoner"),
+    ("sudo msfconsole -q", "Metasploit console"),
+    ("ffuf -u http://target/FUZZ -w wordlist", "web fuzzing"),
+    ("gobuster dir -u http://target -w wordlist", "directory brute force"),
+    ("sqlmap -u http://target/?id=1", "SQL injection check"),
+    ("hydra -l user -P wordlist host ssh", "credential testing"),
+    ("john --wordlist=rockyou.txt hash", "crack a hash"),
+    ("hashcat -m 0 hash wordlist", "GPU hash cracking"),
+    ("ip -brief addr", "interfaces and addresses"),
+    ("ss -tulpen", "listening ports"),
+    ("df -h", "disk usage"),
+    ("journalctl -xe", "recent system errors"),
+]
+
+
+def catalogue():
+    out = []
+    try:
+        with open(CATALOG, encoding="utf-8") as f:
+            cat = json.load(f)
+    except Exception:
+        return out
+    en = {}
+    try:
+        with open(EN, encoding="utf-8") as f:
+            en = json.load(f).get("tools", {})
+    except Exception:
+        pass
+    for tool in cat.get("tools", []):
+        tid = tool.get("id")
+        if not tid:
+            continue
+        desc = (en.get(tid) or tool.get("desc") or "").split(". ")[0][:70]
+        out.append(("der3 show %s" % tid, desc))
+        out.append(("der3 run %s" % tid, "run %s" % tid))
+    return out
+
+
+def aliases():
+    out = []
+    try:
+        with open(ZSHRC, encoding="utf-8") as f:
+            lines = f.read().splitlines()
+    except Exception:
+        return out
+    for line in lines:
+        line = line.strip()
+        if not line.startswith("alias "):
+            continue
+        body = line[len("alias "):]
+        if "=" not in body:
+            continue
+        name, value = body.split("=", 1)
+        value = value.strip().strip("'\"")
+        if value:
+            out.append((value, "alias %s" % name.strip()))
+    return out
+
+
+def commands():
+    out = []
+    seen = set()
+    for d in os.environ.get("PATH", "").split(":"):
+        try:
+            names = os.listdir(d)
+        except OSError:
+            continue
+        for name in names:
+            if name in seen:
+                continue
+            p = os.path.join(d, name)
+            if os.path.isfile(p) and os.access(p, os.X_OK):
+                seen.add(name)
+                out.append((name, "command"))
+    return out
+
+
+def main():
+    rows = []
+    rows.extend(BUILTIN)
+    rows.extend(catalogue())
+    rows.extend(aliases())
+    rows.extend(commands())
+    seen = set()
+    for cmd, desc in rows:
+        if cmd in seen:
+            continue
+        seen.add(cmd)
+        sys.stdout.write("%s\t%s\n" % (cmd, desc))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
