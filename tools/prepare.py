@@ -52,6 +52,9 @@ EXPECTED = [
     "includes.chroot/usr/local/bin/dl-session",
     "includes.chroot/etc/xdg/kitty/kitty.conf",
     "includes.chroot/etc/lightdm/lightdm.conf",
+    "includes.chroot/etc/fonts/conf.d/69-deeplinux-arabic.conf",
+    "includes.chroot/usr/share/fonts/truetype/deeplinux/Cairo.ttf",
+    "includes.chroot/usr/share/doc/deeplinux/LICENSE-Cairo-OFL.txt",
     "includes.chroot/etc/lightdm/slick-greeter.conf",
     "includes.chroot/etc/gtk-3.0/settings.ini",
     "includes.chroot/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml",
@@ -169,6 +172,8 @@ def prepare():
          os.path.join(CHROOT, "etc/calamares/branding/deeplinux/logo.png"))
     copy(os.path.join(BRAND, "fonts", "Cairo.ttf"),
          os.path.join(CHROOT, "usr/share/fonts/truetype/deeplinux/Cairo.ttf"))
+    copy(os.path.join(BRAND, "fonts", "LICENSE-Cairo-OFL.txt"),
+         os.path.join(CHROOT, "usr/share/doc/deeplinux/LICENSE-Cairo-OFL.txt"))
     say("branding → backgrounds / plymouth / icons / fonts")
 
     # 5) البوت: GRUB + syslinux

@@ -537,6 +537,41 @@ class IconsAndTerminalTest(Prepared):
         self.assertIn("wireshark", snap["gui_icons_present"])
 
 
+class FullSystemPackagesTest(Prepared):
+    """قرار المستخدم: نظام متكامل. كل الحزم المتاحة من قايمته لازم تكون في الصورة."""
+
+    WANTED = ("nodejs", "npm", "docker.io", "docker-compose", "code-oss", "libreoffice",
+              "cups", "tlp", "keepassxc", "wireguard-tools", "openvpn", "timeshift",
+              "gparted", "flatpak", "default-mysql-client", "postgresql-client", "sqlite3",
+              "cherrytree", "hunspell-ar", "gimp", "inkscape", "obs-studio")
+
+    def test_every_approved_package_is_listed(self):
+        pkgs = open(os.path.join(VARIANT, "package-lists/deeplinux.list.chroot"),
+                    encoding="utf-8").read().split()
+        for name in self.WANTED:
+            self.assertIn(name, pkgs, name)
+
+    def test_no_vscode_or_veracrypt_or_postman(self):
+        pkgs = open(os.path.join(VARIANT, "package-lists/deeplinux.list.chroot"),
+                    encoding="utf-8").read().split()
+        for name in ("code", "veracrypt", "postman", "joplin"):
+            self.assertNotIn(name, pkgs, name)
+
+    def test_cairo_font_ships_with_its_licence(self):
+        font = os.path.join(CHROOT, "usr/share/fonts/truetype/deeplinux/Cairo.ttf")
+        self.assertTrue(os.path.isfile(font))
+        self.assertGreater(os.path.getsize(font), 100000)
+        ofl = os.path.join(CHROOT, "usr/share/doc/deeplinux/LICENSE-Cairo-OFL.txt")
+        self.assertTrue(os.path.isfile(ofl))
+        self.assertIn("SIL Open Font License", open(ofl, encoding="utf-8").read())
+
+    def test_arabic_fontconfig_prefers_cairo(self):
+        conf = open(os.path.join(CHROOT, "etc/fonts/conf.d/69-deeplinux-arabic.conf"),
+                    encoding="utf-8").read()
+        self.assertIn("<family>Cairo</family>", conf)
+        self.assertIn("Noto Sans Arabic", conf)
+
+
 class PreviewIconAuditTest(Prepared):
     """كل أيقونة في اللقطات لازم تتحل من Papirus — الرسم الاحتياطي ميتستخدمش."""
 

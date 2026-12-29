@@ -64,3 +64,44 @@ eza
 papirus-icon-theme
 adwaita-icon-theme
 hicolor-icon-theme
+
+## حزمة النظام المتكامل — قرار المستخدم: نظام كامل مش أداة أمن وبس
+## تطوير
+nodejs
+npm
+docker.io
+docker-compose
+code-oss
+
+## شغل يومي
+libreoffice
+cups
+bluez
+tlp
+
+## أمان شخصي
+keepassxc
+wireguard-tools
+openvpn
+
+## صيانة
+timeshift
+gparted
+flatpak
+
+## عملاء قواعد بيانات
+default-mysql-client
+postgresql-client
+sqlite3
+
+## ملاحظات
+cherrytree
+
+## عربي: تصحيح إملائي (خط Cairo بيتشحن كملف في الصورة)
+hunspell-ar
+hunspell
+
+## تصميم ومحتوى
+gimp
+inkscape
+obs-studio
