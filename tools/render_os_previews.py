@@ -33,6 +33,17 @@ LINE = (46, 40, 68)
 OK = (52, 211, 153)
 
 
+ICONS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                         "deeplinux", "branding", "preview-icons")
+
+
+def app_icon(name, size):
+    p = os.path.join(ICONS_DIR, name + ".png")
+    if not os.path.exists(p):
+        return None
+    return Image.open(p).convert("RGBA").resize((size, size), Image.LANCZOS)
+
+
 def f(size, weight="Regular"):
     ft = ImageFont.truetype(FONT, size)
     try:
@@ -261,26 +272,38 @@ def apps():
     d = ImageDraw.Draw(img)
     panel(img, d)
     dock(img, d)
-    box = (90, 80, W - 90, H - 110)
-    window(img, d, box, "كل التطبيقات — DEEPLINUX OS", "monitor")
+    box = (56, 64, W - 56, 618)
+    window(img, d, box, "كل التطبيقات - DEEPLINUX OS", "monitor")
     d = ImageDraw.Draw(img)
     rr(d, (box[0] + 1, box[1] + 41, box[2] - 1, box[3] - 1), 0, fill=(16, 13, 26))
-    rr(d, (box[0] + 18, box[1] + 56, box[2] - 18, box[1] + 92), 9, fill=(26, 21, 42), outline=LINE, width=1)
-    ar(d, (box[2] - 34, box[1] + 74), "دوّر…", f(12), FAINT, "rm")
-    grid = [("shield", "درع"), ("terminal", "الطرفية"), ("globe", "Firefox"),
-            ("folder", "الملفات"), ("gear", "الإعدادات"), ("file", "محرر النصوص"),
-            ("monitor", "المثبّت"), ("wifi", "الشبكة"), ("lock", "كلمات السر"),
-            ("user", "المستخدمين"), ("file", "الأرشيف"), ("monitor", "المراقب")]
-    cols, cw, ch = 4, (box[2] - box[0] - 60) // 4, 96
-    x0, y0 = box[2] - 30 - cw, box[1] + 116
-    for i, (kind, label) in enumerate(grid):
-        cx = x0 - (i % cols) * cw
-        cy = y0 + (i // cols) * ch
-        rr(d, (cx - 44, cy - 18, cx + 44, cy + 62), 12, fill=(26, 22, 40))
-        img.paste(glyph(kind, 30, INK), (cx - 15, cy - 4), glyph(kind, 30, INK))
-        ar(d, (cx, cy + 40), label, f(11), INK, "mm")
-    ar(d, (box[2] - 30, box[3] - 26), "12 من 60 أداة — الباقي في درع", f(11), FAINT, "rm")
-    mark(img, "شبكة التطبيقات — رسم تصميمي")
+    rr(d, (box[0] + 20, box[1] + 52, box[2] - 20, box[1] + 92), 10,
+       fill=(26, 21, 42), outline=LINE, width=1)
+    ar(d, (box[2] - 40, box[1] + 72), "ابحث عن تطبيق أو أداة", f(13), FAINT, "rm")
+    lt(d, (box[0] + 34, box[1] + 72), "Ctrl+K", f(11), FAINT, "lm")
+    chips = ['الكل', 'الأمن', 'الشبكة', 'التحليل الجنائي', 'التطوير', 'الإنترنت', 'النظام', 'الإعدادات']
+    x = box[2] - 20
+    for i, c in enumerate(chips):
+        wid = d.textlength(c, font=f(11)) + 28
+        rr(d, (x - wid, box[1] + 104, x, box[1] + 132), 14,
+           fill=(58, 42, 106) if i == 0 else (26, 21, 42), outline=LINE, width=1)
+        ar(d, (x - wid / 2, box[1] + 118), c, f(11), INK if i == 0 else DIM, "mm")
+        x -= wid + 8
+    tiles = [('terminal', 'الطرفية'), ('firefox', 'فايرفوكس'), ('files', 'الملفات'), ('editor', 'محرر النصوص'), ('settings', 'الإعدادات'), ('network', 'الشبكة'), ('software', 'البرمجيات'), ('logs', 'السجلات'), ('burpsuite', 'بيرب سويت'), ('wireshark', 'وايرشارك'), ('nmap', 'إن ماب'), ('metasploit', 'ميتاسبلويت'), ('ghidra', 'جيدرا'), ('zaproxy', 'زد إيه بي'), ('autopsy', 'أوتوبسي'), ('sqlmap', 'سيكول ماب'), ('python', 'بايثون'), ('git', 'جيت'), ('code', 'كود'), ('monitor', 'مراقب النظام'), ('archive', 'الأرشيف'), ('updates', 'التحديثات'), ('users', 'المستخدمون'), ('power', 'الطاقة'), ('mail', 'البريد'), ('tor', 'تور'), ('wifi', 'الواي فاي'), ('firewall', 'الجدار الناري'), ('dev', 'التطوير'), ('internet', 'الإنترنت'), ('graphics', 'الرسومات'), ('system', 'النظام')]
+    cols = 8
+    gw = (box[2] - box[0] - 40) / cols
+    y0 = box[1] + 150
+    rh = 98
+    for i, (name, label) in enumerate(tiles):
+        cx = box[2] - 20 - gw * (i % cols) - gw / 2
+        cy = y0 + (i // cols) * rh
+        ic = app_icon(name, 46)
+        if ic is not None:
+            img.paste(ic, (int(cx - 23), int(cy)), ic)
+        ar(d, (cx, cy + 62), label, f(10.5), INK, "mm")
+    ar(d, (box[2] - 20, box[3] - 22), "60 أداة في 8 أقسام - كل أداة ليها مدخلها",
+       f(11), FAINT, "rm")
+    ar(d, (box[0] + 20, box[3] - 22), "صفحة 1 من 3", f(11), FAINT, "lm")
+    mark(img, "صفحة التطبيقات: بحث فوق، أقسام، شبكة بتتمدد مع الشاشة - رسم تصميمي")
     return img
 
 

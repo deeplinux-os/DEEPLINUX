@@ -24,6 +24,17 @@ MONO = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
 MONO_B = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
 
 
+ICONS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                         "deeplinux", "branding", "preview-icons")
+
+
+def app_icon(name, size):
+    p = os.path.join(ICONS_DIR, name + ".png")
+    if not os.path.exists(p):
+        return None
+    return Image.open(p).convert("RGBA").resize((size, size), Image.LANCZOS)
+
+
 def mono(size, bold=False):
     return ImageFont.truetype(MONO_B if bold else MONO, size)
 
@@ -153,26 +164,38 @@ def apps():
     d = ImageDraw.Draw(img)
     panel(img, d)
     dock(img, d)
-    box = (90, 80, W - 90, H - 110)
-    window(img, d, box, "All applications — DEEPLINUX OS", "monitor")
+    box = (56, 64, W - 56, 618)
+    window(img, d, box, "Applications - DEEPLINUX OS", "monitor")
     d = ImageDraw.Draw(img)
-    rr(d, (box[0] + 18, box[1] + 56, box[2] - 18, box[1] + 92), 9, fill=(26, 21, 42),
-       outline=LINE, width=1)
-    lt(d, (box[0] + 34, box[1] + 74), "Search…", f(12), FAINT)
-    grid = [("shield", "der3"), ("terminal", "Terminal"), ("globe", "Firefox"),
-            ("folder", "Files"), ("gear", "Settings"), ("file", "Editor"),
-            ("monitor", "Installer"), ("wifi", "Network"), ("lock", "Passwords"),
-            ("user", "Users"), ("file", "Archive"), ("monitor", "Monitor")]
-    cols, cw, ch = 4, (box[2] - box[0] - 60) // 4, 96
-    x0, y0 = box[0] + 30 + cw, box[1] + 116
-    for i, (kind, label) in enumerate(grid):
-        cx = x0 + (i % cols) * cw
-        cy = y0 + (i // cols) * ch
-        rr(d, (cx - 44, cy - 18, cx + 44, cy + 62), 12, fill=(26, 22, 40))
-        img.paste(glyph(kind, 30, INK), (cx - 15, cy - 4), glyph(kind, 30, INK))
-        lt(d, (cx, cy + 40), label, f(11), INK, "mm")
-    lt(d, (box[0] + 30, box[3] - 26), "12 of 60 tools — the rest live in der3", f(11), FAINT)
-    mark(img, "application grid, English default — design render")
+    rr(d, (box[0] + 1, box[1] + 41, box[2] - 1, box[3] - 1), 0, fill=(16, 13, 26))
+    rr(d, (box[0] + 20, box[1] + 52, box[2] - 20, box[1] + 92), 10,
+       fill=(26, 21, 42), outline=LINE, width=1)
+    lt(d, (box[0] + 40, box[1] + 72), "Search apps and tools", f(13), FAINT)
+    lt(d, (box[2] - 34, box[1] + 72), "Ctrl+K", f(11), FAINT, "rm")
+    chips = ['All', 'Security', 'Network', 'Forensics', 'Development', 'Internet', 'System', 'Settings']
+    x = box[0] + 20
+    for i, c in enumerate(chips):
+        wid = d.textlength(c, font=f(11)) + 28
+        rr(d, (x, box[1] + 104, x + wid, box[1] + 132), 14,
+           fill=(58, 42, 106) if i == 0 else (26, 21, 42), outline=LINE, width=1)
+        lt(d, (x + wid / 2, box[1] + 118), c, f(11), INK if i == 0 else DIM, "mm")
+        x += wid + 8
+    tiles = [('terminal', 'Terminal'), ('firefox', 'Firefox'), ('files', 'Files'), ('editor', 'Text Editor'), ('settings', 'Settings'), ('network', 'Network'), ('software', 'Software'), ('logs', 'Logs'), ('burpsuite', 'Burp Suite'), ('wireshark', 'Wireshark'), ('nmap', 'Nmap'), ('metasploit', 'Metasploit'), ('ghidra', 'Ghidra'), ('zaproxy', 'ZAP'), ('autopsy', 'Autopsy'), ('sqlmap', 'sqlmap'), ('python', 'Python'), ('git', 'Git'), ('code', 'Code'), ('monitor', 'System Monitor'), ('archive', 'Archives'), ('updates', 'Updates'), ('users', 'Users'), ('power', 'Power'), ('mail', 'Mail'), ('tor', 'Tor'), ('wifi', 'Wi-Fi'), ('firewall', 'Firewall'), ('dev', 'Development'), ('internet', 'Internet'), ('graphics', 'Graphics'), ('system', 'System')]
+    cols = 8
+    gw = (box[2] - box[0] - 40) / cols
+    y0 = box[1] + 150
+    rh = 98
+    for i, (name, label) in enumerate(tiles):
+        cx = box[0] + 20 + gw * (i % cols) + gw / 2
+        cy = y0 + (i // cols) * rh
+        ic = app_icon(name, 46)
+        if ic is not None:
+            img.paste(ic, (int(cx - 23), int(cy)), ic)
+        lt(d, (cx, cy + 62), label, f(10.5), INK, "mm")
+    lt(d, (box[0] + 20, box[3] - 22),
+       "60 tools in 8 sections - every tool has its own entry", f(11), FAINT)
+    lt(d, (box[2] - 20, box[3] - 22), "1 / 3", f(11), FAINT, "rm")
+    mark(img, "applications page: search on top, sections, adaptive grid - design render")
     return img
 
 

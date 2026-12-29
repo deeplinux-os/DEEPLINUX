@@ -508,15 +508,11 @@ class IconsAndTerminalTest(Prepared):
         for pkg in ("papirus-icon-theme", "adwaita-icon-theme", "hicolor-icon-theme"):
             self.assertIn(pkg, pkgs)
 
-    def test_our_own_icons_are_vector(self):
-        d = os.path.join(CHROOT, "usr/share/icons/DEEPLINUX/scalable/apps")
-        svgs = [n for n in os.listdir(d) if n.endswith(".svg")]
-        self.assertTrue(svgs, "مفيش أيقونات SVG خاصة بينا")
-        for n in svgs:
-            body = open(os.path.join(d, n), encoding="utf-8").read()
-            self.assertIn("<svg", body)
-            self.assertIn("viewBox", body)
-            self.assertNotIn("<image", body)   # فيكتور حقيقي، مش صورة جوه SVG
+    def test_no_hand_drawn_icon_set(self):
+        # مجموعة الأيقونات هي Papirus نفسها — مفيش أيقونات مرسومة بالإيد
+        d = os.path.join(CHROOT, "usr/share/icons/DEEPLINUX")
+        stray = [n for n in os.listdir(d) if n not in ("index.theme",)]
+        self.assertEqual(stray, [], stray)
 
     def test_brand_icon_at_every_size(self):
         for size in (32, 64, 128, 256, 512):
