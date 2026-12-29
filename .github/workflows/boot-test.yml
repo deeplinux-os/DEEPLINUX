@@ -1,0 +1,76 @@
+name: Boot test (reuse a built ISO)
+
+permissions:
+  contents: write
+  actions: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "رقم الـrun اللي فيه الـISO artifact (فاضي = آخر run ناجح)"
+        required: false
+        default: ""
+
+jobs:
+  boot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the ISO artifact
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ github.event.inputs.run_id }}
+        run: |
+          set -euo pipefail
+          if [ -z "${RUN_ID}" ]; then
+            RUN_ID=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow build-iso.yml \
+              --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          fi
+          echo "using run $RUN_ID"
+          mkdir -p /tmp/iso
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name "deeplinux-iso-1.0" --dir /tmp/iso || \
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --dir /tmp/iso
+          find /tmp/iso -name '*.iso' -exec ls -lh {} +
+
+      - name: Install QEMU and tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 socat python3-pil
+
+      - name: Boot the ISO and capture the screen
+        run: |
+          chmod +x tools/boot_test.sh
+          ISO=$(find /tmp/iso -name '*.iso' | head -1)
+          test -n "$ISO"
+          tools/boot_test.sh "$ISO" /tmp/shots || true
+          python3 - <<'PY2'
+          import glob
+          from PIL import Image
+          for p in sorted(glob.glob('/tmp/shots/*.ppm')):
+              try:
+                  Image.open(p).save(p[:-4] + '.png')
+              except Exception as e:
+                  print('failed', p, e)
+          PY2
+
+      - name: Publish screenshots
+        run: |
+          mkdir -p screenshots/boot
+          cp /tmp/shots/*.png screenshots/boot/ 2>/dev/null || true
+          cp /tmp/shots/serial.log screenshots/boot/ 2>/dev/null || true
+          git config user.name "deeplinux-bot"
+          git config user.email "bot@deeplinux.local"
+          git add screenshots/boot
+          git commit -m "boot test screenshots" || echo "nothing to commit"
+          git push || echo "push failed"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: boot-screenshots
+          path: /tmp/shots
+          if-no-files-found: warn
