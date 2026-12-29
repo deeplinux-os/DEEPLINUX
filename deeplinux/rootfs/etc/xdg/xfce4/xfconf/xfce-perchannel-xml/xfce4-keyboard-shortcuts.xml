@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DEEPLINUX 1.0 — Ctrl+Alt+T opens the terminal, like every system people know. -->
+<channel name="xfce4-keyboard-shortcuts" version="1.0">
+  <property name="commands" type="empty">
+    <property name="custom" type="empty">
+      <property name="&lt;Primary&gt;&lt;Alt&gt;t" type="string" value="kitty"/>
+      <property name="&lt;Primary&gt;&lt;Alt&gt;Return" type="string" value="kitty"/>
+    </property>
+  </property>
+</channel>

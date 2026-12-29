@@ -226,6 +226,64 @@ jobs:
           path: /tmp/shots
           if-no-files-found: warn
 
+  terminal:
+    name: Terminal capture (real screenshots)
+    needs: iso
+    if: needs.iso.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: deeplinux-iso-${{ env.DEEPLINUX_VERSION }}
+          path: /tmp/iso
+
+      - name: Install QEMU and tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 socat python3-pil
+
+      - name: Boot live, open the terminal, capture it
+        run: |
+          ISO=$(ls /tmp/iso/*.iso | head -1)
+          chmod +x tools/terminal_capture.sh
+          tools/terminal_capture.sh "$ISO" /tmp/shots-term || true
+          python3 - <<'PY2'
+          import glob
+          from PIL import Image
+          for p in sorted(glob.glob('/tmp/shots-term/*.ppm')):
+              try:
+                  Image.open(p).save(p[:-4] + '.png')
+                  print('converted', p)
+              except Exception as e:
+                  print('failed', p, e)
+          PY2
+
+      - name: Publish terminal screenshots
+        if: always()
+        run: |
+          mkdir -p screenshots/terminal
+          cp /tmp/shots-term/*.png screenshots/terminal/ 2>/dev/null || true
+          cp /tmp/shots-term/serial.log screenshots/terminal/ 2>/dev/null || true
+          git config user.name "deeplinux-bot"
+          git config user.email "bot@deeplinux.local"
+          git checkout -B main
+          git add screenshots/terminal
+          git commit -m "terminal screenshots (run ${{ github.run_number }})" || echo "nothing to commit"
+          for i in 1 2 3 4 5; do
+            git pull --rebase --autostash origin main && git push && break
+            sleep 6
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: terminal-screenshots
+          path: /tmp/shots-term
+          if-no-files-found: warn
+
   usb:
     name: USB layout (label, icon, read-only system volume)
     needs: iso
