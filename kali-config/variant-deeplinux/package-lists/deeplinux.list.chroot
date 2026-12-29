@@ -114,3 +114,13 @@ apparmor
 apparmor-profiles
 python3-gi
 gir1.2-gtk-3.0
+network-manager
+wpasupplicant
+wireless-regdb
+firmware-iwlwifi
+firmware-brcm80211
+firmware-realtek
+firmware-atheros
+firmware-mediatek
+firmware-misc-nonfree
+firmware-linux-nonfree
