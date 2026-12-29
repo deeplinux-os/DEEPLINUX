@@ -144,7 +144,7 @@ def head(title, desc, depth=0, active=""):
       <span>DEEPLINUX</span>
     </a>
     <nav>{nav}</nav>
-    <a class="nav-cta" href="download.html">Get DEEPLINUX</a>
+    <a class="nav-cta" href="download.html">Get DEEPLINUX OS</a>
     <button class="burger" aria-label="Menu">≡</button>
   </div>
 </header>
@@ -157,7 +157,7 @@ FOOT = f"""
     <div class="foot-brand">
       <img src="assets/logo.png" alt="">
       <div>
-        <strong>DEEPLINUX</strong>
+        <strong>DEEPLINUX OS</strong>
         <span>{TAGLINE}</span>
       </div>
     </div>
@@ -168,7 +168,11 @@ FOOT = f"""
     </div>
     <div class="foot-meta">
       <p>Created and developed by <strong>{DEV}</strong>.</p>
-      <p>Free and open source. Linux® is a registered trademark of Linus Torvalds.</p>
+      <p>Free and open source. Linux® is the registered trademark of Linus Torvalds in the U.S.
+        and other countries.</p>
+      <p class="trademark">The registered trademark Linux® is used pursuant to a sublicense from
+        the Linux Foundation, the exclusive licensee of Linus Torvalds, owner of the mark on a
+        world-wide basis. <em>Sublicense application pending.</em></p>
     </div>
   </div>
 </footer>
@@ -219,8 +223,8 @@ def index_page(cat):
         f'<p class="tc-desc">{e(EN.get(t["id"], ""))}</p></article>'
         for t in cat["tools"][:9])
 
-    return head(f"DEEPLINUX — an Arabic-first cybersecurity workstation",
-                "DEEPLINUX is a free, Arabic-first cybersecurity live system: 60 curated tools "
+    return head(f"DEEPLINUX OS — an Arabic-first cybersecurity workstation",
+                "DEEPLINUX OS is a free, Arabic-first cybersecurity live system: 60 curated tools "
                 "with Arabic documentation, one consistent identity, built to be rebuilt.",
                 active="index.html") + f"""
 <section class="hero">
@@ -229,7 +233,7 @@ def index_page(cat):
     <img class="hero-logo" src="assets/logo.png" alt="DEEPLINUX">
     <p class="eyebrow"><span class="line"></span>{TAGLINE}</p>
     <h1>A cybersecurity workstation<br><span class="grad">that speaks Arabic.</span></h1>
-    <p class="lede">DEEPLINUX is a free live system for Arabic-speaking security students and
+    <p class="lede">DEEPLINUX OS is a free live system for Arabic-speaking security students and
       practitioners: {n} curated tools, each with an Arabic name and explanation, wrapped in one
       consistent identity from the boot menu to the desktop.</p>
     <div class="cta">
@@ -246,7 +250,7 @@ def index_page(cat):
 </section>
 
 <section class="wrap section">
-  <h2>What DEEPLINUX is</h2>
+  <h2>What DEEPLINUX OS is</h2>
   <p class="sub">A complete, ready-to-run security environment — not a wall of unexplained
     tools.</p>
   <div class="grid three">{feat_html}</div>
@@ -278,7 +282,7 @@ def index_page(cat):
     <div class="dev-txt">
       <p class="eyebrow"><span class="line"></span>Creator</p>
       <h2>{DEV}</h2>
-      <p>DEEPLINUX is designed, built and maintained by {DEV}: the system image, the der3
+      <p>DEEPLINUX OS is designed, built and maintained by {DEV}: the system image, the der3
         toolkit, the Arabic tool catalogue and the visual identity.</p>
       <a class="btn" href="docs.html">How it is built</a>
     </div>
@@ -307,7 +311,7 @@ def tools_page(cat):
         <p class="tc-meta">{e(CAT_EN.get(t['cat'], (t['cat'],))[0])} · pkg <code>{e(t['pkg'])}</code></p>
       </article>"""
 
-    return head("Tools — DEEPLINUX", f"All {len(cat['tools'])} tools in DEEPLINUX, with an "
+    return head("Tools — DEEPLINUX OS", f"All {len(cat['tools'])} tools in DEEPLINUX OS, with an "
                 "explanation and an example for each.", active="tools.html") + f"""
 <section class="wrap page-head">
   <h1>The toolkit</h1>
@@ -328,11 +332,11 @@ def tools_page(cat):
 
 
 def docs_page(cat):
-    return head("Documentation — DEEPLINUX", "Install DEEPLINUX, use the der3 toolkit and build "
+    return head("Documentation — DEEPLINUX OS", "Install DEEPLINUX OS, use the der3 toolkit and build "
                 "the image yourself.", active="docs.html") + f"""
 <section class="wrap page-head">
   <h1>Documentation</h1>
-  <p class="lede">Everything you need to run DEEPLINUX, use the toolkit and build the image
+  <p class="lede">Everything you need to run DEEPLINUX OS, use the toolkit and build the image
     yourself.</p>
 </section>
 
@@ -343,6 +347,7 @@ def docs_page(cat):
     <a href="#first-boot">First boot</a>
     <a href="#toolkit">Using der3</a>
     <a href="#build">Build the image</a>
+    <a href="#trademark">Trademark</a>
     <a href="#status">Project status</a>
     <a href="#faq">FAQ</a>
   </aside>
@@ -353,7 +358,7 @@ def docs_page(cat):
       <li>A 64-bit x86 machine with at least 4 GB of RAM (8 GB for heavy tooling).</li>
       <li>A USB stick of 8 GB or more.</li>
       <li>UEFI or legacy BIOS — both are supported.</li>
-      <li>An existing Linux or Windows machine to write the stick from.</li>
+      <li>An existing Linux® or Windows machine to write the stick from.</li>
     </ul>
 
     <h2 id="install">Install to a USB stick</h2>
@@ -400,14 +405,14 @@ sudo ./deeplinux-build.sh --verbose
     <p>Expect 60–120 minutes for a full image, and about 20 GB of free disk space.</p>
 
     <h2 id="status">Project status</h2>
-    <p>DEEPLINUX {VERSION} is <strong>pre-release</strong>. The build project, the branding, the
+    <p>DEEPLINUX OS {VERSION} is <strong>pre-release</strong>. The build project, the branding, the
       Arabic layer and the toolkit are complete and covered by automated tests, but
       <strong>no image has been built and booted yet</strong>. The first build is what proves the
       boot chain, the Arabic desktop and the installer.</p>
 
     <h2 id="faq">FAQ</h2>
     <dl class="faq">
-      <dt>Is DEEPLINUX a new distribution?</dt>
+      <dt>Is DEEPLINUX OS a new distribution?</dt>
       <dd>It is a complete, bootable system built from upstream open-source packages, with its own
         identity, its own Arabic layer and its own build pipeline. The tools are not rewritten:
         they are curated, documented in Arabic and shipped together.</dd>
@@ -420,13 +425,19 @@ sudo ./deeplinux-build.sh --verbose
       <dt>Does it phone home?</dt>
       <dd>No telemetry, no account, no licence server.</dd>
     </dl>
+
+    <h2 id="trademark">Trademark</h2>
+    <p>Linux® is the registered trademark of Linus Torvalds in the U.S. and other countries.
+      The registered trademark Linux® is used pursuant to a sublicense from the Linux Foundation,
+      the exclusive licensee of Linus Torvalds, owner of the mark on a world-wide basis.
+      <em>The sublicense application is pending.</em></p>
   </div>
 </section>
 """ + FOOT
 
 
 def download_page(cat):
-    return head("Download — DEEPLINUX", "Download DEEPLINUX, verify it, and write it to a USB "
+    return head("Download — DEEPLINUX OS", "Download DEEPLINUX OS, verify it, and write it to a USB "
                 "stick.", active="download.html") + f"""
 <section class="wrap page-head">
   <h1>Download</h1>
@@ -664,6 +675,7 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:44px 0}
 .foot-links a:hover{color:var(--txt)}
 .foot-meta{text-align:right;color:var(--dim2);font-size:12px;display:grid;gap:6px}
 .foot-meta strong{color:var(--dim)}
+.foot-meta .trademark{font-size:11.5px;line-height:1.65;opacity:.7;max-width:46ch}
 
 @media(max-width:980px){
   .hero-logo{display:none}

@@ -39,11 +39,12 @@ jobs:
 
     steps:
       - name: Show environment
+        # مفيش procps في صورة Kali فـ`free` بيرجع 127 — بنقرا /proc مباشرة.
         run: |
-          cat /etc/os-release | head -3
-          df -h /
-          nproc
-          free -m
+          cat /etc/os-release | head -3 || true
+          df -h / || true
+          nproc || true
+          head -3 /proc/meminfo || true
 
       - name: Free disk space
         # الـrunner الافتراضي فيه ~14GB فاضي، والبناء محتاج أكتر.

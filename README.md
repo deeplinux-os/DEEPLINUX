@@ -70,6 +70,13 @@ uploads it with a SHA-256 checksum. Details in [`docs/BUILD.md`](docs/BUILD.md).
   authors.
 - Cairo font: SIL Open Font License 1.1.
 
-**Trademark note:** `Linux®` is a registered trademark of Linus Torvalds. Any distribution
-using the word "Linux" in its name needs a sublicence from the Linux Mark Institute. This is a
-release-time requirement, not a build-time one.
+**Trademark:** `Linux®` is the registered trademark of Linus Torvalds in the U.S. and other
+countries. A distribution that uses the word "Linux" in its name needs a sublicense from the
+Linux Foundation (Linux Mark Institute), and the sublicense requires this line on the
+documentation and the website:
+
+> The registered trademark Linux® is used pursuant to a sublicense from the Linux Foundation,
+> the exclusive licensee of Linus Torvalds, owner of the mark on a world-wide basis.
+
+The sublicense application is submitted; until it is granted, the line appears on the docs and
+the site footer marked as pending. It is deliberately not on the boot screens.

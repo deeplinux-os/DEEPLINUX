@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Documentation — DEEPLINUX</title>
-<meta name="description" content="Install DEEPLINUX, use the der3 toolkit and build the image yourself.">
+<title>Documentation — DEEPLINUX OS</title>
+<meta name="description" content="Install DEEPLINUX OS, use the der3 toolkit and build the image yourself.">
 <meta name="theme-color" content="#07060D">
-<meta property="og:title" content="Documentation — DEEPLINUX">
-<meta property="og:description" content="Install DEEPLINUX, use the der3 toolkit and build the image yourself.">
+<meta property="og:title" content="Documentation — DEEPLINUX OS">
+<meta property="og:description" content="Install DEEPLINUX OS, use the der3 toolkit and build the image yourself.">
 <meta property="og:image" content="assets/wallpaper.png">
 <link rel="icon" href="assets/logo-256.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,14 +24,14 @@
       <span>DEEPLINUX</span>
     </a>
     <nav><a href="index.html">Overview</a><a href="tools.html">Tools</a><a href="docs.html" class=active>Documentation</a><a href="download.html">Download</a></nav>
-    <a class="nav-cta" href="download.html">Get DEEPLINUX</a>
+    <a class="nav-cta" href="download.html">Get DEEPLINUX OS</a>
     <button class="burger" aria-label="Menu">≡</button>
   </div>
 </header>
 
 <section class="wrap page-head">
   <h1>Documentation</h1>
-  <p class="lede">Everything you need to run DEEPLINUX, use the toolkit and build the image
+  <p class="lede">Everything you need to run DEEPLINUX OS, use the toolkit and build the image
     yourself.</p>
 </section>
 
@@ -42,6 +42,7 @@
     <a href="#first-boot">First boot</a>
     <a href="#toolkit">Using der3</a>
     <a href="#build">Build the image</a>
+    <a href="#trademark">Trademark</a>
     <a href="#status">Project status</a>
     <a href="#faq">FAQ</a>
   </aside>
@@ -52,7 +53,7 @@
       <li>A 64-bit x86 machine with at least 4 GB of RAM (8 GB for heavy tooling).</li>
       <li>A USB stick of 8 GB or more.</li>
       <li>UEFI or legacy BIOS — both are supported.</li>
-      <li>An existing Linux or Windows machine to write the stick from.</li>
+      <li>An existing Linux® or Windows machine to write the stick from.</li>
     </ul>
 
     <h2 id="install">Install to a USB stick</h2>
@@ -99,14 +100,14 @@ sudo ./deeplinux-build.sh --verbose
     <p>Expect 60–120 minutes for a full image, and about 20 GB of free disk space.</p>
 
     <h2 id="status">Project status</h2>
-    <p>DEEPLINUX 1.0 is <strong>pre-release</strong>. The build project, the branding, the
+    <p>DEEPLINUX OS 1.0 is <strong>pre-release</strong>. The build project, the branding, the
       Arabic layer and the toolkit are complete and covered by automated tests, but
       <strong>no image has been built and booted yet</strong>. The first build is what proves the
       boot chain, the Arabic desktop and the installer.</p>
 
     <h2 id="faq">FAQ</h2>
     <dl class="faq">
-      <dt>Is DEEPLINUX a new distribution?</dt>
+      <dt>Is DEEPLINUX OS a new distribution?</dt>
       <dd>It is a complete, bootable system built from upstream open-source packages, with its own
         identity, its own Arabic layer and its own build pipeline. The tools are not rewritten:
         they are curated, documented in Arabic and shipped together.</dd>
@@ -119,6 +120,12 @@ sudo ./deeplinux-build.sh --verbose
       <dt>Does it phone home?</dt>
       <dd>No telemetry, no account, no licence server.</dd>
     </dl>
+
+    <h2 id="trademark">Trademark</h2>
+    <p>Linux® is the registered trademark of Linus Torvalds in the U.S. and other countries.
+      The registered trademark Linux® is used pursuant to a sublicense from the Linux Foundation,
+      the exclusive licensee of Linus Torvalds, owner of the mark on a world-wide basis.
+      <em>The sublicense application is pending.</em></p>
   </div>
 </section>
 
@@ -127,7 +134,7 @@ sudo ./deeplinux-build.sh --verbose
     <div class="foot-brand">
       <img src="assets/logo.png" alt="">
       <div>
-        <strong>DEEPLINUX</strong>
+        <strong>DEEPLINUX OS</strong>
         <span>GO DEEP. THINK BEYOND.</span>
       </div>
     </div>
@@ -138,7 +145,11 @@ sudo ./deeplinux-build.sh --verbose
     </div>
     <div class="foot-meta">
       <p>Created and developed by <strong>Abdelfatah Abdelhamed</strong>.</p>
-      <p>Free and open source. Linux® is a registered trademark of Linus Torvalds.</p>
+      <p>Free and open source. Linux® is the registered trademark of Linus Torvalds in the U.S.
+        and other countries.</p>
+      <p class="trademark">The registered trademark Linux® is used pursuant to a sublicense from
+        the Linux Foundation, the exclusive licensee of Linus Torvalds, owner of the mark on a
+        world-wide basis. <em>Sublicense application pending.</em></p>
     </div>
   </div>
 </footer>
