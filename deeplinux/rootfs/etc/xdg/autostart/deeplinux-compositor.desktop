@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=DEEPLINUX compositor
+Name[ar]=مركّب DEEPLINUX
+Comment=Real background blur for the notification glass
+Comment[ar]=بلور حقيقي لزجاج الإشعارات
+Exec=picom --config /etc/xdg/picom.conf
+Icon=preferences-desktop-display
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

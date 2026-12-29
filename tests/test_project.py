@@ -436,6 +436,104 @@ class WorkflowTest(unittest.TestCase):
         self.assertTrue(any("disk" in n.lower() for n in names))
 
 
+class NotificationGlassTest(Prepared):
+    """الزجاج لازم يكون مركّب حقيقي شغال، مش شفافية مرسومة."""
+
+    def test_compositor_blur_is_real(self):
+        conf = open(os.path.join(CHROOT, "etc/xdg/picom.conf"), encoding="utf-8").read()
+        self.assertIn('backend = "glx"', conf)
+        self.assertIn("blur-background = true", conf)
+        self.assertIn('blur-method = "dual_kawase"', conf)
+        self.assertRegex(conf, r"blur-strength\s*=\s*[1-9]")
+        self.assertRegex(conf, r"corner-radius\s*=\s*[1-9]")
+        auto = os.path.join(CHROOT, "etc/xdg/autostart/deeplinux-compositor.desktop")
+        self.assertTrue(os.path.isfile(auto))
+        self.assertIn("picom --config /etc/xdg/picom.conf", open(auto, encoding="utf-8").read())
+
+    def test_notification_daemon_config(self):
+        xml = open(os.path.join(CHROOT, "etc/xdg/xfce4/xfce4-notifyd.xml"), encoding="utf-8").read()
+        self.assertIn('value="top-right"', xml)
+        self.assertIn('name="theme"', xml)
+        pkgs = open(os.path.join(ROOT, "kali-config/variant-deeplinux/package-lists/deeplinux.list.chroot"),
+                    encoding="utf-8").read().split()
+        for want in ("picom", "xfce4-notifyd", "libnotify-bin"):
+            self.assertIn(want, pkgs)
+
+    def test_design_renders_exist(self):
+        d = os.path.join(ROOT, "deeplinux/branding/os-previews-notify")
+        for name in ("notifications-dark-1600x1000.png", "notifications-light-1600x1000.png",
+                     "notifications-over-content-1280x800.png"):
+            self.assertTrue(os.path.isfile(os.path.join(d, name)), name)
+
+
+class GraphicsTest(Prepared):
+    """كروت الشاشة: تغطية، كشف حقيقي، ومسار أمان مش افتراض."""
+
+    def _detect(self):
+        import importlib.util
+        import shutil
+        import tempfile
+        # بننسخ الملف لمجلد مؤقت عشان الاستيراد مايسيبش __pycache__ جوه شجرة الصورة
+        src = os.path.join(CHROOT, "usr/local/bin/dl-hwdetect")
+        tmp = tempfile.mkdtemp()
+        path = os.path.join(tmp, "dl-hwdetect")
+        shutil.copyfile(src, path)
+        spec = importlib.util.spec_from_loader(
+            "dl_hwdetect", importlib.machinery.SourceFileLoader("dl_hwdetect", path))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    def test_packages_cover_the_vendors(self):
+        pkgs = open(os.path.join(ROOT, "kali-config/variant-deeplinux/package-lists/deeplinux.list.chroot"),
+                    encoding="utf-8").read().split()
+        for want in ("mesa-vulkan-drivers", "mesa-utils", "xserver-xorg-video-intel",
+                     "xserver-xorg-video-amdgpu", "xserver-xorg-video-nouveau",
+                     "xserver-xorg-video-vesa", "xserver-xorg-video-fbdev",
+                     "firmware-amd-graphics", "nvidia-detect", "firmware-misc-nonfree",
+                     "firmware-linux-nonfree"):
+            self.assertIn(want, pkgs)
+
+    def test_detection_on_real_pci_ids(self):
+        d = self._detect()
+        # Intel Haswell integrated graphics, driver loaded
+        intel = d.classify("8086", "0a16", "030000", "i915")
+        self.assertEqual(intel["status"], "working")
+        self.assertIn("Intel", intel["name"])
+        # AMD Navi 23 with amdgpu
+        amd = d.classify("1002", "73ff", "030000", "amdgpu")
+        self.assertEqual(amd["status"], "working")
+        self.assertIn("AMD", amd["name"])
+        # NVIDIA GA106 on nouveau: desktop works, and it says what to do for 3D
+        nv = d.classify("10de", "2504", "030000", "nouveau")
+        self.assertEqual(nv["status"], "working")
+        self.assertIn("nvidia-detect", nv["detail"])
+        # NVIDIA with no driver loaded must say so, not pretend
+        nv2 = d.classify("10de", "2504", "030000", "")
+        self.assertEqual(nv2["status"], "needs-driver")
+        # a WiFi card with no driver
+        wifi = d.classify("14e4", "43a0", "028000", "")
+        self.assertEqual(wifi["kind"], "wifi")
+        self.assertEqual(wifi["status"], "needs-driver")
+        # audio and ethernet are recognised too
+        self.assertEqual(d.classify("8086", "a170", "040300", "snd_hda_intel")["kind"], "audio")
+        self.assertEqual(d.classify("10ec", "8168", "020000", "r8169")["kind"], "ethernet")
+
+    def test_safe_graphics_boot_entry_exists(self):
+        cfg = open(os.path.join(ROOT, "deeplinux/branding/grub/grub.cfg"), encoding="utf-8").read()
+        self.assertIn("safe graphics", cfg)
+        self.assertIn("nomodeset", cfg)
+        # لازم يكون مسار إقلاع كامل، مش تعليق
+        self.assertRegex(cfg, r"menuentry \"[^\"]*safe graphics[^\"]*\" \{[^}]*nomodeset")
+
+    def test_detector_is_autostarted_once(self):
+        auto = os.path.join(CHROOT, "etc/xdg/autostart/deeplinux-hwdetect.desktop")
+        self.assertTrue(os.path.isfile(auto))
+        txt = open(auto, encoding="utf-8").read()
+        self.assertIn("--first-run", txt)
+        self.assertIn("/usr/local/bin/dl-hwdetect", txt)
+
+
 class UpdatesTest(Prepared):
     """التحديثات: تنزيل تلقائي، إشعار بيفضل لحد التثبيت، وتثبيت بقرار المستخدم."""
 

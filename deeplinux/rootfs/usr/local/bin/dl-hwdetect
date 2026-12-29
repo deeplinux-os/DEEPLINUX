@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""DEEPLINUX OS 1.0 — كشف العتاد.
+
+بيقرا أرقام PCI الحقيقية من /sys، ويقول لكل قطعة: إيه هي، ودرايفرها شغال ولا لأ.
+مفيش تخمين: لو الدرايفر مش متحمّل، بيقول "محتاج درايفر" ومش بيدّعي إنه شغال.
+
+    dl-hwdetect              اطبع التقرير في الترمنال
+    dl-hwdetect --gui        اعرضه في نافذة
+    dl-hwdetect --first-run  شغّله مرة واحدة أول دخول (بيبص على علامة في البيت)
+"""
+import glob
+import json
+import os
+import subprocess
+import sys
+
+SYS = os.environ.get("DL_HWDETECT_SYS", "/sys")
+
+VENDORS = {
+    "8086": "Intel", "1002": "AMD/ATI", "10de": "NVIDIA", "14e4": "Broadcom",
+    "168c": "Qualcomm Atheros", "10ec": "Realtek", "14c3": "MediaTek",
+    "8087": "Intel", "1af4": "Red Hat (virtio)", "1b36": "Red Hat (virtio)",
+    "15ad": "VMware", "1234": "QEMU/Bochs",
+}
+
+CLASSES = {
+    "0300": "graphics", "0302": "graphics-3d", "0380": "display-other",
+    "0403": "audio", "0401": "audio", "0280": "wifi", "0282": "wifi",
+    "0200": "ethernet", "0d11": "bluetooth",
+}
+
+# عائلات كروت الشاشة اللي بنعرف نحددها بالاسم من رقم الجهاز.
+GPU_FAMILIES = {
+    "8086": "Intel integrated graphics",
+    "1002": "AMD Radeon",
+    "10de": "NVIDIA",
+    "15ad": "VMware SVGA",
+    "1234": "QEMU standard VGA",
+}
+
+NEEDS_DRIVER_NOTE = {
+    "10de": "nouveau بيشغّل سطح المكتب. للـ3D الكامل: nvidia-detect بيقول أي درايفر مناسب لكارتك.",
+    "14e4": "بعض كروت Broadcom محتاجة firmware-brcm80211 — متثبّت في الصورة.",
+    "168c": "ath9k/ath10k في النواة — الفيرموير متثبّت في الصورة.",
+    "10ec": "rtl8xxxu/rtw88 في النواة — الفيرموير متثبّت في الصورة.",
+    "14c3": "mt76 في النواة — الفيرموير متثبّت في الصورة.",
+}
+
+
+def read(path, default=""):
+    try:
+        return open(path, encoding="utf-8", errors="replace").read().strip()
+    except OSError:
+        return default
+
+
+def driver_of(dev_path):
+    link = os.path.join(dev_path, "driver")
+    if os.path.islink(link):
+        return os.path.basename(os.path.realpath(link))
+    return ""
+
+
+def classify(vendor, device, cls, driver):
+    """من أرقام PCI لوصف مفهوم. دالة نقية عشان تتست من غير جهاز حقيقي."""
+    vendor = (vendor or "").lower()
+    cls = (cls or "")[:4]
+    kind = CLASSES.get(cls, "other")
+    name = VENDORS.get(vendor, f"vendor {vendor or '????'}")
+    family = GPU_FAMILIES.get(vendor, "")
+    if kind.startswith("graphics") and family:
+        name = f"{family} ({name})" if family != name else name
+    if kind == "other":
+        return {"kind": kind, "name": name, "driver": driver, "status": "ignored",
+                "detail": "قطعة مش من نوع بنعرضه"}
+    if driver:
+        status, detail = "working", f"الدرايفر: {driver}"
+        if vendor == "10de" and driver == "nouveau":
+            detail += " — " + NEEDS_DRIVER_NOTE["10de"]
+    else:
+        status = "needs-driver"
+        detail = "مفيش درايفر متحمّل"
+        if vendor in NEEDS_DRIVER_NOTE:
+            detail += " — " + NEEDS_DRIVER_NOTE[vendor]
+    return {"kind": kind, "name": name, "driver": driver, "status": status,
+            "detail": detail, "vendor": vendor, "device": (device or "").lower()}
+
+
+def scan():
+    found = []
+    for dev_path in sorted(glob.glob(os.path.join(SYS, "bus/pci/devices/*"))):
+        vendor = read(os.path.join(dev_path, "vendor"))
+        device = read(os.path.join(dev_path, "device"))
+        cls = read(os.path.join(dev_path, "class"))
+        if not vendor:
+            continue
+        info = classify(vendor.replace("0x", ""), device.replace("0x", ""), cls.replace("0x", ""),
+                        driver_of(dev_path))
+        info["pci"] = os.path.basename(dev_path)
+        found.append(info)
+    return [f for f in found if f["status"] != "ignored"]
+
+
+def nvidia_advice():
+    if not any(os.path.exists(p) for p in ("/usr/bin/nvidia-detect", "/usr/sbin/nvidia-detect")):
+        return None
+    try:
+        p = subprocess.run(["nvidia-detect"], capture_output=True, text=True, timeout=60)
+        return (p.stdout or p.stderr).strip()
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def report(items):
+    lines = []
+    if not items:
+        lines.append("مفيش قطع PCI معروفة اتلقت.")
+    for it in items:
+        mark = {"working": "✓ شغال", "needs-driver": "✗ محتاج درايفر"}.get(it["status"], "?")
+        lines.append(f"{mark}  {it['name']}  [{it.get('pci','')} "
+                     f"{it.get('vendor','')}:{it.get('device','')}]")
+        lines.append(f"      {it['detail']}")
+    if any(it["name"].startswith("NVIDIA") for it in items):
+        adv = nvidia_advice()
+        if adv:
+            lines.append("")
+            lines.append("nvidia-detect بيقول:")
+            lines.extend("  " + l for l in adv.splitlines())
+    return "\n".join(lines)
+
+
+def gui(items):
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gtk
+    except Exception:  # noqa: BLE001
+        print(report(items))
+        print("\n(GTK مش متاح — التقرير اتعرض في الترمنال)")
+        return 0
+    win = Gtk.Window(title="DEEPLINUX — كشف العتاد")
+    win.set_default_size(720, 480)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    box.set_border_width(16)
+    for it in items:
+        row = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        title = Gtk.Label(xalign=0)
+        colour = "#5ee08a" if it["status"] == "working" else "#ff8a5c"
+        word = "شغال" if it["status"] == "working" else "محتاج درايفر"
+        title.set_markup(f"<b>{GLib_escape(it['name'])}</b> — <span foreground='{colour}'>{word}</span>")
+        row.pack_start(title, False, False, 0)
+        detail = Gtk.Label(xalign=0)
+        detail.set_line_wrap(True)
+        detail.set_text(it["detail"])
+        row.pack_start(detail, False, False, 0)
+        box.pack_start(row, False, False, 0)
+    if any(it["name"].startswith("NVIDIA") for it in items):
+        adv = nvidia_advice()
+        if adv:
+            lbl = Gtk.Label(xalign=0)
+            lbl.set_line_wrap(True)
+            lbl.set_text("nvidia-detect:\n" + adv)
+            box.pack_start(lbl, False, False, 8)
+    scroll = Gtk.ScrolledWindow()
+    scroll.add(box)
+    win.add(scroll)
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    Gtk.main()
+    return 0
+
+
+def GLib_escape(text):
+    return (text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
+
+
+def first_run(items):
+    marker = os.path.expanduser("~/.config/deeplinux/hwdetect-shown")
+    if os.path.exists(marker):
+        return 0
+    os.makedirs(os.path.dirname(marker), exist_ok=True)
+    rc = gui(items)
+    open(marker, "w", encoding="utf-8").write("shown\n")
+    return rc
+
+
+def main(argv):
+    items = scan()
+    if "--json" in argv:
+        print(json.dumps(items, ensure_ascii=False, indent=2))
+        return 0
+    if "--gui" in argv:
+        return gui(items)
+    if "--first-run" in argv:
+        return first_run(items)
+    print(report(items))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

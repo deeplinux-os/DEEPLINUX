@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=DEEPLINUX hardware check
+Name[ar]=فحص عتاد DEEPLINUX
+Comment=Shows once what your graphics, WiFi and audio are and what needs a driver
+Comment[ar]=بيوريك مرة واحدة كارت الشاشة والوايفاي والصوت وإيه اللي محتاج درايفر
+Exec=/usr/local/bin/dl-hwdetect --first-run
+Icon=computer
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

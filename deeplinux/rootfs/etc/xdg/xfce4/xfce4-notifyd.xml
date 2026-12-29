@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DEEPLINUX — إشعارات: الثيم والمدة. الزجاج نفسه بيجي من picom. -->
+<channel name="xfce4-notifyd" version="1.0">
+  <property name="theme" type="string" value="DeeplinuxGlass"/>
+  <property name="expire-timeout" type="int" value="6"/>
+  <property name="notify-location" type="string" value="top-right"/>
+  <property name="primary-monitor" type="string" value="0"/>
+  <property name="do-not-disturb" type="bool" value="false"/>
+  <property name="log-level" type="string" value="1"/>
+</channel>

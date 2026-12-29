@@ -597,6 +597,54 @@
   "firmware-linux-nonfree": {
    "version": "20261019-1",
    "area": "non-free-firmware"
+  },
+  "mesa-vulkan-drivers": {
+   "version": "26.3.2-2",
+   "area": "main"
+  },
+  "mesa-utils": {
+   "version": "9.0.0-2",
+   "area": "main"
+  },
+  "xserver-xorg-video-intel": {
+   "version": "2:2.99.917+git20210115-1",
+   "area": "main"
+  },
+  "xserver-xorg-video-amdgpu": {
+   "version": "25.0.0-1",
+   "area": "main"
+  },
+  "xserver-xorg-video-nouveau": {
+   "version": "1:1.0.18-1",
+   "area": "main"
+  },
+  "xserver-xorg-video-vesa": {
+   "version": "1:2.6.0-2",
+   "area": "main"
+  },
+  "xserver-xorg-video-fbdev": {
+   "version": "1:0.5.0-2",
+   "area": "main"
+  },
+  "firmware-amd-graphics": {
+   "version": "20261019-",
+   "area": "non-free-firmware"
+  },
+  "nvidia-detect": {
+   "version": "550.",
+   "area": "non-free-firmware"
+  },
+  "picom": {
+   "version": "13-1",
+   "area": "main"
+  },
+  "xfce4-notifyd": {
+   "version": "0.9.7-2",
+   "area": "main"
+  },
+  "libnotify-bin": {
+   "version": "0.8.9-1",
+   "area": "main"
   }
  },
  "supplemented_from": "pkg.kali.org (per-package pages), checked 2026-12-30 for the firewall and AppArmor packages"
