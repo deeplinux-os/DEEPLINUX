@@ -23,6 +23,14 @@ on:
       - "build.sh"
       - "tools/**"
       - ".github/workflows/build-iso.yml"
+    # Design renders, site pages and docs never reach the image, so a commit that
+    # only touches them must not queue (and therefore replace) a real build run.
+    paths-ignore:
+      - "deeplinux/branding/os-previews*/**"
+      - "tools/render_*.py"
+      - "site/**"
+      - "docs/**"
+      - "**/*.md"
 
 concurrency:
   group: deeplinux-iso-${{ github.ref }}
