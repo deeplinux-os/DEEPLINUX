@@ -168,7 +168,7 @@ jobs:
           git config user.email "bot@deeplinux.local"
           git add screenshots/boot
           git commit -m "boot test screenshots (run ${{ github.run_number }})" || echo "nothing to commit"
-          git push || echo "push failed"
+          git push
 
       - uses: actions/upload-artifact@v4
         if: always()
