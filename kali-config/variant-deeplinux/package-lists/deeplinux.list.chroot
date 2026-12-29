@@ -21,7 +21,7 @@ keyboard-configuration
 plymouth
 plymouth-themes
 lightdm
-lightdm-gtk-greeter
+slick-greeter
 
 ## الواجهة والمتصفح
 python3

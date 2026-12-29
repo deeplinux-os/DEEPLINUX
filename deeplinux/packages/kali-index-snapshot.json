@@ -424,6 +424,10 @@
   "hicolor-icon-theme": {
    "version": "0.18-2",
    "area": "main"
+  },
+  "slick-greeter": {
+   "version": "2.2.13-1",
+   "area": "main"
   }
  }
 }

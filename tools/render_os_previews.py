@@ -288,7 +288,17 @@ def apps():
            fill=(58, 42, 106) if i == 0 else (26, 21, 42), outline=LINE, width=1)
         ar(d, (x - wid / 2, box[1] + 118), c, f(11), INK if i == 0 else DIM, "mm")
         x -= wid + 8
-    tiles = [('terminal', 'الطرفية'), ('firefox', 'فايرفوكس'), ('files', 'الملفات'), ('editor', 'محرر النصوص'), ('settings', 'الإعدادات'), ('network', 'الشبكة'), ('software', 'البرمجيات'), ('logs', 'السجلات'), ('burpsuite', 'بيرب سويت'), ('wireshark', 'وايرشارك'), ('nmap', 'إن ماب'), ('metasploit', 'ميتاسبلويت'), ('ghidra', 'جيدرا'), ('zaproxy', 'زد إيه بي'), ('autopsy', 'أوتوبسي'), ('sqlmap', 'سيكول ماب'), ('python', 'بايثون'), ('git', 'جيت'), ('code', 'كود'), ('monitor', 'مراقب النظام'), ('archive', 'الأرشيف'), ('updates', 'التحديثات'), ('users', 'المستخدمون'), ('power', 'الطاقة'), ('mail', 'البريد'), ('tor', 'تور'), ('wifi', 'الواي فاي'), ('firewall', 'الجدار الناري'), ('dev', 'التطوير'), ('internet', 'الإنترنت'), ('graphics', 'الرسومات'), ('system', 'النظام')]
+    tiles = [('terminal', 'Terminal'), ('firefox', 'Firefox'), ('files', 'Files'),
+             ('editor', 'Text Editor'), ('settings', 'Settings'), ('network', 'Network'),
+             ('software', 'Software'), ('logs', 'Logs'),
+             ('burpsuite', 'Burp Suite'), ('wireshark', 'Wireshark'), ('nmap', 'nmap'),
+             ('metasploit', 'Metasploit'), ('ghidra', 'Ghidra'), ('zaproxy', 'ZAP'),
+             ('autopsy', 'Autopsy'), ('sqlmap', 'sqlmap'),
+             ('python', 'Python'), ('git', 'Git'), ('code', 'Code'),
+             ('monitor', 'System Monitor'), ('archive', 'Archives'), ('updates', 'Updates'),
+             ('users', 'Users'), ('power', 'Power'), ('mail', 'Mail'), ('tor', 'Tor'),
+             ('wifi', 'Wi-Fi'), ('firewall', 'Firewall'), ('dev', 'Development'),
+             ('internet', 'Internet'), ('graphics', 'Graphics'), ('system', 'System')]
     cols = 8
     gw = (box[2] - box[0] - 40) / cols
     y0 = box[1] + 150

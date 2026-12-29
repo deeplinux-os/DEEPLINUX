@@ -207,14 +207,22 @@ class BootChainTest(Prepared):
         pd = open(os.path.join(CHROOT, "etc/plymouth/plymouthd.conf"), encoding="utf-8").read()
         self.assertIn("Theme=deeplinux", pd)
 
-    def test_lightdm_background_exists(self):
-        conf = open(os.path.join(CHROOT, "etc/lightdm/lightdm-gtk-greeter.conf"),
+    def test_login_screen_is_configured(self):
+        conf = open(os.path.join(CHROOT, "etc/lightdm/slick-greeter.conf"),
                     encoding="utf-8").read()
         m = re.search(r"^background=(.+)$", conf, re.M)
         self.assertIsNotNone(m)
         self.assertTrue(os.path.isfile(os.path.join(CHROOT, m.group(1).lstrip("/"))),
                         "خلفية شاشة الدخول مش موجودة")
-        self.assertIn("Cairo", conf)
+        for needle in ("default-user-image=/usr/share/pixmaps/deeplinux.png",
+                       "logo=/usr/share/pixmaps/deeplinux.png",
+                       "icon-theme-name=Papirus-Dark",
+                       "show-session=true",
+                       "show-language=true"):
+            self.assertIn(needle, conf)
+        dm = open(os.path.join(CHROOT, "etc/lightdm/lightdm.conf"), encoding="utf-8").read()
+        self.assertIn("greeter-session=slick-greeter", dm)
+        self.assertIn("allow-guest=false", dm)
 
     def test_xfce_wallpaper_exists(self):
         p = os.path.join(CHROOT, "etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml")
@@ -527,6 +535,31 @@ class IconsAndTerminalTest(Prepared):
         for ctx in ("apps", "places", "actions", "status", "panel", "mimetypes", "devices"):
             self.assertIn(ctx, snap["contexts"])
         self.assertIn("wireshark", snap["gui_icons_present"])
+
+
+class NamingRuleTest(Prepared):
+    """أسماء الأدوات أوامر: تفضل لاتيني في الوضع العربي، والترجمة للوصف والواجهة بس."""
+
+    ARABIC = re.compile(r"[\u0600-\u06FF]")
+
+    def test_preview_tool_tiles_are_latin(self):
+        src = open(os.path.join(ROOT, "tools", "render_os_previews.py"),
+                   encoding="utf-8").read()
+        block = re.search(r"tiles = \[\(.*?\)\]\n", src, re.S).group(0)
+        labels = re.findall(r"'([^']*)'\)", block)
+        self.assertGreaterEqual(len(labels), 30)
+        for label in labels:
+            self.assertIsNone(self.ARABIC.search(label), f"اسم أداة متعرّب: {label}")
+
+    def test_der3_keeps_tool_ids_latin_in_arabic(self):
+        env = dict(os.environ, DER3_LANG="ar", DER3_CATALOG=os.path.join(
+            CHROOT, "usr/share/der3/catalog/der3-catalog.json"))
+        r = py(os.path.join(CHROOT, "usr/local/bin/der3"), "cats", env=env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        tool_lines = [l for l in r.stdout.splitlines() if "nmap" in l or "sqlmap" in l]
+        self.assertTrue(tool_lines)
+        for line in tool_lines:
+            self.assertIsNone(self.ARABIC.search(line), line)
 
 
 class TerminalShowpieceTest(Prepared):
