@@ -1,0 +1,45 @@
+#!/bin/bash
+# DEEPLINUX 1.0 — سجل أجهزة USB / USB device record.
+# كل توصيل أو فصل بيتكتب في اللوج: مين، إمتى، وإيه نوعه.
+# الاستخدام: dl-usb-log add <devpath> | dl-usb-log --list [n]
+set -u
+LOG="${DL_USB_LOG:-/var/log/deeplinux/usb.log}"
+
+describe() {
+    local dev="$1" vid pid product manufacturer serial driver
+    vid=$(cat "$dev/idVendor" 2>/dev/null)
+    pid=$(cat "$dev/idProduct" 2>/dev/null)
+    product=$(cat "$dev/product" 2>/dev/null)
+    manufacturer=$(cat "$dev/manufacturer" 2>/dev/null)
+    serial=$(cat "$dev/serial" 2>/dev/null)
+    driver=$(basename "$(readlink -f "$dev/driver" 2>/dev/null)" 2>/dev/null)
+    printf '%s %s | %s %s | %s | serial=%s | driver=%s' \
+        "${vid:-----}" "${pid:-----}" "${manufacturer:-unknown}" "${product:-unknown}" \
+        "$(basename "$dev")" "${serial:-none}" "${driver:-none}"
+}
+
+record() {
+    local dev="$1" action="$2"
+    [ -d "$dev" ] || exit 0
+    mkdir -p "$(dirname "$LOG")" 2>/dev/null
+    printf '%s | %s | %s\n' "$(date -Is)" "$action" "$(describe "$dev")" >> "$LOG"
+}
+
+case "${1:---list}" in
+    add|remove)
+        # udev بيبعت DEVPATH؛ بنقبل المسار كامل كمان
+        dev="${2:-${DEVPATH:-}}"
+        [ -n "$dev" ] || exit 0
+        case "$dev" in /sys/*) ;; *) dev="/sys$dev" ;; esac
+        record "$dev" "$1"
+        ;;
+    --list|list)
+        n="${2:-20}"
+        if [ -f "$LOG" ]; then tail -n "$n" "$LOG"; else echo ""; fi
+        ;;
+    --path) echo "$LOG" ;;
+    *)
+        echo "usage: dl-usb-log add|remove <sysfs devpath> | --list [n]" >&2
+        exit 2
+        ;;
+esac

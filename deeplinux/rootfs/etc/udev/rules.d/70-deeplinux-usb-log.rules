@@ -1,0 +1,3 @@
+# DEEPLINUX 1.0 — تسجيل أجهزة USB (توصيل/فصل). تسجيل فقط، مش منع.
+ACTION=="add", SUBSYSTEM=="usb", RUN+="/usr/local/bin/dl-usb-log add %S%{DEVPATH}"
+ACTION=="remove", SUBSYSTEM=="usb", RUN+="/usr/local/bin/dl-usb-log remove %S%{DEVPATH}"

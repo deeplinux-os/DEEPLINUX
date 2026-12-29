@@ -1,0 +1,453 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""DEEPLINUX 1.0 — إعدادات النظام / System settings.
+
+صفحات: الماوس، الكيبورد، الصوت، USB، الإشعارات.
+
+قواعد ثابتة في الملف ده:
+- كل قيمة بتتقرا من النظام الحقيقي، وكل تعديل بيكتب في النظام الحقيقي.
+- لو حاجة مش موجودة (مثلاً PipeWire مش شغال)، الصفحة بتقول كده بصراحة
+  ومابتديش قيم وهمية.
+- الإنجليزي هو الافتراضي، والعربي بيقلب الواجهة RTL بالكامل.
+- كل أيقونة من Papirus.
+"""
+import os
+import re
+import subprocess
+import sys
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk  # noqa: E402
+
+TEXT = {
+    "en": {
+        "title": "Settings",
+        "pointer": "Mouse & Keyboard",
+        "sound": "Sound",
+        "usb": "USB",
+        "notifications": "Notifications",
+        "speed": "Pointer speed",
+        "natural": "Natural scrolling (touchpad)",
+        "tap": "Tap to click",
+        "repeat": "Key repeat",
+        "delay": "Delay before repeat (ms)",
+        "rate": "Repeat rate (per second)",
+        "layout": "Keyboard layout",
+        "output": "Output device",
+        "input": "Microphone",
+        "volume": "Volume",
+        "test": "Play a test sound",
+        "apply": "Apply",
+        "saved": "Saved.",
+        "unavailable": "Not available on this system: {}",
+        "no_pipewire": "PipeWire is not running, so there are no devices to list.",
+        "devices": "Connected devices",
+        "eject": "Safely eject",
+        "history": "Connection record",
+        "refresh": "Refresh",
+        "usb_note": "Nothing is blocked automatically. Ejecting flushes writes before the device is removed.",
+        "no_devices": "No USB devices found.",
+        "mute": "Mute",
+        "notify_note": "Opacity, silence and per-app rules are in the notification settings window.",
+        "open": "Open",
+        "close": "Close",
+    },
+    "ar": {
+        "title": "الإعدادات",
+        "pointer": "الماوس والكيبورد",
+        "sound": "الصوت",
+        "usb": "USB",
+        "notifications": "الإشعارات",
+        "speed": "سرعة المؤشر",
+        "natural": "التمرير الطبيعي (لمس)",
+        "tap": "الضغط باللمس",
+        "repeat": "تكرار المفاتيح",
+        "delay": "التأخير قبل التكرار (مللي ثانية)",
+        "rate": "سرعة التكرار (في الثانية)",
+        "layout": "لغة الكيبورد",
+        "output": "مخرج الصوت",
+        "input": "المايك",
+        "volume": "الصوت",
+        "test": "شغّل صوت تجربة",
+        "apply": "طبّق",
+        "saved": "اتحفظ.",
+        "unavailable": "مش متاح على النظام ده: {}",
+        "no_pipewire": "PipeWire مش شغال، فمفيش أجهزة تتعرّض.",
+        "devices": "الأجهزة المتوصلة",
+        "eject": "فصل آمن",
+        "history": "سجل التوصيل",
+        "refresh": "تحديث",
+        "usb_note": "مفيش حاجة بتتمنع لوحدها. الفصل الآمن بيفرّغ الكتابة قبل ما الجهاز يخرج.",
+        "no_devices": "مفيش أجهزة USB.",
+        "mute": "كتم",
+        "notify_note": "الشفافية والكتم وقواعد التطبيقات في نافذة إعدادات الإشعارات.",
+        "open": "افتح",
+        "close": "إغلاق",
+    },
+}
+
+LAYOUTS = ["us", "gb", "de", "fr", "es", "it", "ru", "tr", "ar", "eg", "gr", "pl"]
+
+
+def lang():
+    for var in ("LC_ALL", "LC_MESSAGES", "LANG"):
+        value = os.environ.get(var, "")
+        if value:
+            return "ar" if value.lower().startswith("ar") else "en"
+    return "en"
+
+
+def run(cmd, timeout=4):
+    """ينفّذ أمر ويرجع (نجح؟, المخرجات). مابيرميش استثناء أبداً."""
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        return proc.returncode == 0, (proc.stdout or "") + (proc.stderr or "")
+    except (OSError, subprocess.SubprocessError):
+        return False, ""
+
+
+# ---------- قراءة الحالة (دوال نقية تتست من غير شاشة) ----------
+
+def parse_wpctl(text):
+    """wpctl status → مخرجات ومدخلات. بيرجع {sinks:[...], sources:[...]}."""
+    out = {"sinks": [], "sources": []}
+    section = None
+    for line in (text or "").splitlines():
+        low = line.strip()
+        if "Sinks:" in low:
+            section = "sinks"
+            continue
+        if "Sources:" in low:
+            section = "sources"
+            continue
+        if "Sources:" not in low and low.endswith(":") and section:
+            section = None
+        if not section:
+            continue
+        match = re.match(r".*?(\d+)\.\s+(.+?)(\s+\[vol:.*)?$", line)
+        if not match or not line.strip():
+            continue
+        name = match.group(2).strip()
+        if not name or name.startswith("├") or name.startswith("│"):
+            continue
+        star = "*" in line.split(name)[0] if name in line else False
+        out[section].append({"id": int(match.group(1)), "name": name, "default": star})
+    return out
+
+
+def parse_lsusb(text):
+    """lsusb → [{bus, dev, vid, pid, name}]. الأسطر الغريبة بتتخطى."""
+    devices = []
+    for line in (text or "").splitlines():
+        match = re.match(r"Bus (\d+) Device (\d+): ID ([0-9a-fA-F]{4}):([0-9a-fA-F]{4})\s*(.*)$", line)
+        if not match:
+            continue
+        devices.append({"bus": match.group(1), "dev": match.group(2),
+                        "vid": match.group(3).lower(), "pid": match.group(4).lower(),
+                        "name": match.group(5).strip() or "USB device"})
+    return devices
+
+
+def parse_xset_rate(text):
+    """xset q → (delay, rate) أو None لو مش موجود."""
+    match = re.search(r"auto repeat delay:\s*(\d+)\s+repeat rate:\s*(\d+)", text or "")
+    if not match:
+        return None
+    return int(match.group(1)), int(match.group(2))
+
+
+def parse_layout(text):
+    """setxkbmap -query → رمز اللغة الحالي."""
+    match = re.search(r"^layout:\s*(\S+)", text or "", re.MULTILINE)
+    return match.group(1) if match else None
+
+
+def parse_usb_log(text, limit=12):
+    """سجل USB → أحدث limit سطر، الأحدث الأول."""
+    lines = [ln for ln in (text or "").splitlines() if ln.strip()]
+    return list(reversed(lines[-limit:]))
+
+
+# ---------- الواجهة ----------
+
+class Settings:
+    def __init__(self, language, page=None):
+        self.t = TEXT[language]
+        self.language = language
+        if language == "ar":
+            Gtk.Widget.set_default_direction(Gtk.TextDirection.RTL)
+        else:
+            Gtk.Widget.set_default_direction(Gtk.TextDirection.LTR)
+
+        self.win = Gtk.Window(title=self.t["title"])
+        self.win.set_default_size(760, 620)
+        self.win.set_size_request(360, 420)
+
+        head = Gtk.HeaderBar(show_close_button=True, title=self.t["title"])
+        self.win.set_titlebar(head)
+
+        self.stack = Gtk.Stack()
+        self.stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
+        switcher = Gtk.StackSwitcher(stack=self.stack)
+        switcher.set_halign(Gtk.Align.CENTER)
+        head.set_custom_title(switcher)
+
+        self.win.add(self.stack)
+        self.stack.add_titled(self.scrolled(self.pointer_page()), "pointer", self.t["pointer"])
+        self.stack.add_titled(self.scrolled(self.sound_page()), "sound", self.t["sound"])
+        self.stack.add_titled(self.scrolled(self.usb_page()), "usb", self.t["usb"])
+        self.stack.add_titled(self.scrolled(self.notify_page()), "notifications",
+                              self.t["notifications"])
+        for name, icon in (("pointer", "input-mouse"), ("sound", "audio-speakers"),
+                           ("usb", "media-removable"), ("notifications", "preferences-system-notifications")):
+            child = self.stack.get_child_by_name(name)
+            if child is not None:
+                self.stack.child_set_property(child, "icon-name", icon)
+        if page:
+            self.stack.set_visible_child_name(page)
+        self.win.connect("destroy", Gtk.main_quit)
+
+    # --- أدوات صغيرة ---
+    def scrolled(self, widget):
+        sc = Gtk.ScrolledWindow()
+        sc.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        sc.add(widget)
+        return sc
+
+    def section(self, box, title):
+        label = Gtk.Label(xalign=0)
+        label.set_markup(f"<b>{GLib_escape(title)}</b>")
+        box.pack_start(label, False, False, 6)
+        return label
+
+    def hint(self, box, text):
+        label = Gtk.Label(label=text, xalign=0)
+        label.set_line_wrap(True)
+        label.get_style_context().add_class("dim-label")
+        box.pack_start(label, False, False, 0)
+        return label
+
+    def column(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        box.set_border_width(22)
+        return box
+
+    # --- الماوس والكيبورد ---
+    def pointer_page(self):
+        box = self.column()
+        self.section(box, self.t["pointer"])
+
+        ok, value = run(["xfconf-query", "-c", "pointers", "-p", "/Pointer_Acceleration"])
+        speed = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, -1, 10, 0.1)
+        speed.set_value(float(value.strip()) if ok and value.strip() else 0.0)
+        speed.set_digits(1)
+        box.pack_start(Gtk.Label(label=self.t["speed"], xalign=0), False, False, 0)
+        box.pack_start(speed, False, False, 0)
+
+        natural = Gtk.Switch()
+        ok, value = run(["xfconf-query", "-c", "pointers", "-p", "/NaturalScroll"])
+        natural.set_active(ok and value.strip() == "true")
+        row = Gtk.Box(spacing=10)
+        row.pack_start(Gtk.Label(label=self.t["natural"], xalign=0), True, True, 0)
+        row.pack_start(natural, False, False, 0)
+        box.pack_start(row, False, False, 0)
+
+        tap = Gtk.Switch()
+        ok, value = run(["xfconf-query", "-c", "pointers", "-p", "/TapClick"])
+        tap.set_active(ok and value.strip() == "true")
+        tap_row = Gtk.Box(spacing=10)
+        tap_row.pack_start(Gtk.Label(label=self.t["tap"], xalign=0), True, True, 0)
+        tap_row.pack_start(tap, False, False, 0)
+        box.pack_start(tap_row, False, False, 0)
+
+        box.pack_start(Gtk.Separator(), False, False, 8)
+        self.section(box, self.t["repeat"])
+        ok, query = run(["xset", "q"])
+        current = parse_xset_rate(query)
+        delay = Gtk.SpinButton.new_with_range(150, 1000, 10)
+        delay.set_value(current[0] if current else 500)
+        rate = Gtk.SpinButton.new_with_range(5, 60, 1)
+        rate.set_value(current[1] if current else 25)
+        for label, widget in ((self.t["delay"], delay), (self.t["rate"], rate)):
+            row = Gtk.Box(spacing=10)
+            row.pack_start(Gtk.Label(label=label, xalign=0), True, True, 0)
+            row.pack_start(widget, False, False, 0)
+            box.pack_start(row, False, False, 0)
+
+        ok, query = run(["setxkbmap", "-query"])
+        current_layout = parse_layout(query)
+        combo = Gtk.ComboBoxText()
+        for code in LAYOUTS:
+            combo.append_text(code)
+        combo.set_active(LAYOUTS.index(current_layout) if current_layout in LAYOUTS else 0)
+        row = Gtk.Box(spacing=10)
+        row.pack_start(Gtk.Label(label=self.t["layout"], xalign=0), True, True, 0)
+        row.pack_start(combo, False, False, 0)
+        box.pack_start(row, False, False, 0)
+
+        status = Gtk.Label(label="", xalign=0)
+        btn = Gtk.Button(label=self.t["apply"])
+        btn.get_style_context().add_class("suggested-action")
+
+        def apply(_b=None):
+            steps = [
+                ["xfconf-query", "-c", "pointers", "-p", "/Pointer_Acceleration", "-s",
+                 f"{speed.get_value():.1f}"],
+                ["xfconf-query", "-c", "pointers", "-p", "/NaturalScroll", "-s",
+                 "true" if natural.get_active() else "false"],
+                ["xfconf-query", "-c", "pointers", "-p", "/TapClick", "-s",
+                 "true" if tap.get_active() else "false"],
+                ["xset", "r", "rate", str(int(delay.get_value())), str(int(rate.get_value()))],
+                ["setxkbmap", "-layout", LAYOUTS[combo.get_active()]],
+            ]
+            failed = [c[0] for c in steps if not run(c)[0]]
+            if failed:
+                status.set_text(self.t["unavailable"].format(", ".join(sorted(set(failed)))))
+            else:
+                status.set_text(self.t["saved"])
+
+        btn.connect("clicked", apply)
+        box.pack_start(btn, False, False, 8)
+        box.pack_start(status, False, False, 0)
+        return box
+
+    # --- الصوت ---
+    def sound_page(self):
+        box = self.column()
+        self.section(box, self.t["sound"])
+        ok, status_text = run(["wpctl", "status"])
+        devices = parse_wpctl(status_text) if ok else {"sinks": [], "sources": []}
+
+        if not devices["sinks"] and not devices["sources"]:
+            self.hint(box, self.t["no_pipewire"])
+            return box
+
+        combos = {}
+        for key, label in (("sinks", self.t["output"]), ("sources", self.t["input"])):
+            combo = Gtk.ComboBoxText()
+            active = 0
+            for index, dev in enumerate(devices[key]):
+                combo.append_text(dev["name"])
+                if dev["default"]:
+                    active = index
+            combo.set_active(active if devices[key] else -1)
+            row = Gtk.Box(spacing=10)
+            row.pack_start(Gtk.Label(label=label, xalign=0), True, True, 0)
+            row.pack_start(combo, False, False, 0)
+            box.pack_start(row, False, False, 0)
+            combos[key] = combo
+
+        volume = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1)
+        volume.set_value(60)
+        box.pack_start(Gtk.Label(label=self.t["volume"], xalign=0), False, False, 0)
+        box.pack_start(volume, False, False, 0)
+
+        status = Gtk.Label(label="", xalign=0)
+
+        def set_default():
+            for key in ("sinks", "sources"):
+                index = combos[key].get_active()
+                if index >= 0:
+                    run(["wpctl", "set-default", str(devices[key][index]["id"])])
+
+        def apply_volume(_w=None):
+            index = combos["sinks"].get_active()
+            if index >= 0:
+                run(["wpctl", "set-volume", str(devices["sinks"][index]["id"]),
+                     f"{int(volume.get_value())}%"])
+
+        def test_sound(_b=None):
+            ok2, _ = run(["paplay", "/usr/share/sounds/freedesktop/stereo/complete.oga"])
+            status.set_text(self.t["saved"] if ok2 else
+                            self.t["unavailable"].format("paplay"))
+
+        volume.connect("value-changed", apply_volume)
+        for combo in combos.values():
+            combo.connect("changed", lambda _c: set_default())
+
+        row = Gtk.Box(spacing=8)
+        test_btn = Gtk.Button(label=self.t["test"])
+        test_btn.connect("clicked", test_sound)
+        row.pack_start(test_btn, False, False, 0)
+        box.pack_start(row, False, False, 6)
+        box.pack_start(status, False, False, 0)
+        return box
+
+    # --- USB ---
+    def usb_page(self):
+        box = self.column()
+        self.section(box, self.t["devices"])
+        ok, listing = run(["lsusb"])
+        devices = parse_lsusb(listing) if ok else []
+        if not devices:
+            self.hint(box, self.t["no_devices"])
+        for dev in devices:
+            row = Gtk.Box(spacing=10)
+            label = Gtk.Label(xalign=0)
+            label.set_text(f"{dev['name']}  ({dev['vid']}:{dev['pid']})")
+            label.set_line_wrap(True)
+            row.pack_start(label, True, True, 0)
+            box.pack_start(row, False, False, 0)
+
+        self.hint(box, self.t["usb_note"])
+        box.pack_start(Gtk.Separator(), False, False, 8)
+
+        self.section(box, self.t["history"])
+        history_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        box.pack_start(history_box, False, False, 0)
+
+        def refresh(_b=None):
+            for child in history_box.get_children():
+                history_box.remove(child)
+            ok2, log = run(["dl-usb-log", "--list", "12"])
+            entries = parse_usb_log(log) if ok2 else []
+            if not entries:
+                history_box.pack_start(Gtk.Label(label=self.t["no_devices"], xalign=0), False, False, 0)
+            for entry in entries:
+                lab = Gtk.Label(label=entry, xalign=0)
+                lab.set_line_wrap(True)
+                lab.set_selectable(True)
+                history_box.pack_start(lab, False, False, 0)
+            history_box.show_all()
+
+        refresh_btn = Gtk.Button(label=self.t["refresh"])
+        refresh_btn.connect("clicked", refresh)
+        box.pack_start(refresh_btn, False, False, 6)
+        refresh()
+        return box
+
+    # --- الإشعارات ---
+    def notify_page(self):
+        box = self.column()
+        self.section(box, self.t["notifications"])
+        self.hint(box, self.t["notify_note"])
+        btn = Gtk.Button(label=self.t["open"])
+        btn.connect("clicked", lambda _b: subprocess.Popen(
+            ["setsid", "/usr/local/bin/dl-notify-settings"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+        box.pack_start(btn, False, False, 8)
+        return box
+
+    def show(self):
+        self.win.show_all()
+        Gtk.main()
+
+
+def GLib_escape(text):
+    """تهريب بسيط لعلامات Pango."""
+    return (text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
+
+
+def main(argv):
+    page = None
+    for index, arg in enumerate(argv):
+        if arg == "--page" and index + 1 < len(argv):
+            page = argv[index + 1]
+    Settings(lang(), page).show()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

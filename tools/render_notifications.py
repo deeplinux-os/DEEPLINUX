@@ -142,25 +142,45 @@ def draw_card(base, box, app, body, actions, lang="en", light=False, blur=30, ti
     ink = (18, 15, 28) if light else (247, 245, 252)
     dim = (92, 86, 112) if light else (196, 192, 214)
 
-    icon_tile(base, x0 + PAD, y0 + PAD, "updates")
-    tx = x0 + PAD + 44 + 14
-    d.text((tx, y0 + PAD + 12), app["name"], font=font(17, bold=True, arabic=(lang == "ar")),
-           fill=ink, anchor="lm")
-    d.text((x1 - PAD - time_pad, y0 + PAD + 12), app["time"],
-           font=font(13, arabic=(lang == "ar")), fill=dim, anchor="rm")
+    rtl = lang == "ar"
+    if rtl:
+        # في العربي الأيقونة على اليمين والنص بيبدأ من اليمين
+        icon_tile(base, x1 - PAD - 44, y0 + PAD, app.get("icon", "updates"))
+        d.text((x1 - PAD - 44 - 14, y0 + PAD + 12), app["name"],
+               font=font(17, bold=True, arabic=True), fill=ink, anchor="rm")
+        d.text((x0 + PAD + time_pad, y0 + PAD + 12), app["time"],
+               font=font(13, arabic=True), fill=dim, anchor="lm")
+    else:
+        icon_tile(base, x0 + PAD, y0 + PAD, app.get("icon", "updates"))
+        d.text((x0 + PAD + 44 + 14, y0 + PAD + 12), app["name"],
+               font=font(17, bold=True, arabic=False), fill=ink, anchor="lm")
+        d.text((x1 - PAD - time_pad, y0 + PAD + 12), app["time"],
+               font=font(13, arabic=False), fill=dim, anchor="rm")
 
     bf = font(15, arabic=(lang == "ar"))
     by = y0 + PAD + 44 + 12
     for line in wrap(d, body, bf, (x1 - PAD) - (x0 + PAD)):
-        d.text((x0 + PAD, by), line, font=bf, fill=ink, anchor="lm")
+        if rtl:
+            d.text((x1 - PAD, by), line, font=bf, fill=ink, anchor="rm")
+        else:
+            d.text((x0 + PAD, by), line, font=bf, fill=ink, anchor="lm")
         by += 22
 
     if actions:
-        ax = x0 + PAD
         ay = box[3] - PAD - 40
-        for label, filled in actions:
-            ax += action_pill(d, ax, ay, label, font(14, bold=filled, arabic=(lang == "ar")),
-                              filled, light) + 10
+        if lang == "ar":
+            # من اليمين للشمال: الإجراء الأساسي أول حاجة تقع عليها العين
+            ax = x1 - PAD
+            for label, filled in actions:
+                fnt = font(14, bold=filled, arabic=True)
+                w = int(d.textlength(label, font=fnt)) + 44
+                action_pill(d, ax - w, ay, label, fnt, filled, light)
+                ax -= w + 10
+        else:
+            ax = x0 + PAD
+            for label, filled in actions:
+                ax += action_pill(d, ax, ay, label, font(14, bold=filled, arabic=False),
+                                  filled, light) + 10
     return base
 
 
@@ -181,9 +201,9 @@ def scene(kind, w=1600, h=1000, light=False, lang="en"):
 
     texts = {
         "en": {
-            "updates": {"name": "DEEPLINUX Updates", "time": "now"},
-            "fw": {"name": "Firewall", "time": "2m ago"},
-            "notes": {"name": "Notes", "time": "12m ago"},
+            "updates": {"name": "DEEPLINUX Updates", "time": "now", "icon": "papirus-software-update"},
+            "fw": {"name": "Firewall", "time": "2m ago", "icon": "papirus-security"},
+            "notes": {"name": "Notes", "time": "12m ago", "icon": "papirus-notes"},
             "updates_body": "6 updates are ready. They downloaded in the background — install when you want.",
             "fw_body": "3 connection attempts on port 22 were blocked in the last hour.",
             "notes_body": "Your snapshot before the last update is ready to roll back to.",
@@ -191,9 +211,9 @@ def scene(kind, w=1600, h=1000, light=False, lang="en"):
             "more": "+3", "single": "single notification",
         },
         "ar": {
-            "updates": {"name": "تحديثات DEEPLINUX", "time": "الآن"},
-            "fw": {"name": "الجدار الناري", "time": "من دقيقتين"},
-            "notes": {"name": "ملاحظات", "time": "من ١٢ دقيقة"},
+            "updates": {"name": "تحديثات DEEPLINUX", "time": "الآن", "icon": "papirus-software-update"},
+            "fw": {"name": "الجدار الناري", "time": "من دقيقتين", "icon": "papirus-security"},
+            "notes": {"name": "ملاحظات", "time": "من ١٢ دقيقة", "icon": "papirus-notes"},
             "updates_body": "٦ تحديثات جاهزة، نزلت في الخلفية — ثبّتها وقت ما تحب.",
             "fw_body": "اتحجب ٣ محاولات اتصال على المنفذ ٢٢ في آخر ساعة.",
             "notes_body": "النسخة الاحتياطية اللي قبل آخر تحديث جاهزة للرجوع ليها.",
@@ -227,9 +247,14 @@ def scene(kind, w=1600, h=1000, light=False, lang="en"):
                          [(texts["install"], True), (texts["hide"], False)], lang, light,
                          time_pad=bw + 10)
         d = ImageDraw.Draw(base)
-        # شارة العدد: خلفية غامقة والنص فاتح — تتقرا في الثيمين
-        bx1 = int(right - PAD)
-        badge_box = (bx1 - bw, int(top + PAD + 1), bx1, int(top + PAD + 25))
+        # شارة العدد: خلفية غامقة والنص فاتح — تتقرا في الثيمين.
+        # في العربي بتقع على الشمال (الأيقونة على اليمين) عشان مايتغطّاش.
+        if lang == "ar":
+            badge_box = (int(x0 + PAD), int(top + PAD + 1),
+                         int(x0 + PAD + bw), int(top + PAD + 25))
+        else:
+            bx1 = int(right - PAD)
+            badge_box = (bx1 - bw, int(top + PAD + 1), bx1, int(top + PAD + 25))
         d.rounded_rectangle(badge_box, radius=12,
                             fill=(12, 10, 20, 70) if not light else (0, 0, 0, 26))
         d.text(((badge_box[0] + badge_box[2]) / 2, (badge_box[1] + badge_box[3]) / 2), badge,
