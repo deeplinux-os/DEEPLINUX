@@ -28,18 +28,23 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends dpkg-dev apt-utils gnupg
 
+      # المفتاح الخاص مش موجود في الريبو كنص صريح: هو مشفّر AES-256 في
+      # deeplinux/repo/keys/signing-key.asc.gpg، وكلمة فك التشفير في Secret.
       - name: Import the project signing key
         env:
-          GPG_KEY: ${{ secrets.DEEPLINUX_GPG_KEY }}
+          KEY_PASS: ${{ secrets.DEEPLINUX_GPG_PASSPHRASE }}
         run: |
-          if [ -z "${GPG_KEY}" ]; then
-            echo "::error::الـSecret DEEPLINUX_GPG_KEY مش موجود — مفيش توقيع، ومفيش نشر."
+          if [ -z "${KEY_PASS}" ]; then
+            echo "::error::الـSecret DEEPLINUX_GPG_PASSPHRASE مش موجود — مفيش توقيع، ومفيش نشر."
             exit 1
           fi
           mkdir -p ~/.gnupg && chmod 700 ~/.gnupg
-          printf '%s' "${GPG_KEY}" | gpg --batch --import
+          gpg --batch --yes --passphrase "${KEY_PASS}" \
+              -d deeplinux/repo/keys/signing-key.asc.gpg | gpg --batch --import
           KEY_ID=$(gpg --list-secret-keys --with-colons | awk -F: '/^sec/{print $5; exit}')
+          [ -n "${KEY_ID}" ] || { echo "::error::فك تشفير المفتاح فشل"; exit 1; }
           echo "KEY_ID=${KEY_ID}" >> "$GITHUB_ENV"
+          gpg --fingerprint --with-colons | awk -F: '/^fpr/{print "fingerprint: "$10; exit}'
 
       - name: Build packages
         run: |

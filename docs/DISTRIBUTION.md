@@ -6,8 +6,9 @@
 
 - **العام** بيتنشر: `deeplinux/repo/keys/deeplinux-archive-keyring.asc` وجوه النظام في
   `/usr/share/keyrings/deeplinux-archive-keyring.gpg`، ومكتوب على الموقع.
-- **الخاص** عمره ما يدخل الريبو ولا أي محادثة. مكانه: keyring صاحب المشروع، وفي CI
-  GitHub Secret اسمه `DEEPLINUX_GPG_KEY`.
+- **الخاص** مش موجود في الريبو كنص صريح: هو مشفّر AES-256 في
+  `deeplinux/repo/keys/signing-key.asc.gpg`، وكلمة فك التشفير (64 حرف) في GitHub Secret
+  اسمه `DEEPLINUX_GPG_PASSPHRASE`. السكربت بيفشل لو الـSecret مش موجود.
 
 توليد مفتاح جديد (مرة واحدة، على جهاز المالك):
 
@@ -19,7 +20,9 @@ tools/repo_keygen.sh "DEEPLINUX OS 1.0 <dev@deeplinux.os>"
 رفع المفتاح الخاص كـSecret (مرة واحدة):
 
 ```bash
-gpg --armor --export-secret-keys <KEY_ID> | gh secret set DEEPLINUX_GPG_KEY --repo deeplinux-os/DEEPLINUX
+# المفتاح الخاص يتشفّر بكلمة قوية، والكلمة تتحط في الـSecret:
+gpg --symmetric --cipher-algo AES256 -o deeplinux/repo/keys/signing-key.asc.gpg key.asc
+gh secret set DEEPLINUX_GPG_PASSPHRASE --repo deeplinux-os/DEEPLINUX
 ```
 
 ## الإصدار بأمر واحد
