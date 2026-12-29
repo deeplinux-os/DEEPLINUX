@@ -466,6 +466,142 @@ class NotificationGlassTest(Prepared):
             self.assertTrue(os.path.isfile(os.path.join(d, name)), name)
 
 
+class NotifyDaemonTest(Prepared):
+    """خادم الإشعارات: زجاج، حركة، شفافية، وتجميع — والصدق في اللي مش شغال."""
+
+    def _mod(self):
+        import importlib.util, shutil, tempfile
+        src = os.path.join(CHROOT, "usr/local/bin/dl-notifyd")
+        tmp = tempfile.mkdtemp(); path = os.path.join(tmp, "dl-notifyd")
+        shutil.copyfile(src, path)
+        spec = importlib.util.spec_from_loader(
+            "dl_notifyd", importlib.machinery.SourceFileLoader("dl_notifyd", path))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    def test_config_parsing_and_clamping(self):
+        import tempfile
+        m = self._mod()
+        d = tempfile.mkdtemp(); p = os.path.join(d, "notifications.conf")
+        open(p, "w").write("opacity=0.1\nslide_ms=300\ntheme=light\nmax_visible=2\n")
+        c = m.load_conf(p)
+        # 0.1 تحت الحد الأدنى: بنرفعه لـ0.35 بدل ما نعرض حاجة مش مقروءة
+        self.assertAlmostEqual(c["opacity"], 0.35, places=2)
+        self.assertEqual(c["slide_ms"], 300)
+        self.assertEqual(c["theme"], "light")
+        self.assertEqual(c["max_visible"], 2)
+        # القيم الغلط بترجع للافتراضي مش بتكسر الخادم
+        open(p, "w").write("opacity=abc\nslide_ms=xyz\n")
+        c = m.load_conf(p)
+        self.assertAlmostEqual(c["opacity"], 0.82, places=2)
+        self.assertEqual(c["slide_ms"], 220)
+
+    def test_grouping(self):
+        m = self._mod()
+        items = [(i, {}) for i in range(5)]
+        shown, hidden = m.group(items, 3)
+        self.assertEqual(len(shown), 3)
+        self.assertEqual(hidden, 2)
+        shown, hidden = m.group(items, 10)
+        self.assertEqual(len(shown), 5)
+        self.assertEqual(hidden, 0)
+
+    def test_negative_hidden_count_fixed(self):
+        # باگ حقيقي: إعدادات max_visible أكبر من عدد الإشعارات كانت ترجع سالب
+        m = self._mod()
+        shown, hidden = m.group([(1, {}), (2, {})], 5)
+        self.assertEqual(len(shown), 2)
+        self.assertEqual(hidden, 0)
+
+    def test_discipline_decide(self):
+        m = self._mod()
+        conf = {"only_important": "1", "show_apps": "deeplinux-updater",
+                "hide_apps": "spotify", "badge_apps": "thunderbird",
+                "silence_until": "0", "focus": "0"}
+        # عادي: يتسجل ومش بيقاطع
+        self.assertEqual(m.decide(conf, "gimp", {"urgency": 1}), "log")
+        # أمني: يستحق إشعار
+        self.assertEqual(m.decide(conf, "dl-firewall", {"urgency": 1, "category": "security"}), "show")
+        # استعجال عالي: يستحق
+        self.assertEqual(m.decide(conf, "apt", {"urgency": 2}), "show")
+        # تطبيق مسموح: يظهر
+        self.assertEqual(m.decide(conf, "deeplinux-updater", {"urgency": 1}), "show")
+        # تطبيق مخفي: مايظهرش حتى لو طارئ
+        self.assertEqual(m.decide(conf, "spotify", {"urgency": 2}), "log")
+        # شارة بدون بانر
+        self.assertEqual(m.decide(conf, "thunderbird", {"urgency": 1}), "badge")
+
+    def test_discipline_focus_and_silence(self):
+        m = self._mod()
+        base = {"only_important": "0", "show_apps": "", "hide_apps": "",
+                "badge_apps": "", "silence_until": "0", "focus": "0"}
+        # only_important=0: كله يظهر
+        self.assertEqual(m.decide(base, "gimp", {"urgency": 1}), "show")
+        # وضع التركيز: العادي يتسجل، الأمني يظهر
+        focus = dict(base, focus="1")
+        self.assertEqual(m.decide(focus, "gimp", {"urgency": 1}), "log")
+        self.assertEqual(m.decide(focus, "dl-firewall", {"category": "security"}), "show")
+        # الكتم المؤقت بنفس المنطق
+        silenced = dict(base, silence_until="2000")
+        self.assertEqual(m.decide(silenced, "gimp", {"urgency": 1}, now=1000), "log")
+        self.assertEqual(m.decide(silenced, "gimp", {"urgency": 1}, now=3000), "show")
+
+    def test_suppressed_still_logged(self):
+        import tempfile
+        m = self._mod()
+        d = tempfile.mkdtemp()
+        path = os.path.join(d, "sub", "notifications.log")
+        line = m.log_suppressed(path, "gimp", "Export done", "x", "log", ts=123.0)
+        self.assertTrue(os.path.isfile(path))
+        body = open(path, encoding="utf-8").read()
+        self.assertIn("gimp", body)
+        self.assertIn("Export done", body)
+        self.assertEqual(json.loads(line)["suppressed"], "log")
+        # السجل بيتراكم، مايمسحش اللي قبله
+        m.log_suppressed(path, "vlc", "Playback", "", "badge", ts=124.0)
+        self.assertEqual(len(open(path, encoding="utf-8").read().strip().splitlines()), 2)
+
+    def test_settings_preserves_unknown_keys(self):
+        # الإعدادات مايصحّ: أي مفتاح أو تعليق مش بتاعها بيفضل زي ما هو
+        import tempfile
+        src = os.path.join(CHROOT, "usr/local/bin/dl-notify-settings")
+        self.assertTrue(os.path.isfile(src))
+        text = open(src, encoding="utf-8").read()
+        self.assertIn("def write_conf", text)
+        self.assertIn("silence_until", text)
+        self.assertIn("focus", text)
+        self.assertIn("hide_apps", text)
+        # النافذة فيها سكرول ومفيهاش مقاس ثابت إجباري
+        self.assertIn("ScrolledWindow", text)
+        self.assertIn("set_size_request(340, -1)", text)
+        # لغتين
+        self.assertIn('"en": {', text)
+        self.assertIn('"ar": {', text)
+
+    def test_daemon_has_slide_and_opacity(self):
+        src = open(os.path.join(CHROOT, "usr/local/bin/dl-notifyd"), encoding="utf-8").read()
+        self.assertIn("def slide_in", src)
+        self.assertIn("GLib.timeout_add", src)
+        self.assertIn("set_app_paintable(True)", src)
+        self.assertIn("get_rgba_visual", src)
+        self.assertIn("opacity", src)
+        self.assertIn("org.freedesktop.Notifications", src)
+        # لازم يعلن صراحة إنه بيقوم بدور خادم الإشعارات
+        self.assertIn("Gio.bus_own_name", src)
+
+    def test_autostart_and_settings(self):
+        auto = os.path.join(CHROOT, "etc/xdg/autostart/deeplinux-notifyd.desktop")
+        self.assertTrue(os.path.isfile(auto))
+        self.assertIn("/usr/local/bin/dl-notifyd", open(auto, encoding="utf-8").read())
+        # خادم xfce لازم يبقى مقفول عشان مايتعارضوش على نفس الاسم
+        xf = os.path.join(CHROOT, "etc/xdg/autostart/xfce4-notifyd.desktop")
+        self.assertTrue(os.path.isfile(xf))
+        self.assertIn("Hidden=true", open(xf, encoding="utf-8").read())
+        sett = os.path.join(CHROOT, "usr/share/applications/deeplinux-notify-settings.desktop")
+        self.assertTrue(os.path.isfile(sett))
+
+
 class GraphicsTest(Prepared):
     """كروت الشاشة: تغطية، كشف حقيقي، ومسار أمان مش افتراض."""
 

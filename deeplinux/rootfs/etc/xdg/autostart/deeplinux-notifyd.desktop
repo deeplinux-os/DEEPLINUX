@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=DEEPLINUX notifications
+Name[ar]=إشعارات DEEPLINUX
+Comment=Glass notifications with real blur, slide-in and grouping
+Comment[ar]=إشعارات زجاجية ببلور حقيقي وحركة دخول وتجميع
+Exec=/usr/local/bin/dl-notifyd
+Icon=preferences-system-notifications
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

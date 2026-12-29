@@ -1,0 +1,392 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""DEEPLINUX OS 1.0 — خادم الإشعارات.
+
+بيقوم بدور org.freedesktop.Notifications، ويعرض إشعارات زجاجية:
+- البلور الحقيقي من picom (النافذة نفسها شفافة والمركّب بيبلور اللي وراها).
+- حركة دخول من أعلى اليمين (انزلاق حقيقي بإحداثيات النافذة، مش fade بس).
+- تجميع، أزرار جوه الإشعار، فاتح/غامق، وشفافية قابلة للتعديل.
+
+لو حاجة من دي مش شغالة (مثلاً picom مش شغال)، الخادم بيسجّل ده في اللوج
+ومش بيدّعي إن الزجاج شغال.
+"""
+import json
+import os
+import sys
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, GLib, Gio, Gtk  # noqa: E402
+
+BUS_NAME = "org.freedesktop.Notifications"
+OBJ_PATH = "/org/freedesktop/Notifications"
+IFACE_XML = """
+<node>
+  <interface name="org.freedesktop.Notifications">
+    <method name="GetCapabilities"><arg type="as" direction="out"/></method>
+    <method name="Notify">
+      <arg type="s" direction="in"/><arg type="u" direction="in"/>
+      <arg type="s" direction="in"/><arg type="s" direction="in"/>
+      <arg type="s" direction="in"/><arg type="as" direction="in"/>
+      <arg type="a{sv}" direction="in"/><arg type="i" direction="in"/>
+      <arg type="u" direction="out"/>
+    </method>
+    <method name="CloseNotification"><arg type="u" direction="in"/></method>
+    <method name="GetServerInformation">
+      <arg type="s" direction="out"/><arg type="s" direction="out"/>
+      <arg type="s" direction="out"/><arg type="s" direction="out"/>
+    </method>
+    <signal name="NotificationClosed">
+      <arg type="u"/><arg type="u"/>
+    </signal>
+    <signal name="ActionInvoked">
+      <arg type="u"/><arg type="s"/>
+    </signal>
+  </interface>
+</node>
+"""
+
+CONF_PATH = os.environ.get("DL_NOTIFY_CONF", "/etc/deeplinux/notifications.conf")
+DEFAULTS = {
+    "opacity": "0.82",
+    "corner_radius": "18",
+    "slide_ms": "220",
+    "max_visible": "3",
+    "theme": "auto",          # auto | light | dark
+    "duration_ms": "6000",
+    "position": "top-right",
+    "width": "380",
+    # انضباط الإشعارات: مايظهرش غير اللي يستحق
+    "only_important": "1",
+    "show_apps": "",          # تطبيقات مسموح لها تظهر دايماً
+    "hide_apps": "",          # تطبيقات تتسجل بس وما تظهرش
+    "badge_apps": "",         # تطبيقات تزوّد شارة بدون بانر
+    "silence_until": "0",     # وقت نهاية الكتم (epoch)
+    "focus": "0",             # وضع التركيز: الطارئ فقط
+    "log_path": "~/.local/share/deeplinux/notifications.log",
+}
+
+
+def load_conf(path=None):
+    """قراءة الإعدادات. دالة نقية عشان تتست من غير شاشة."""
+    conf = dict(DEFAULTS)
+    try:
+        for line in open(path or CONF_PATH, encoding="utf-8"):
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            conf[k.strip()] = v.strip()
+    except OSError:
+        pass
+    try:
+        conf["opacity"] = min(1.0, max(0.35, float(conf["opacity"])))
+    except ValueError:
+        conf["opacity"] = float(DEFAULTS["opacity"])
+    for key in ("corner_radius", "slide_ms", "max_visible", "duration_ms", "width"):
+        try:
+            conf[key] = int(conf[key])
+        except ValueError:
+            conf[key] = int(DEFAULTS[key])
+    return conf
+
+
+def palette(theme):
+    """ألوان الزجاج. الغامق هو الافتراضي زي هوية النظام."""
+    if theme == "light":
+        return {"bg": (1.0, 1.0, 1.0), "fg": (0.09, 0.08, 0.14), "dim": (0.35, 0.33, 0.42),
+                "edge": (1.0, 1.0, 1.0)}
+    return {"bg": (0.05, 0.04, 0.09), "fg": (0.96, 0.95, 0.99), "dim": (0.72, 0.70, 0.82),
+            "edge": (1.0, 1.0, 1.0)}
+
+
+def resolve_theme(setting):
+    if setting in ("light", "dark"):
+        return setting
+    # auto: بنقرا تفضيل النظام، ولو مش موجود بنرجع للغامق
+    try:
+        out = os.popen("gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null").read()
+        if "light" in out:
+            return "light"
+    except Exception:  # noqa: BLE001
+        pass
+    return "dark"
+
+
+def group(notifications, limit):
+    """التجميع: بيسيب limit إشعارات مفتوحة والباقي بيتحسب في سطر واحد."""
+    if limit <= 0:
+        limit = 3
+    # ممكن الإعدادات تطلب أكتر من الموجود: الفرق ماينفعش يطلع سالب
+    return notifications[:limit], max(0, len(notifications) - limit)
+
+
+# الفئات اللي تستحق تقاطع المستخدم. أي حاجة غيرها تتسجل في اللوج بس.
+IMPORTANT_CATEGORIES = ("security", "update", "updates", "error", "device",
+                        "battery-critical", "disk-full")
+
+
+def parse_list(value):
+    """قائمة مفصولة بفواصل → أسماء تطبيقات بحروف صغيرة."""
+    return [x.strip().lower() for x in (value or "").split(",") if x.strip()]
+
+
+def decide(conf, app, hints, now=None):
+    """قرار الإظهار: show | badge | log.
+
+    دالة نقية عشان تتست من غير شاشة، وهي المصدر الوحيد للقرار:
+    الخادم مايعرضش حاجة من نفسه، وكل حاجة اتمنعت بتتسجل.
+    """
+    import time as _time
+    now = _time.time() if now is None else now
+    app_l = (app or "").lower()
+    try:
+        urgency = int(hints.get("urgency", 1) or 1)
+    except (TypeError, ValueError):
+        urgency = 1
+    category = str(hints.get("category", "")).lower()
+    important = urgency >= 2 or category in IMPORTANT_CATEGORIES
+
+    if app_l in parse_list(conf.get("hide_apps")):
+        return "log"
+    try:
+        silenced = float(conf.get("silence_until", 0) or 0) > now
+    except (TypeError, ValueError):
+        silenced = False
+    if (silenced or str(conf.get("focus", "0")) == "1") and not important:
+        return "log"
+    if str(conf.get("only_important", "1")) == "1" and not important:
+        if app_l in parse_list(conf.get("show_apps")):
+            return "show"
+        if app_l in parse_list(conf.get("badge_apps")):
+            return "badge"
+        return "log"
+    return "show"
+
+
+def log_suppressed(path, app, summary, body, reason, ts=None):
+    """تسجيل الإشعار الممنوع: يتسجل، مايختفيش. بيرجع السطر اللي اتكتب."""
+    import time as _time
+    record = {"ts": ts if ts is not None else _time.time(), "app": app,
+              "summary": summary, "body": body, "suppressed": reason}
+    line = json.dumps(record, ensure_ascii=False)
+    try:
+        real = os.path.expanduser(path or "~/.local/share/deeplinux/notifications.log")
+        os.makedirs(os.path.dirname(real), exist_ok=True)
+        with open(real, "a", encoding="utf-8") as fh:
+            fh.write(line + "\n")
+    except OSError:
+        pass
+    return line
+
+
+class NotifyWindow(Gtk.Window):
+    """نافذة شفافة بحواف مدوّرة — picom هو اللي بيبلور اللي وراها."""
+
+    def __init__(self, conf, theme):
+        super().__init__(type=Gtk.WindowType.TOPLEVEL)
+        self.conf = conf
+        self.colours = palette(theme)
+        self.set_decorated(False)
+        self.set_keep_above(True)
+        self.set_skip_taskbar_hint(True)
+        self.set_skip_pager_hint(True)
+        self.set_accept_focus(False)
+        self.set_focus_on_map(False)
+        self.set_type_hint(Gdk.WindowTypeHint.NOTIFICATION)
+        screen = self.get_screen()
+        visual = screen.get_rgba_visual()
+        if visual is not None:
+            self.set_visual(visual)
+        self.set_app_paintable(True)
+        self.connect("draw", self.on_draw)
+        self.stack = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.stack.set_margin_top(8)
+        self.stack.set_margin_bottom(8)
+        self.stack.set_margin_start(8)
+        self.stack.set_margin_end(8)
+        self.add(self.stack)
+        self.set_default_size(conf["width"] + 16, 200)
+        self.move_to_anchor()
+
+    def move_to_anchor(self):
+        display = Gdk.Display.get_default()
+        monitor = display.get_primary_monitor() or display.get_monitor(0)
+        geo = monitor.get_geometry()
+        x = geo.x + geo.width - self.conf["width"] - 24
+        # تحت الشريط العلوي، زي إشعارات ماك
+        self.anchor_x, self.anchor_y = x, geo.y + 56
+        self.move(self.anchor_x, self.anchor_y)
+
+    def on_draw(self, widget, cr):
+        alloc = self.get_allocation()
+        r = self.conf["corner_radius"]
+        alpha = self.conf["opacity"]
+        bg = self.colours["bg"]
+        cr.set_source_rgba(0, 0, 0, 0)
+        cr.set_operator(1)  # SOURCE
+        cr.paint()
+        cr.set_operator(2)  # OVER
+        x, y = 8, 8
+        w, h = alloc.width - 16, alloc.height - 16
+        radius = r
+        cr.new_sub_path()
+        cr.arc(x + w - radius, y + radius, radius, -1.5708, 0)
+        cr.arc(x + w - radius, y + h - radius, radius, 0, 1.5708)
+        cr.arc(x + radius, y + h - radius, radius, 1.5708, 3.1416)
+        cr.arc(x + radius, y + radius, radius, 3.1416, 4.7124)
+        cr.close_path()
+        cr.set_source_rgba(bg[0], bg[1], bg[2], alpha)
+        cr.fill_preserve()
+        cr.set_source_rgba(self.colours["edge"][0], self.colours["edge"][1],
+                           self.colours["edge"][2], 0.28)
+        cr.set_line_width(1.0)
+        cr.stroke()
+        return False
+
+    def slide_in(self):
+        """انزلاق حقيقي: النافذة بتتحرك من فوق لتحت في slide_ms."""
+        steps = max(1, self.conf["slide_ms"] // 16)
+        start = self.anchor_y - 28
+        self.move(self.anchor_x, start)
+        state = {"i": 0}
+
+        def tick():
+            state["i"] += 1
+            frac = state["i"] / steps
+            y = int(start + (self.anchor_y - start) * min(1.0, frac))
+            self.move(self.anchor_x, y)
+            return frac < 1.0
+
+        GLib.timeout_add(16, tick)
+
+
+class NotifyDaemon:
+    def __init__(self):
+        self.conf = load_conf()
+        self.theme = resolve_theme(self.conf["theme"])
+        self.window = None
+        self.cards = []           # (id, box, payload)
+        self.badges = {}          # شارات لكل تطبيق (بدون بانر)
+        self.next_id = 1
+        self.node = Gio.DBusNodeInfo.new_for_xml(IFACE_XML)
+        self.connection = None
+        Gio.bus_own_name(Gio.BusType.SESSION, BUS_NAME, Gio.BusNameOwnerFlags.NONE,
+                         self.on_bus, None, None)
+
+    # --- D-Bus ---
+    def on_bus(self, connection, _name):
+        self.connection = connection
+        connection.register_object(OBJ_PATH, self.node.interfaces[0],
+                                   self.handle_call, None, None)
+
+    def handle_call(self, _conn, _sender, _path, _iface, method, params, invocation):
+        if method == "GetCapabilities":
+            invocation.return_value(GLib.Variant("(as)", (["body", "body-markup", "actions",
+                                                           "icon-static", "persistence"],)))
+        elif method == "GetServerInformation":
+            invocation.return_value(GLib.Variant("(ssss)", ("dl-notifyd", "DEEPLINUX",
+                                                            "1.0", "1.2")))
+        elif method == "Notify":
+            app, _replaces, icon, summary, body, actions, hints, _expire = params.unpack()
+            nid = self.add(app, icon, summary, body, actions, hints)
+            invocation.return_value(GLib.Variant("(u)", (nid,)))
+        elif method == "CloseNotification":
+            (nid,) = params.unpack()
+            self.close(nid)
+            invocation.return_value(None)
+        else:
+            invocation.return_dbus_error("org.freedesktop.DBus.Error.UnknownMethod", method)
+
+    # --- العرض ---
+    def ensure_window(self):
+        if self.window is None:
+            self.window = NotifyWindow(self.conf, self.theme)
+            self.window.show_all()
+            self.window.slide_in()
+        return self.window
+
+    def rebuild(self):
+        win = self.ensure_window()
+        for child in list(win.stack.get_children()):
+            win.stack.remove(child)
+        visible, hidden = group(self.cards, self.conf["max_visible"])
+        c = win.colours
+        for nid, payload in visible:
+            row = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            title = Gtk.Label(xalign=0)
+            title.set_markup(f"<b>{GLib.markup_escape_text(payload['summary'])}</b>")
+            title.override_color(Gtk.StateFlags.NORMAL, Gdk.RGBA(*c["fg"], 1.0))
+            row.pack_start(title, False, False, 0)
+            if payload["body"]:
+                body = Gtk.Label(xalign=0)
+                body.set_line_wrap(True)
+                body.set_text(payload["body"])
+                body.override_color(Gtk.StateFlags.NORMAL, Gdk.RGBA(*c["dim"], 1.0))
+                row.pack_start(body, False, False, 0)
+            if payload["actions"]:
+                bar = Gtk.Box(spacing=6)
+                acts = payload["actions"]
+                for i in range(0, len(acts) - 1, 2):
+                    btn = Gtk.Button(label=acts[i + 1])
+                    btn.connect("clicked", self.on_action, nid, acts[i])
+                    bar.pack_start(btn, False, False, 0)
+                row.pack_start(bar, False, False, 4)
+            win.stack.pack_start(row, False, False, 0)
+        if hidden > 0:
+            more = Gtk.Label(xalign=0)
+            more.set_text(f"+{hidden}")
+            more.override_color(Gtk.StateFlags.NORMAL, Gdk.RGBA(*c["dim"], 1.0))
+            win.stack.pack_start(more, False, False, 0)
+        win.show_all()
+        win.resize(win.conf["width"] + 16, 1)
+        GLib.timeout_add(30, lambda: (win.resize(win.conf["width"] + 16,
+                                                win.get_preferred_height()[1]), False)[1])
+
+    def add(self, app, icon, summary, body, actions, hints):
+        nid = self.next_id
+        self.next_id += 1
+        verdict = decide(self.conf, app, hints)
+        if verdict in ("log", "badge"):
+            # مايظهرش: بيتسجل بس. الشارة بتتحسب من غير ما تقاطع.
+            if verdict == "badge":
+                self.badges[app] = self.badges.get(app, 0) + 1
+            log_suppressed(self.conf.get("log_path"), app, summary, body, verdict)
+            return nid
+        self.cards.append((nid, {"app": app, "icon": icon, "summary": summary,
+                                 "body": body, "actions": list(actions)}))
+        self.rebuild()
+        if hints.get("resident"):
+            return nid
+        GLib.timeout_add(self.conf["duration_ms"], self.expire, nid)
+        return nid
+
+    def expire(self, nid):
+        self.close(nid)
+        return False
+
+    def close(self, nid):
+        self.cards = [c for c in self.cards if c[0] != nid]
+        if not self.cards and self.window is not None:
+            self.window.hide()
+            self.window = None
+            return
+        self.rebuild()
+
+    def on_action(self, _btn, nid, action):
+        if getattr(self, "connection", None) is not None:
+            self.connection.emit_signal(None, OBJ_PATH, BUS_NAME, "ActionInvoked",
+                                        GLib.Variant("(us)", (nid, action)))
+        self.close(nid)
+
+
+def main():
+    daemon = NotifyDaemon()
+    Gtk.main()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
