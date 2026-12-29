@@ -1,0 +1,83 @@
+name: Publish ISO to SourceForge
+
+# Manual only: uploads one built ISO (single file) plus its SHA256SUMS to SourceForge.
+# Stays idle until someone runs it on purpose with the run id of a finished build.
+# The split-parts GitHub release path lives in release.yml.
+
+on:
+  workflow_dispatch:
+    inputs:
+      iso_run_id:
+        description: "Run id of the 'Build DEEPLINUX ISO' run that holds the ISO artifact"
+        required: true
+      artifact_name:
+        description: "Artifact name produced by that run"
+        required: false
+        default: "deeplinux-iso-1.0"
+      folder:
+        description: "SourceForge folder under the project (e.g. latest or 1.0)"
+        required: false
+        default: "latest"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Free disk space
+        run: |
+          rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache || true
+          df -h /
+
+      - name: Download the built ISO artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: /tmp/iso
+          run-id: ${{ inputs.iso_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Checksum the exact file being published
+        run: |
+          set -euo pipefail
+          ls -lh /tmp/iso
+          ISO=$(ls /tmp/iso/*.iso | head -1)
+          test -n "$ISO"
+          sha256sum "$ISO" | tee /tmp/SHA256SUMS
+
+      - name: Prepare SSH for SourceForge
+        env:
+          SF_KEY: ${{ secrets.SOURCEFORGE_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$SF_KEY"
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SF_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H frs.sourceforge.net >> ~/.ssh/known_hosts 2>/dev/null
+          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new \
+            deeplinux-os@frs.sourceforge.net "echo ssh-ok"
+
+      - name: Upload ISO and checksum to SourceForge
+        env:
+          FOLDER: ${{ inputs.folder }}
+        run: |
+          set -euo pipefail
+          ISO=$(ls /tmp/iso/*.iso | head -1)
+          DEST="deeplinux-os@frs.sourceforge.net:/home/frs/project/deeplinux/${FOLDER}/"
+          rsync -av --progress -e "ssh -i ~/.ssh/id_ed25519" "$ISO" /tmp/SHA256SUMS "$DEST"
+
+      - name: Summary
+        run: |
+          {
+            echo "## SourceForge upload"
+            echo ""
+            echo "- ISO: \`$(ls /tmp/iso/*.iso)\`"
+            echo "- sha256: \`$(cut -d' ' -f1 /tmp/SHA256SUMS)\`"
+            echo "- folder: \`${{ inputs.folder }}\`"
+            echo "- project files: https://sourceforge.net/projects/deeplinux/files/${{ inputs.folder }}/"
+          } >> "$GITHUB_STEP_SUMMARY"
