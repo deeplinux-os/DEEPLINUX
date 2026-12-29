@@ -86,6 +86,27 @@ jobs:
         run: |
           DEBUG=1 ./build.sh --variant deeplinux --version "${DEEPLINUX_VERSION}"
 
+      # من غير التوكن مفيش وصول للوجات، فبنطلّع آخر اللوج في ملخص الرن
+      # عشان أي فشل يبان بنصه مش بتخمين.
+      - name: Build log on failure
+        if: failure()
+        run: |
+          echo "### Build log (tail)" >> "$GITHUB_STEP_SUMMARY"
+          log=$(ls -t output/*.log 2>/dev/null | head -1 || true)
+          if [ -n "$log" ]; then
+            echo "\`$log\`" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            grep -iE "error|fail|cannot|unable|not found|E: |W: " "$log" | tail -80 >> "$GITHUB_STEP_SUMMARY" || true
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            echo "### last 120 lines" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            tail -120 "$log" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "no log file under output/" >> "$GITHUB_STEP_SUMMARY"
+            ls -la output 2>/dev/null >> "$GITHUB_STEP_SUMMARY" || true
+          fi
+
       - name: Verify and checksum
         run: |
           set -euo pipefail
