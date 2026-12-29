@@ -71,6 +71,8 @@ EXPECTED = [
     "includes.chroot/etc/ssh/ssh_config.d/10-deeplinux.conf",
     "includes.chroot/usr/local/bin/dl-bench",
     "includes.chroot/usr/local/bin/dl-engage",
+    "includes.chroot/usr/local/bin/dl-report",
+    "includes.chroot/usr/local/bin/dl-keys",
     "includes.chroot/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-power-manager.xml",
     "includes.chroot/usr/share/fonts/truetype/deeplinux/Cairo.ttf",
     "includes.chroot/usr/share/doc/deeplinux/LICENSE-Cairo-OFL.txt",
@@ -253,7 +255,8 @@ def prepare():
     # 7) صلاحيات التنفيذ
     for p in ("usr/local/bin/der3", "usr/local/bin/deeplinux-welcome",
               "usr/local/bin/deeplinux-usb", "usr/local/bin/dl-bench",
-              "usr/local/bin/dl-engage"):
+              "usr/local/bin/dl-engage", "usr/local/bin/dl-report",
+              "usr/local/bin/dl-keys"):
         os.chmod(os.path.join(CHROOT, p), 0o755)
     for p in ("hooks/live/zz-deeplinux.chroot", "hooks/binary/zz-deeplinux.binary"):
         f = os.path.join(VARIANT, p)

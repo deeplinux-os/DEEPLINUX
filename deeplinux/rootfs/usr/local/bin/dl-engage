@@ -286,6 +286,8 @@ def main(argv=None):
     p_scope.add_argument("values", nargs="*")
 
     p_target = sub.add_parser("target", help="add a target or change its status")
+    p_target.add_argument("action", nargs="?", default="list",
+                          choices=("add", "status", "list"))
     p_target.add_argument("slug")
     p_target.add_argument("host", nargs="?")
     p_target.add_argument("status", nargs="?")
@@ -344,13 +346,17 @@ def main(argv=None):
 
         if args.cmd == "target":
             eng = Engagement.load(args.slug)
-            if not args.host:
+            if args.action == "list" or not args.host:
                 if not eng.data["targets"]:
                     print("no targets yet")
                 for t in eng.data["targets"]:
                     print(f"  {t['host']:24s} {t['status']:8s} {t.get('note', '')}")
                 return 0
-            if args.status:
+            if args.action == "status":
+                if not args.status:
+                    print("usage: dl-engage target status <name> <host> <status>",
+                          file=sys.stderr)
+                    return 2
                 t = eng.set_status(args.host, args.status)
                 print(f"  {t['host']} → {t['status']}")
             else:
