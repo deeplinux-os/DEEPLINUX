@@ -129,6 +129,8 @@ jobs:
           } > build-log/last-failure.txt
           git config user.name "deeplinux-bot"
           git config user.email "bot@deeplinux.local"
+          # الـcheckout بيجيب commit مفرد (detached HEAD)؛ من غير الفرع ده git push بيفشل
+          git checkout -B main
           git add build-log/last-failure.txt
           git commit -m "build failure log (run ${{ github.run_number }})" || echo "nothing to commit"
           for i in 1 2 3 4 5; do
@@ -216,6 +218,8 @@ jobs:
           cp /tmp/shots/serial.log screenshots/boot/ 2>/dev/null || true
           git config user.name "deeplinux-bot"
           git config user.email "bot@deeplinux.local"
+          # الـcheckout بيجيب commit مفرد (detached HEAD)؛ من غير الفرع ده git push بيفشل
+          git checkout -B main
           git add screenshots/boot
           git commit -m "boot test screenshots (run ${{ github.run_number }})" || echo "nothing to commit"
           for i in 1 2 3 4 5; do
@@ -279,6 +283,8 @@ jobs:
           cp /tmp/install-shots/serial.log screenshots/install/ 2>/dev/null || true
           git config user.name "deeplinux-bot"
           git config user.email "bot@deeplinux.local"
+          # الـcheckout بيجيب commit مفرد (detached HEAD)؛ من غير الفرع ده git push بيفشل
+          git checkout -B main
           git add screenshots/install
           git commit -m "install test screenshots (run ${{ github.run_number }})" || echo "nothing to commit"
           for i in 1 2 3 4 5; do
