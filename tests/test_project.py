@@ -1066,8 +1066,12 @@ class LoginSecurityTest(Prepared):
 
     def test_screen_locks_on_idle_and_resume(self):
         d = os.path.join(CHROOT, "etc/xdg/xfce4/xfconf/xfce-perchannel-xml")
-        locker = open(os.path.join(d, "light-locker.xml"), encoding="utf-8").read()
-        self.assertIn('name="lock-after-screensaver" type="uint" value="0"', locker)
+        locker = open(os.path.join(d, "xfce4-screensaver.xml"), encoding="utf-8").read()
+        # القفل عند الخمول وعند الرجوع من الإسبند، وبعد شاشة التوقف
+        self.assertIn('<channel name="xfce4-screensaver"', locker)
+        self.assertIn('name="idle-activation-enabled" type="bool" value="true"', locker)
+        self.assertIn('name="on-suspend" type="bool" value="true"', locker)
+        self.assertIn('name="screensaver" type="bool" value="true"', locker)
         self.assertIn('name="lock-on-suspend" type="bool" value="true"', locker)
         power = open(os.path.join(d, "xfce4-power-manager.xml"), encoding="utf-8").read()
         self.assertIn('name="blank-on-ac" type="int" value="5"', power)

@@ -107,7 +107,8 @@ inkscape
 obs-studio
 
 ## قفل الشاشة تلقائياً بعد الخمول
-light-locker
+## ملاحظة: light-locker بيتعارض مع kali-desktop-xfce، فبنستخدم xfce4-screensaver
+xfce4-screensaver
 xfce4-power-manager
 nftables
 apparmor

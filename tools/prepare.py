@@ -55,7 +55,7 @@ EXPECTED = [
     "includes.chroot/etc/fonts/conf.d/69-deeplinux-arabic.conf",
     "includes.chroot/etc/security/faillock.conf",
     "includes.chroot/usr/share/pam-configs/deeplinux-faillock",
-    "includes.chroot/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/light-locker.xml",
+    "includes.chroot/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-screensaver.xml",
     "includes.chroot/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-power-manager.xml",
     "includes.chroot/usr/share/fonts/truetype/deeplinux/Cairo.ttf",
     "includes.chroot/usr/share/doc/deeplinux/LICENSE-Cairo-OFL.txt",

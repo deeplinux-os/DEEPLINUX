@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DEEPLINUX OS 1.0 - the screen locks the moment it blanks, and after resume.
+     xfce4-screensaver (the desktop meta-package conflicts with light-locker). -->
+<channel name="xfce4-screensaver" version="1.0">
+  <property name="saver" type="empty">
+    <property name="enabled" type="bool" value="true"/>
+    <property name="idle-activation" type="empty">
+      <property name="enabled" type="bool" value="true"/>
+    </property>
+    <property name="idle-activation-enabled" type="bool" value="true"/>
+    <property name="idle-delay" type="uint" value="5"/>
+    <property name="lock-on-suspend" type="bool" value="true"/>
+    <property name="lock-on-lid" type="bool" value="true"/>
+    <property name="lock-screen" type="empty">
+      <property name="enabled" type="bool" value="true"/>
+    </property>
+  </property>
+  <property name="lock" type="empty">
+    <property name="enabled" type="bool" value="true"/>
+    <property name="on-suspend" type="bool" value="true"/>
+    <property name="on-lid" type="bool" value="true"/>
+    <property name="screensaver" type="bool" value="true"/>
+  </property>
+</channel>
