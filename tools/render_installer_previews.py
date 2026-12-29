@@ -246,24 +246,95 @@ def keyboard():
 
 def disk():
     img, d = base(4)
-    title_block(d, "إعداد القرص", "اختار القرص والطريقة. التثبيت الكامل بيمسح القرص المختار.")
-    card(d, [40, 250, W - 340, 368])
-    ar(d, (W - 380, 272), "القرص المختار", f(13, "SemiBold"), DIM, "rm")
-    en(d, (W - 380, 306), "/dev/nvme0n1", f(16, "SemiBold"), INK, "rm")
-    ar(d, (W - 380, 340), "512 جيجا SSD — التقسيم: تلقائي، الجذر 480 جيجا + Swap 16 جيجا", f(13), DIM, "rm")
-    y = 410
-    for label, on in [("مسح القرص وتثبيت DEEPLINUX (موصى به)", True),
-                      ("تثبيت جنب النظام الحالي", False),
-                      ("تقسيم يدوي", False)]:
-        radio(d, W - 340 - 34, y, label, on)
-        y += 56
-    d.rounded_rectangle([40, 600, W - 340, 660], radius=10, fill=(38, 26, 12),
+    title_block(d, "إعداد القرص", "اختار الطريقة. أي حاجة هتتمسح على القرص مش بترجع.")
+    card(d, [40, 236, W - 340, 318])
+    ar(d, (W - 380, 256), "القرص المختار", f(12, "SemiBold"), DIM, "rm")
+    en(d, (W - 380, 288), "/dev/nvme0n1 — 512 GB NVMe SSD", f(14, "SemiBold"), INK, "rm")
+    ar(d, (48, 288), "متاح كمان: /dev/sdb — فلاشة USB 32 جيجا", f(11), DIM, "lm")
+    opts = [("مسح القرص وتثبيت DEEPLINUX", "تقسيم تلقائي: EFI + جذر + Swap", True),
+            ("استبدال قسم موجود", "بيثبت مكان قسم واحد، والباقي زي ما هو", False),
+            ("تثبيت جنب النظام الحالي", "بيصغّر قسم ويحط DEEPLINUX جنبه", False),
+            ("تقسيم يدوي", "أنت بتحدد كل قسم: الحجم، نظام الملفات، نقطة التركيب", False)]
+    y = 348
+    for label, sub, on in opts:
+        radio(d, W - 340 - 34, y, label, on, sub=sub, font_size=14)
+        y += 60
+    check(d, W - 380, 606, "تشفير القرص (LUKS2) — بيسأل كلمة سر بعد كده", True)
+    d.rounded_rectangle([40, 648, W - 340, 694], radius=10, fill=(38, 26, 12),
                         outline=(120, 80, 20), width=2)
-    ar(d, (W - 380, 630), "تحذير: كل حاجة على القرص المختار هتتمسح. خد نسخة احتياطية الأول.",
-       f(13, "SemiBold"), (245, 190, 110), "rm")
+    ar(d, (W - 380, 671), "تحذير: كل حاجة على القرص المختار هتتمسح. خد نسخة احتياطية الأول.",
+       f(12, "SemiBold"), (245, 190, 110), "rm")
     buttons(d, "التالي", "رجوع")
     return mark(img)
 
+
+def manual():
+    img, d = base(4)
+    title_block(d, "التقسيم اليدوي", "لكل قسم: الحجم، نظام الملفات، نقطة التركيب، والتشفير.")
+    cols = [("القسم", W - 380), ("الحجم", W - 640), ("نظام الملفات", W - 790),
+            ("نقطة التركيب", W - 940), ("تشفير", 130)]
+    y = 246
+    for name, x in cols:
+        ar(d, (x, y), name, f(11, "Bold"), DIM, "rm")
+    d.line([40, y + 18, W - 340, y + 18], fill=LINE, width=1)
+    rows = [("/dev/nvme0n1p1", "512M", "fat32", "/boot/efi", True),
+            ("/dev/nvme0n1p2", "480G", "ext4", "/", True),
+            ("/dev/nvme0n1p3", "16G", "swap", "—", True),
+            ("مساحة حرة", "14G", "—", "—", False)]
+    y = 292
+    for dev, size, fs, mp, enc in rows:
+        en(d, (W - 380, y), dev, f(12, "SemiBold" if "nvme" in dev else "Regular"),
+           INK if "nvme" in dev else DIM, "rm")
+        en(d, (W - 640, y), size, f(12), INK, "rm")
+        en(d, (W - 790, y), fs, f(12), INK if fs != "—" else DIM, "rm")
+        en(d, (W - 940, y), mp, f(12), INK if mp != "—" else DIM, "rm")
+        if enc:
+            d.ellipse([118, y - 9, 136, y + 9], fill=VIO)
+            ar(d, (128, y), "", f(10))
+        d.line([40, y + 22, W - 340, y + 22], fill=(30, 26, 44), width=1)
+        y += 48
+    # أزرار الجدول
+    x = 40
+    for label in ["إضافة قسم", "حذف", "تعديل", "تشفير القسم"]:
+        w = 150 if label == "تشفير القسم" else 110
+        d.rounded_rectangle([x, 486, x + w, 524], radius=8, outline=LINE, width=2, fill=PANEL2)
+        ar(d, (x + w / 2, 505), label, f(11, "SemiBold"), INK, "mm")
+        x += w + 12
+    card(d, [40, 546, W - 340, 632])
+    ar(d, (W - 380, 566), "التشفير (LUKS2)", f(12, "Bold"), VIO, "rm")
+    ar(d, (W - 380, 596), "الأقسام المقفولة بتتشفّر، وكلمة السر بتتحدد في الخطوة اللي بعدها.",
+       f(12), DIM, "rm")
+    buttons(d, "التالي", "رجوع")
+    return mark(img)
+
+
+def usb():
+    img, d = base(4)
+    title_block(d, "القرص — USB والأقراص الخارجية", "المثبّت بيقرا كل الأقراص المتوصلة: داخلية، خارجية، وفلاشات.")
+    rows = [("/dev/nvme0n1", "512 GB", "NVMe SSD — داخلي", False),
+            ("/dev/sdb", "32 GB", "USB flash — متوصل", True),
+            ("/dev/sdc", "1 TB", "USB-HDD — خارجي", False),
+            ("/dev/sr0", "—", "DVD drive", False)]
+    y = 250
+    for dev, size, kind, sel in rows:
+        if sel:
+            d.rounded_rectangle([40, y - 16, W - 340, y + 30], radius=10, fill=VIO_SOFT)
+        d.ellipse([W - 374, y - 2, W - 354, y + 18], outline=VIO if sel else LINE,
+                  width=3 if sel else 2, fill=BG)
+        if sel:
+            d.ellipse([W - 369, y + 3, W - 359, y + 13], fill=VIO)
+        en(d, (W - 396, y + 8), dev, f(13, "SemiBold"), INK, "rm")
+        en(d, (W - 540, y + 8), size, f(12), INK, "rm")
+        ar(d, (W - 600, y + 8), kind, f(12), DIM, "rm")
+        y += 58
+    card(d, [40, 520, W - 340, 636])
+    ar(d, (W - 380, 542), "قبل ما تكمل", f(12, "Bold"), VIO, "rm")
+    ar(d, (W - 380, 572), "الفلاشة اللي أقلعت منها مش بتظهر كهدف، عشان منمسحهاش وهي شغالة.",
+       f(12), INK, "rm")
+    ar(d, (W - 380, 602), "النظام بيقلع من الفلاشة (ISO هجين)، وينفع تثبّته على فلاشة تانية.",
+       f(12), DIM, "rm")
+    buttons(d, "التالي", "رجوع")
+    return mark(img)
 
 def user():
     img, d = base(5)
@@ -356,6 +427,8 @@ def main():
         "installer-3-locale.png": locale(),
         "installer-4-keyboard.png": keyboard(),
         "installer-5-disk.png": disk(),
+        "installer-5b-manual.png": manual(),
+        "installer-5c-usb.png": usb(),
         "installer-6-user.png": user(),
         "installer-7-summary.png": summary(),
         "installer-8-progress.png": progress(),

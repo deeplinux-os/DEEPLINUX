@@ -478,5 +478,59 @@ class ExecutableModeTests(unittest.TestCase):
             self.assertTrue(os.access(os.path.join(ROOT, path), os.X_OK), path)
 
 
+class PartitionAndUsbTests(unittest.TestCase):
+    """الأقراص والتقسيم والتشفير والفلاشات — إعدادات المثبّت."""
+
+    def setUp(self):
+        self.part = yaml.safe_load(open(os.path.join(CHROOT, "etc", "calamares", "modules",
+                                                     "partition.conf"), encoding="utf-8"))
+
+    def test_all_partitioning_modes_available(self):
+        self.assertTrue(self.part["allowManualPartitioning"], "التقسيم اليدوي مقفول")
+        self.assertIn("initialPartitioningChoice", self.part)
+        # المسح الكامل واستبدال قسم وجنب نظام موجود بيظهروا لما requiredStorage متظبط
+        welcome = yaml.safe_load(open(os.path.join(CHROOT, "etc", "calamares", "modules",
+                                                   "welcome.conf"), encoding="utf-8"))
+        self.assertGreaterEqual(welcome["requirements"]["requiredStorage"], 10)
+
+    def test_manual_partitioning_fields(self):
+        self.assertEqual(self.part["defaultFileSystemType"], "ext4")
+        fs = self.part["availableFileSystemTypes"]
+        for name in ("ext4", "xfs", "btrfs"):
+            self.assertIn(name, fs)
+        self.assertTrue(self.part["alwaysShowPartitionLabels"])
+        self.assertTrue(self.part["drawNestedPartitions"])
+
+    def test_encryption_enabled(self):
+        self.assertTrue(self.part["enableLuksAutomatedPartitioning"])
+        self.assertEqual(self.part["luksGeneration"], "luks2")
+
+    def test_swap_choices(self):
+        for c in ("none", "small", "file"):
+            self.assertIn(c, self.part["userSwapChoices"])
+
+    def test_live_usb_is_protected(self):
+        self.assertTrue(any(str(m).startswith("live-") for m in self.part["essentialMounts"]),
+                        "live-* مش محمي من المسح")
+
+    def test_install_entry_in_grub(self):
+        for rel in ("deeplinux/branding/grub/grub.cfg",
+                    "kali-config/variant-deeplinux/bootloaders/grub-pc/grub.cfg"):
+            txt = read(rel)
+            self.assertIn('menuentry "Install DEEPLINUX OS"', txt, rel)
+            self.assertIn("deeplinux.installer=1", txt, rel)
+
+    def test_installer_autostart_checks_cmdline(self):
+        txt = read("kali-config/variant-deeplinux/includes.chroot/etc/xdg/autostart",
+                   "deeplinux-installer.desktop")
+        self.assertIn("deeplinux.installer=1", txt)
+        self.assertIn("pkexec calamares", txt)
+
+    def test_partition_previews_present(self):
+        d = os.path.join(PAYLOAD, "branding", "installer-previews")
+        for name in ("installer-5-disk.png", "installer-5b-manual.png", "installer-5c-usb.png"):
+            self.assertTrue(os.path.exists(os.path.join(d, name)), name)
+
+
 if __name__ == "__main__":
     unittest.main()
