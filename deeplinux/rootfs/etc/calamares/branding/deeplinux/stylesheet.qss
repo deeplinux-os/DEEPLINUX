@@ -1,0 +1,41 @@
+/* DEEPLINUX — مظهر المثبّت: أسود قريب، بنفسجي/سماوي، نفس لغة درع. */
+QWidget {
+    background-color: #0B0912;
+    color: #EDEBF7;
+    font-family: "Cairo", "Noto Sans Arabic", "Noto Sans", "DejaVu Sans", sans-serif;
+    font-size: 14px;
+}
+QPushButton {
+    background-color: #5B3DF5;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 20px;
+    font-weight: 600;
+}
+QPushButton:hover    { background-color: #6E55FF; }
+QPushButton:disabled { background-color: #2A2540; color: #7A7590; }
+QPushButton#quitButton { background-color: transparent; color: #B9B4D0; }
+QLineEdit, QComboBox, QSpinBox, QTextEdit, QPlainTextEdit {
+    background-color: #14111F;
+    border: 1px solid #2A2540;
+    border-radius: 8px;
+    padding: 7px 10px;
+    selection-background-color: #5B3DF5;
+}
+QLineEdit:focus, QComboBox:focus { border: 1px solid #22D3EE; }
+QComboBox QAbstractItemView {
+    background-color: #14111F;
+    border: 1px solid #2A2540;
+    selection-background-color: #5B3DF5;
+}
+QProgressBar {
+    background-color: #14111F;
+    border: none;
+    border-radius: 6px;
+    height: 10px;
+    text-align: center;
+}
+QProgressBar::chunk { background-color: #5B3DF5; border-radius: 6px; }
+QScrollBar:vertical { background: transparent; width: 10px; }
+QScrollBar::handle:vertical { background: #2A2540; border-radius: 5px; }

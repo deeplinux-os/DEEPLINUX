@@ -26,3 +26,23 @@ lightdm-gtk-greeter
 ## الواجهة والمتصفح
 python3
 firefox-esr
+
+## المثبّت — Calamares (نفس المثبّت اللي التوزيعات الحية بتستخدمه)
+calamares
+pkexec
+polkitd
+lxpolkit
+cryptsetup
+rsync
+keyutils
+os-prober
+efibootmgr
+grub-pc-bin
+grub-efi-amd64-bin
+
+## كل لغات glibc: أي لغة يختارها المستخدم في المثبّت تبقى موجودة في النظام المثبَّت
+locales-all
+
+## خطوط تغطي اللغات اللي المثبّت بيعرضها (CJK + لاتيني + عربي + إيموجي)
+fonts-noto-cjk
+fonts-dejavu

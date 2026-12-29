@@ -43,6 +43,12 @@ EXPECTED = [
     "includes.chroot/usr/share/pixmaps/deeplinux.png",
     "includes.chroot/usr/share/applications/deeplinux-der3.desktop",
     "includes.chroot/etc/os-release",
+    "includes.chroot/etc/calamares/settings.conf",
+    "includes.chroot/etc/calamares/branding/deeplinux/branding.desc",
+    "includes.chroot/etc/calamares/branding/deeplinux/stylesheet.qss",
+    "includes.chroot/etc/calamares/branding/deeplinux/logo.png",
+    "includes.chroot/usr/share/applications/deeplinux-installer.desktop",
+    "includes.chroot/etc/skel/Desktop/deeplinux-installer.desktop",
     "includes.chroot/etc/default/keyboard",
     "includes.chroot/etc/default/locale",
     "includes.chroot/etc/lightdm/lightdm-gtk-greeter.conf",
@@ -134,6 +140,8 @@ def prepare():
         src = os.path.join(LOGOS, f"deeplinux-logo-{s}.png")
         if os.path.isfile(src):
             copy(src, os.path.join(CHROOT, f"usr/share/icons/hicolor/{s}x{s}/apps/deeplinux.png"))
+    copy(os.path.join(ASSETS, "deeplinux-logo-256.png"),
+         os.path.join(CHROOT, "etc/calamares/branding/deeplinux/logo.png"))
     copy(os.path.join(BRAND, "fonts", "Cairo.ttf"),
          os.path.join(CHROOT, "usr/share/fonts/truetype/deeplinux/Cairo.ttf"))
     say("branding → backgrounds / plymouth / icons / fonts")

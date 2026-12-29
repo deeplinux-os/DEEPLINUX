@@ -1,0 +1,397 @@
+{
+  "source": "قائمة لغات ترجمة المثبّت (Calamares) كما هي في حزمة calamares 3.4.3-3 من kali-rolling: /usr/share/locale/*",
+  "count": 65,
+  "note": "دي لغات واجهة المثبّت. نظام glibc نفسه فيه أكتر من 400 locale، و locales-all بيتثبت عشان أي لغة منهم تبقى متاحة في النظام المثبَّت.",
+  "languages": [
+    {
+      "locale": "ar",
+      "name": "Arabic",
+      "native": "العربية",
+      "rtl": true
+    },
+    {
+      "locale": "as",
+      "name": "Assamese",
+      "native": "অসমীয়া",
+      "rtl": false
+    },
+    {
+      "locale": "ast",
+      "name": "Asturian",
+      "native": "asturianu",
+      "rtl": false
+    },
+    {
+      "locale": "az",
+      "name": "Azerbaijani",
+      "native": "azərbaycan",
+      "rtl": false
+    },
+    {
+      "locale": "az_AZ",
+      "name": "Azerbaijani (Azerbaijan)",
+      "native": "azərbaycan (Azərbaycan)",
+      "rtl": false
+    },
+    {
+      "locale": "be",
+      "name": "Belarusian",
+      "native": "беларуская",
+      "rtl": false
+    },
+    {
+      "locale": "bg",
+      "name": "Bulgarian",
+      "native": "български",
+      "rtl": false
+    },
+    {
+      "locale": "bn",
+      "name": "Bengali",
+      "native": "বাংলা",
+      "rtl": false
+    },
+    {
+      "locale": "ca",
+      "name": "Catalan",
+      "native": "català",
+      "rtl": false
+    },
+    {
+      "locale": "ca@valencia",
+      "name": "Valencian",
+      "native": "valencià",
+      "rtl": false
+    },
+    {
+      "locale": "cs_CZ",
+      "name": "Czech",
+      "native": "čeština",
+      "rtl": false
+    },
+    {
+      "locale": "da",
+      "name": "Danish",
+      "native": "dansk",
+      "rtl": false
+    },
+    {
+      "locale": "de",
+      "name": "German",
+      "native": "Deutsch",
+      "rtl": false
+    },
+    {
+      "locale": "el",
+      "name": "Greek",
+      "native": "Ελληνικά",
+      "rtl": false
+    },
+    {
+      "locale": "en_GB",
+      "name": "English (British)",
+      "native": "English",
+      "rtl": false
+    },
+    {
+      "locale": "eo",
+      "name": "Esperanto",
+      "native": "Esperanto",
+      "rtl": false
+    },
+    {
+      "locale": "es",
+      "name": "Spanish",
+      "native": "español",
+      "rtl": false
+    },
+    {
+      "locale": "es_AR",
+      "name": "Spanish (Argentina)",
+      "native": "español (Argentina)",
+      "rtl": false
+    },
+    {
+      "locale": "es_MX",
+      "name": "Spanish (Mexico)",
+      "native": "español (México)",
+      "rtl": false
+    },
+    {
+      "locale": "et",
+      "name": "Estonian",
+      "native": "eesti",
+      "rtl": false
+    },
+    {
+      "locale": "eu",
+      "name": "Basque",
+      "native": "euskara",
+      "rtl": false
+    },
+    {
+      "locale": "fa",
+      "name": "Persian",
+      "native": "فارسی",
+      "rtl": true
+    },
+    {
+      "locale": "fi_FI",
+      "name": "Finnish",
+      "native": "suomi",
+      "rtl": false
+    },
+    {
+      "locale": "fr",
+      "name": "French",
+      "native": "français",
+      "rtl": false
+    },
+    {
+      "locale": "fur",
+      "name": "Friulian",
+      "native": "furlan",
+      "rtl": false
+    },
+    {
+      "locale": "gl",
+      "name": "Galician",
+      "native": "galego",
+      "rtl": false
+    },
+    {
+      "locale": "he",
+      "name": "Hebrew",
+      "native": "עברית",
+      "rtl": true
+    },
+    {
+      "locale": "hi",
+      "name": "Hindi",
+      "native": "हिन्दी",
+      "rtl": false
+    },
+    {
+      "locale": "hr",
+      "name": "Croatian",
+      "native": "hrvatski",
+      "rtl": false
+    },
+    {
+      "locale": "hu",
+      "name": "Hungarian",
+      "native": "magyar",
+      "rtl": false
+    },
+    {
+      "locale": "ia",
+      "name": "Interlingua",
+      "native": "interlingua",
+      "rtl": false
+    },
+    {
+      "locale": "id",
+      "name": "Indonesian",
+      "native": "Indonesia",
+      "rtl": false
+    },
+    {
+      "locale": "is",
+      "name": "Icelandic",
+      "native": "íslenska",
+      "rtl": false
+    },
+    {
+      "locale": "it_IT",
+      "name": "Italian",
+      "native": "italiano",
+      "rtl": false
+    },
+    {
+      "locale": "ja",
+      "name": "Japanese",
+      "native": "日本語",
+      "rtl": false
+    },
+    {
+      "locale": "ka",
+      "name": "Georgian",
+      "native": "ქართული",
+      "rtl": false
+    },
+    {
+      "locale": "kk",
+      "name": "Kazakh",
+      "native": "қазақ тілі",
+      "rtl": false
+    },
+    {
+      "locale": "ko",
+      "name": "Korean",
+      "native": "한국어",
+      "rtl": false
+    },
+    {
+      "locale": "lg",
+      "name": "Luganda",
+      "native": "Luganda",
+      "rtl": false
+    },
+    {
+      "locale": "lt",
+      "name": "Lithuanian",
+      "native": "lietuvių",
+      "rtl": false
+    },
+    {
+      "locale": "ml",
+      "name": "Malayalam",
+      "native": "മലയാളം",
+      "rtl": false
+    },
+    {
+      "locale": "mr",
+      "name": "Marathi",
+      "native": "मराठी",
+      "rtl": false
+    },
+    {
+      "locale": "nb",
+      "name": "Norwegian Bokmål",
+      "native": "norsk bokmål",
+      "rtl": false
+    },
+    {
+      "locale": "nl",
+      "name": "Dutch",
+      "native": "Nederlands",
+      "rtl": false
+    },
+    {
+      "locale": "oc",
+      "name": "Occitan",
+      "native": "occitan",
+      "rtl": false
+    },
+    {
+      "locale": "pl",
+      "name": "Polish",
+      "native": "polski",
+      "rtl": false
+    },
+    {
+      "locale": "pt_BR",
+      "name": "Portuguese (Brazil)",
+      "native": "português (Brasil)",
+      "rtl": false
+    },
+    {
+      "locale": "pt_PT",
+      "name": "Portuguese (Portugal)",
+      "native": "português (Portugal)",
+      "rtl": false
+    },
+    {
+      "locale": "ro",
+      "name": "Romanian",
+      "native": "română",
+      "rtl": false
+    },
+    {
+      "locale": "ru",
+      "name": "Russian",
+      "native": "русский",
+      "rtl": false
+    },
+    {
+      "locale": "si",
+      "name": "Sinhala",
+      "native": "සිංහල",
+      "rtl": false
+    },
+    {
+      "locale": "sk",
+      "name": "Slovak",
+      "native": "slovenčina",
+      "rtl": false
+    },
+    {
+      "locale": "sl",
+      "name": "Slovenian",
+      "native": "slovenščina",
+      "rtl": false
+    },
+    {
+      "locale": "sq",
+      "name": "Albanian",
+      "native": "shqip",
+      "rtl": false
+    },
+    {
+      "locale": "sr",
+      "name": "Serbian",
+      "native": "српски",
+      "rtl": false
+    },
+    {
+      "locale": "sr@latin",
+      "name": "Serbian (Latin)",
+      "native": "srpski",
+      "rtl": false
+    },
+    {
+      "locale": "sv",
+      "name": "Swedish",
+      "native": "svenska",
+      "rtl": false
+    },
+    {
+      "locale": "tg",
+      "name": "Tajik",
+      "native": "тоҷикӣ",
+      "rtl": false
+    },
+    {
+      "locale": "th",
+      "name": "Thai",
+      "native": "ไทย",
+      "rtl": false
+    },
+    {
+      "locale": "tr_TR",
+      "name": "Turkish",
+      "native": "Türkçe",
+      "rtl": false
+    },
+    {
+      "locale": "uk",
+      "name": "Ukrainian",
+      "native": "українська",
+      "rtl": false
+    },
+    {
+      "locale": "uz",
+      "name": "Uzbek",
+      "native": "oʻzbek",
+      "rtl": false
+    },
+    {
+      "locale": "vi",
+      "name": "Vietnamese",
+      "native": "Tiếng Việt",
+      "rtl": false
+    },
+    {
+      "locale": "zh_CN",
+      "name": "Chinese (Simplified)",
+      "native": "简体中文",
+      "rtl": false
+    },
+    {
+      "locale": "zh_TW",
+      "name": "Chinese (Traditional)",
+      "native": "繁體中文",
+      "rtl": false
+    }
+  ]
+}

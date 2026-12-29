@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=DEEPLINUX Installer
+Name[ar]=مثبّت DEEPLINUX
+Comment=Install DEEPLINUX OS on this computer
+Comment[ar]=ثبّت DEEPLINUX OS على الجهاز ده
+Exec=pkexec calamares
+Icon=deeplinux
+Terminal=false
+Categories=System;
+StartupNotify=true

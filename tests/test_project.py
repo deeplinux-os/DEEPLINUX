@@ -381,5 +381,75 @@ class WorkflowTest(unittest.TestCase):
         self.assertTrue(any("disk" in n.lower() for n in names))
 
 
+class InstallerTests(unittest.TestCase):
+    """مثبّت DEEPLINUX (Calamares): الإعدادات، الهوية، اللغات."""
+
+    CAL = os.path.join(CHROOT, "etc", "calamares")
+
+    def setUp(self):
+        self.settings = yaml.safe_load(open(os.path.join(self.CAL, "settings.conf"), encoding="utf-8"))
+        self.branding = yaml.safe_load(open(os.path.join(self.CAL, "branding", "deeplinux",
+                                                         "branding.desc"), encoding="utf-8"))
+
+    def test_sequence_matches_steps(self):
+        seq = self.settings["sequence"]
+        shown = seq[0]["show"]
+        self.assertEqual(shown, ["welcome", "locale", "keyboard", "partition", "users", "summary"])
+        executed = seq[1]["exec"]
+        for m in ["unpackfs", "locale", "keyboard", "localecfg", "displaymanager", "bootloader"]:
+            self.assertIn(m, executed)
+        self.assertEqual(seq[2]["show"], ["finished"])
+
+    def test_branding_is_deeplinux(self):
+        self.assertEqual(self.settings["branding"], "deeplinux")
+        self.assertEqual(self.branding["strings"]["productName"], "DEEPLINUX OS")
+        for key in ("productLogo", "productIcon", "productWelcome"):
+            img = os.path.join(self.CAL, "branding", "deeplinux", self.branding["images"][key])
+            self.assertTrue(os.path.exists(img), img)
+
+    def test_branding_files_exist(self):
+        for name in ("branding.desc", "stylesheet.qss", "logo.png"):
+            self.assertTrue(os.path.exists(os.path.join(self.CAL, "branding", "deeplinux", name)), name)
+
+    def test_no_kali_on_installer_surface(self):
+        for root, _dirs, files in os.walk(self.CAL):
+            for name in files:
+                if not name.endswith((".conf", ".desc", ".qss")):
+                    continue
+                txt = open(os.path.join(root, name), encoding="utf-8").read().lower()
+                self.assertNotIn("kali", txt, os.path.join(root, name))
+
+    def test_installer_packages_in_image(self):
+        pkgs = read("kali-config", "variant-deeplinux", "package-lists",
+                    "deeplinux.list.chroot")
+        for name in ("calamares", "locales-all", "fonts-noto-cjk", "efibootmgr", "os-prober"):
+            self.assertIn("\n" + name + "\n", "\n" + pkgs, name)
+
+    def test_desktop_launcher(self):
+        for rel in ("usr/share/applications/deeplinux-installer.desktop",
+                    "etc/skel/Desktop/deeplinux-installer.desktop"):
+            txt = read("kali-config", "variant-deeplinux", "includes.chroot", rel)
+            self.assertIn("Exec=pkexec calamares", txt)
+            self.assertIn("Name[ar]=", txt)
+
+    def test_languages_list(self):
+        data = json.load(open(os.path.join(PAYLOAD, "installer", "languages.json"), encoding="utf-8"))
+        self.assertEqual(data["count"], 65)
+        self.assertEqual(len(data["languages"]), 65)
+        codes = [l["locale"] for l in data["languages"]]
+        self.assertIn("ar", codes)
+        self.assertIn("en_GB", codes)
+        self.assertEqual(len(set(codes)), len(codes), "لغة مكررة")
+        rtl = [l["locale"] for l in data["languages"] if l["rtl"]]
+        self.assertEqual(sorted(rtl), ["ar", "fa", "he"])
+        for l in data["languages"]:
+            self.assertTrue(l["name"] and l["native"], l)
+
+    def test_previews_exist_and_labelled(self):
+        d = os.path.join(PAYLOAD, "branding", "installer-previews")
+        shots = sorted(n for n in os.listdir(d) if n.startswith("installer-"))
+        self.assertGreaterEqual(len(shots), 9, shots)
+
+
 if __name__ == "__main__":
     unittest.main()
