@@ -21,28 +21,55 @@ for f in boot/isolinux/live.cfg boot/isolinux/isolinux.cfg; do
 done
 
 ## الإقلاع من BIOS: لازم يقلع لوحده، مش يقف على "boot:"
-## (شاشة "boot:" في اختبار حقيقي كانت بلا ميني، لأن مفيش default/timeout/prompt)
+## (كان بيزوّد default/prompt/timeout بس لو مش موجودين — والملف الأصلي فيه
+##  timeout 0 و prompt 0 و default vesamenu.c32، فالخطاف كان بيعدّي بلا تغيير)
 if [ -d boot/isolinux ]; then
-  for cfg in boot/isolinux/isolinux.cfg boot/isolinux/live.cfg; do
-    [ -f "$cfg" ] || continue
-    grep -q '^default ' "$cfg" 2>/dev/null || echo 'default live' >> "$cfg"
-    grep -q '^prompt '  "$cfg" 2>/dev/null || echo 'prompt 0'   >> "$cfg"
-    grep -q '^timeout ' "$cfg" 2>/dev/null || echo 'timeout 50' >> "$cfg"
-    echo "[deeplinux] isolinux auto-boot enforced in $cfg" >&2
-  done
-  # menu.cfg بيغطي الحالة اللي فيها ميني؛ بنتأكد إنه بيبدأ تلقائي
-  if [ -f boot/isolinux/menu.cfg ]; then
-    grep -q '^menu default' boot/isolinux/menu.cfg 2>/dev/null || true
+  cfg=boot/isolinux/isolinux.cfg
+  if [ -f "$cfg" ]; then
+    # prompt 0: مفيش وقفة على boot:
+    if grep -q '^prompt ' "$cfg"; then
+      sed -i 's/^prompt .*/prompt 0/' "$cfg"
+    else
+      echo 'prompt 0' >> "$cfg"
+    fi
+    # timeout 50: خمس ثواني وبعدها يقلع أول مدخل (live) تلقائيًا
+    if grep -q '^timeout ' "$cfg"; then
+      sed -i 's/^timeout .*/timeout 50/' "$cfg"
+    else
+      echo 'timeout 50' >> "$cfg"
+    fi
+    # default: vesamenu لو موجود في الصورة، وإلا label live
+    if grep -qE '^default (vesamenu\.c32|live)' "$cfg"; then
+      :
+    elif grep -q '^default ' "$cfg"; then
+      sed -i 's/^default .*/default vesamenu.c32/' "$cfg"
+    else
+      echo 'default vesamenu.c32' >> "$cfg"
+    fi
+    echo "[deeplinux] isolinux -> $(grep -E '^(default|prompt|timeout) ' "$cfg" | tr '\n' ' ')" >&2
+  fi
+  # أول مدخل في live.cfg يبقى هو الافتراضي في الميني
+  if [ -f boot/isolinux/live.cfg ] && ! grep -q '^[[:space:]]*menu default' boot/isolinux/live.cfg; then
+    awk 'BEGIN{done=0} {print} (!done && /^[[:space:]]*label[[:space:]]/) {print "menu default"; done=1}' \
+      boot/isolinux/live.cfg > boot/isolinux/live.cfg.new && mv boot/isolinux/live.cfg.new boot/isolinux/live.cfg
+    echo "[deeplinux] live.cfg: menu default set on the first entry" >&2
   fi
 fi
 
 ## GRUB: نفس القاعدة — إقلاع تلقائي بعد مهلة قصيرة
 if [ -f boot/grub/grub.cfg ]; then
-  grep -q '^set timeout=' boot/grub/grub.cfg 2>/dev/null || \
+  # نفس المشكلة: وجود "set timeout=0" كان بيمنع التعديل، فالقائمة كانت بتقف
+  if grep -q '^set timeout=' boot/grub/grub.cfg; then
+    sed -i 's/^set timeout=.*/set timeout=5/' boot/grub/grub.cfg
+  else
     sed -i '1i set timeout=5' boot/grub/grub.cfg
-  grep -q '^set default=' boot/grub/grub.cfg 2>/dev/null || \
+  fi
+  if grep -q '^set default=' boot/grub/grub.cfg; then
+    sed -i 's/^set default=.*/set default=0/' boot/grub/grub.cfg
+  else
     sed -i '1i set default=0' boot/grub/grub.cfg
-  echo "[deeplinux] grub auto-boot enforced" >&2
+  fi
+  echo "[deeplinux] grub -> $(grep -E '^set (timeout|default)=' boot/grub/grub.cfg | tr '\n' ' ')" >&2
 fi
 
 exit 0
