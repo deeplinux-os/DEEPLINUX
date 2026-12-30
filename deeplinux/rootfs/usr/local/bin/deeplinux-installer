@@ -1,7 +1,27 @@
 #!/bin/bash
 # DEEPLINUX 1.0 — تشغيل المثبّت من الطرفية.
 # بيستخدم نفس مثبّت النظام (Calamares) بنفس الإعدادات، وبيتأكد إنه على الشاشة الرسومية.
+#
+# ملاحظة مهمة: لو اتشغّل من root على tty، الـXAUTHORITY بتاع root مش بيسمح
+# بالكتابة على شاشة المستخدم، فالنافذة مابتفتحش وبيبان كأن المثبّت فشل.
+# فبندوّر على تصريح X بتاع أول مستخدم حقيقي في /home.
 set -u
+
 export DISPLAY="${DISPLAY:-:0}"
-export XAUTHORITY="${XAUTHORITY:-/root/.Xauthority}"
+
+if [ -z "${XAUTHORITY:-}" ] || [ ! -r "${XAUTHORITY:-/nonexistent}" ]; then
+  for candidate in /home/*/.Xauthority; do
+    [ -r "$candidate" ] || continue
+    XAUTHORITY="$candidate"
+    break
+  done
+fi
+[ -n "${XAUTHORITY:-}" ] && export XAUTHORITY
+
+if ! xdpyinfo >/dev/null 2>&1; then
+  echo "deeplinux-installer: مفيش شاشة رسومية متاحة (DISPLAY=$DISPLAY)" >&2
+  echo "deeplinux-installer: شغّله من داخل الجلسة الرسومية، أو من أيقونة المثبّت على سطح المكتب." >&2
+  exit 1
+fi
+
 exec /usr/bin/calamares "$@"

@@ -77,6 +77,8 @@ for _ in $(seq 1 12); do key backspace 0.1; done
 typ r; typ o; typ o; typ t; key ret 3
 shot 06-tty-root
 # الغلاف ده بيشغّل نفس Calamares على :0، فمش محتاجين نكتب متغيرات
+# المغلّف deeplinux-installer بقى بيدوّر على تصريح X بتاع مستخدم الجلسة بنفسه،
+# فمش محتاجين نكتب export هنا (كتابة سطر كامل بـsendkey حرف حرف غلطة سهلة).
 for ch in d e e p l i n u x minus i n s t a l l e r; do typ "$ch"; done
 key ret 2
 sleep 25
@@ -92,6 +94,19 @@ for i in $(seq 1 16); do
   alive || break
 done
 
+echo "== 4b) الحكم: هل المثبّت فتح فعلاً؟"
+big=0
+for f in "$OUT"/0*-installer.ppm "$OUT"/1*-installer.ppm; do
+  [ -f "$f" ] || continue
+  [ "$(stat -c %s "$f")" -gt 100000 ] && big=$((big+1))
+done
+if [ "$big" -lt 3 ]; then
+  echo "!! فشل: مفيش لقطات بتورّي واجهة المثبّت (لقطات فيها رسم: $big) — التركيب مش متحقق"
+  verdict=1
+else
+  echo "   ✓ المثبّت ظهر في $big لقطة"
+fi
+
 echo "== 5) إعادة التشغيل من القرص نفسه (مش من الـISO)"
 send "eject cdrom"
 sleep 5
@@ -106,4 +121,18 @@ shot 32-installed-login
 waitfor 60
 shot 33-installed-desktop
 
+echo "== 6) الحكم النهائي: النظام المثبَّت أقلع؟"
+installed=0
+for f in "$OUT"/32-installed-login.ppm "$OUT"/33-installed-desktop.ppm; do
+  [ -f "$f" ] || continue
+  [ "$(stat -c %s "$f")" -gt 100000 ] && installed=$((installed+1))
+done
+if [ "$installed" -lt 1 ]; then
+  echo "!! فشل: النظام المثبَّت ماقلعش من القرص (لقطاته فاضية)"
+  verdict=1
+else
+  echo "   ✓ النظام المثبَّت أقلع من القرص"
+fi
+
 finish
+exit "${verdict:-0}"
