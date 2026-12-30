@@ -292,7 +292,7 @@ create_image() {
   ## من غير السطرين دول، live-build بيجرّب يجيب الحزمة الموقّعة ويفشل البناء كله
   ## عند binary_uefi. الـSecure Boot عندنا بمفتاحنا وMOK، مش بشيم مايكروسوفت.
   ARGS=(
-    --bootloaders "syslinux,grub-pc,grub-efi"
+    --bootloaders "syslinux,grub-efi"
     --uefi-secure-boot disable
     --distribution "${BRANCH}"
     --parent-mirror-bootstrap "${BUILD_MIRROR}"
