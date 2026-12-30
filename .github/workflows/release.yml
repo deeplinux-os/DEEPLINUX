@@ -44,7 +44,7 @@ jobs:
         with:
           name: deeplinux-iso-${{ env.DEEPLINUX_VERSION }}
           path: /tmp/iso
-          run-id: ${{ github.event.inputs.iso_run_id }}
+          run-id: ${{ github.event.inputs.iso_run_id || github.run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Verify the ISO against the checksum made at build time
@@ -52,10 +52,18 @@ jobs:
           set -euo pipefail
           ls -lh /tmp/iso
           test -f /tmp/iso/SHA256SUMS || { echo "::error::الـartifact مش فيه SHA256SUMS"; exit 1; }
-          cd /tmp/iso
-          sha256sum -c SHA256SUMS
-          ISO=$(ls ./*.iso | head -1)
+          ISO=$(ls /tmp/iso/*.iso | head -1)
           test -n "$ISO"
+          # ملف البصمة اللي جه من البناء مكتوب فيه مسار وقت البناء (output/...)،
+          # فبنقارن الهاش نفسه بدل ما نعتمد على المسار.
+          EXPECTED=$(awk 'NF{print $1; exit}' /tmp/iso/SHA256SUMS)
+          ACTUAL=$(sha256sum "$ISO" | awk '{print $1}')
+          echo "expected: $EXPECTED"
+          echo "actual:   $ACTUAL"
+          if [ "$EXPECTED" != "$ACTUAL" ]; then
+            echo "::error::بصمة الـISO مش مطابقة للبصمة اللي اتولدت وقت البناء"
+            exit 1
+          fi
           echo "ISO=$ISO" >> "$GITHUB_ENV"
 
       - name: Split into parts and checksum
