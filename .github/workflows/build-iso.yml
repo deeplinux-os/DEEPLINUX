@@ -247,10 +247,26 @@ jobs:
         run: |
           set -euo pipefail
           ISO=$(ls output/*.iso | head -1)
-          command -v xorriso >/dev/null 2>&1 || { apt-get update -qq && apt-get install -y --no-install-recommends xorriso genisoimage >/dev/null; }
+          SUDO=""
+          command -v sudo >/dev/null 2>&1 && SUDO="sudo"
+          if ! command -v xorriso >/dev/null 2>&1 || ! command -v isoinfo >/dev/null 2>&1; then
+            $SUDO apt-get update -qq || true
+            $SUDO apt-get install -y --no-install-recommends xorriso genisoimage >/dev/null 2>&1 || true
+          fi
+          if ! command -v xorriso >/dev/null 2>&1; then
+            echo "::error::xorriso is missing, cannot rewrite the ISO"; exit 1
+          fi
+          if ! command -v isoinfo >/dev/null 2>&1; then
+            echo "::error::isoinfo is missing, cannot read the ISO"; exit 1
+          fi
           work=$(mktemp -d)
           isoinfo -i "$ISO" -R -x /isolinux/isolinux.cfg > "$work/isolinux.cfg" 2>/dev/null || true
           echo "--- before ---"; cat "$work/isolinux.cfg" || true
+          # ملف فاضي = مش عارفين نقرأ، وده مش "مفيش حاجة نعملها"
+          if [ ! -s "$work/isolinux.cfg" ]; then
+            echo "::error::could not read /isolinux/isolinux.cfg from the ISO — refusing to guess"
+            exit 1
+          fi
           if grep -qE '^timeout 0|^default vesamenu|^prompt 1' "$work/isolinux.cfg"; then
             {
               echo "include menu.cfg"
