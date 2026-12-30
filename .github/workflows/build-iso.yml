@@ -311,7 +311,7 @@ jobs:
           chmod +x tools/boot_test.sh
           ISO=$(ls /tmp/iso/*.iso | head -1)
           ls -lh "$ISO"
-          tools/boot_test.sh "$ISO" /tmp/shots || true
+          tools/boot_test.sh "$ISO" /tmp/shots
           python3 - <<'PY2'
           import glob, os
           from PIL import Image

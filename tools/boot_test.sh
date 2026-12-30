@@ -61,8 +61,30 @@ for i in 5 6 7 8 9 10; do
   alive || break
 done
 
-echo "== 5) إغلاق"
+echo "== 5) الحكم: هل الإقلاع وصل فعلاً؟"
+verdict=0
+if grep -qiE "lightdm|slick-greeter|xfce|calamares" "$LOG" 2>/dev/null; then
+  echo "   ✓ سيريال الجهاز بيقول إن الجلسة/المثبّت اشتغل"
+else
+  echo "!! فشل: السيريال مافيهوش أي أثر لسطح المكتب أو المثبّت — الإقلاع ما وصلش"
+  tail -30 "$LOG" 2>/dev/null
+  verdict=1
+fi
+# آخر لقطة لازم تكون فيها رسم فعلي، مش شاشة سودة
+last=$(ls -1 "$OUT"/*.ppm 2>/dev/null | tail -1)
+if [ -n "$last" ]; then
+  size=$(stat -c %s "$last")
+  if [ "$size" -lt 100000 ]; then
+    echo "!! فشل: آخر لقطة ($(basename "$last")) حجمها $size بايت — شاشة سودة"
+    verdict=1
+  else
+    echo "   ✓ آخر لقطة فيها محتوى ($size بايت)"
+  fi
+fi
+
+echo "== 6) إغلاق"
 send "quit"
 sleep 2
 alive && kill "$(cat "$PIDF")" 2>/dev/null
 ls -la "$OUT"
+exit "$verdict"
