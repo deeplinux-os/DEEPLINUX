@@ -59,8 +59,10 @@ jobs:
           printf '%s\n' "$SF_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan -H frs.sourceforge.net >> ~/.ssh/known_hosts 2>/dev/null
-          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new \
-            deeplinux-os@frs.sourceforge.net "echo ssh-ok"
+          # الحساب دي shell مقيّد: rsync/scp بس. فبنختبر الوصول بقائمة قراءة على مسار المشروع.
+          rsync -e "ssh -i ~/.ssh/id_ed25519" --list-only \
+            deeplinux-os@frs.sourceforge.net:/home/frs/project/deeplinux/ \
+            || { echo "::error::مفتاح SourceForge مش قادر يوصل لمسار المشروع"; exit 1; }
 
       - name: Upload ISO and checksum to SourceForge
         env:
