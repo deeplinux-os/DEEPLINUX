@@ -40,14 +40,34 @@ def time_shell(shell, runs=RUNS):
             "runs": runs}
 
 
-def measure_process(argv, settle=1.6):
-    """يشغّل برنامج، يقيس RSS والعمليات، ويقفله."""
-    proc = subprocess.Popen(argv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+def measure_process(argv, settle=1.6, ready_file=""):
+    """يشغّل برنامج، يقيس زمن الجاهزية وRSS والعمليات، ويقفله.
+
+    لو البرنامج خرج بدري (مفيش شاشة مثلاً) بيرجّع السبب بدل "not running"،
+    عشان الرقم الناقص ما يبانش كإنه صفر.
+    """
+    started = time.perf_counter()
+    opened_ms = None
+    proc = subprocess.Popen(argv, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                             start_new_session=True)
     try:
+        if ready_file:
+            deadline = started + 15
+            while time.perf_counter() < deadline:
+                if os.path.exists(ready_file):
+                    opened_ms = round((time.perf_counter() - started) * 1000, 1)
+                    break
+                if proc.poll() is not None:
+                    break
+                time.sleep(0.02)
         time.sleep(settle)
         if proc.poll() is not None:
-            return None
+            try:
+                reason = (proc.stderr.read() or b"").decode("utf-8", "replace")
+            except (OSError, ValueError):
+                reason = ""
+            return {"error": " ".join(reason.split())[:160] or
+                              f"exited with {proc.returncode}"}
         pid = proc.pid
         rss_kb = 0
         procs = 0
@@ -69,8 +89,11 @@ def measure_process(argv, settle=1.6):
             cpu_ticks = int(fields[13]) + int(fields[14])
         except (OSError, IndexError, ValueError):
             pass
-        return {"rss_mb": round(rss_kb / 1024.0, 1), "processes": procs,
+        data = {"rss_mb": round(rss_kb / 1024.0, 1), "processes": procs,
                 "cpu_ms": round(cpu_ticks * 1000.0 / os.sysconf("SC_CLK_TCK"), 1)}
+        if opened_ms is not None:
+            data["open_ms"] = opened_ms
+        return data
     finally:
         try:
             os.killpg(proc.pid, 15)
@@ -90,8 +113,18 @@ def main(argv):
                                                         "-o", "confirm_os_window_close=0",
                                                         "-e", "sh", "-c", "sleep 20"])
     if which("xfce4-terminal"):
+        marker = os.path.join("/tmp", "4t-bench-ready")
+        try:
+            os.unlink(marker)
+        except OSError:
+            pass
         result["terminals"]["xfce4-terminal"] = measure_process(
-            ["xfce4-terminal", "--disable-server", "-x", "sh", "-c", "sleep 20"])
+            ["xfce4-terminal", "--disable-server", "-x", "sh", "-c",
+             f"echo ready > {marker}; sleep 20"], ready_file=marker)
+        try:
+            os.unlink(marker)
+        except OSError:
+            pass
     if which("tmux"):
         result["terminals"]["tmux"] = measure_process(["tmux", "new-session", "-d", "-s",
                                                        "dlbench", "sh", "-c", "sleep 20"])
@@ -119,13 +152,16 @@ def main(argv):
         else:
             print(f"{name:22s} {'not installed':>16s}")
     print("")
-    print(f"{'terminal':22s} {'memory':>10s} {'processes':>10s} {'cpu':>9s}")
+    print(f"{'terminal':22s} {'open':>9s} {'memory':>10s} {'processes':>10s} {'cpu':>9s}")
     for name, data in result["terminals"].items():
-        if data:
-            print(f"{name:22s} {data['rss_mb']:>8.1f} MB {data['processes']:>10d} "
-                  f"{data['cpu_ms']:>7.1f} ms")
+        if data and "rss_mb" in data:
+            opened = f"{data['open_ms']:.0f} ms" if "open_ms" in data else "-"
+            print(f"{name:22s} {opened:>9s} {data['rss_mb']:>8.1f} MB "
+                  f"{data['processes']:>10d} {data['cpu_ms']:>7.1f} ms")
+        elif data and "error" in data:
+            print(f"{name:22s} {'failed':>9s} {data['error'][:60]}")
         else:
-            print(f"{name:22s} {'not running':>10s}")
+            print(f"{name:22s} {'not installed':>9s}")
     return 0
 
 

@@ -113,3 +113,26 @@ class BulletinTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BenchTest(unittest.TestCase):
+    """4T-BENCH لازم يقول السبب لما القياس يفشل، مش صفر."""
+
+    def test_reports_a_reason_when_the_program_cannot_start(self):
+        result = run("4t-bench", "--json", env={"DISPLAY": ""})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        import json as _json
+        data = _json.loads(result.stdout)
+        self.assertIn("terminals", data)
+        for name, entry in data["terminals"].items():
+            if entry:
+                self.assertTrue("rss_mb" in entry or "error" in entry,
+                                f"{name} has neither a measurement nor a reason")
+
+    def test_shell_start_is_measured(self):
+        result = run("4t-bench", "--json", env={"DISPLAY": ""})
+        import json as _json
+        data = _json.loads(result.stdout)
+        bash = data["shells"].get("bash")
+        self.assertTrue(bash, "bash start time missing")
+        self.assertGreater(bash["median_ms"], 0)
