@@ -240,6 +240,34 @@ jobs:
       # فحص محتوى الصورة قبل الاختبارات الطويلة: مسار BIOS ومسار UEFI لازم
       # يقلعوا لوحدهم. الشاشة السودة في اختبار حقيقي سببها إن isolinux كان بيقف
       # على "boot:" من غير default/timeout، والفحص ده بيمنع تكرارها.
+      # live-build بيكتب isolinux.cfg بـ timeout 0 وdefault vesamenu.c32،
+      # فالصورة بتستنى للأبد، ولو vesamenu مش موجود بترجع لبرومبت boot:.
+      # بنصلّح الملف جوه الصورة نفسها بعد البناء، وبعدها الفحص اللي بعده بيتأكد.
+      - name: Make the BIOS path auto-boot inside the ISO
+        run: |
+          set -euo pipefail
+          ISO=$(ls output/*.iso | head -1)
+          command -v xorriso >/dev/null 2>&1 || { apt-get update -qq && apt-get install -y --no-install-recommends xorriso genisoimage >/dev/null; }
+          work=$(mktemp -d)
+          isoinfo -i "$ISO" -R -x /isolinux/isolinux.cfg > "$work/isolinux.cfg" 2>/dev/null || true
+          echo "--- before ---"; cat "$work/isolinux.cfg" || true
+          if grep -qE '^timeout 0|^default vesamenu|^prompt 1' "$work/isolinux.cfg"; then
+            {
+              echo "include menu.cfg"
+              echo "default live"
+              echo "prompt 0"
+              echo "timeout 50"
+            } > "$work/isolinux.fixed.cfg"
+            xorriso -indev "$ISO" -outdev "$work/fixed.iso" \
+              -boot_image any keep -map "$work/isolinux.fixed.cfg" /isolinux/isolinux.cfg \
+              -commit 2>&1 | tail -5
+            mv "$work/fixed.iso" "$ISO"
+            echo "::notice::isolinux.cfg rewritten: default live, prompt 0, timeout 50"
+          else
+            echo "isolinux.cfg already auto-boots; nothing to do"
+          fi
+          isoinfo -i "$ISO" -R -x /isolinux/isolinux.cfg 2>/dev/null | head -8 || true
+
       - name: Verify both boot paths inside the ISO
         run: |
           set -euo pipefail
@@ -273,7 +301,8 @@ jobs:
           echo "--- grub.cfg (head) ---"; head -20 "$work/grub.cfg" || true
           fail=0
           grep -q '^default ' "$work/isolinux.cfg" || { echo "::error::isolinux.cfg has no default entry"; fail=1; }
-          grep -q '^timeout ' "$work/isolinux.cfg" || { echo "::error::isolinux.cfg has no timeout — the ISO would wait at the boot: prompt"; fail=1; }
+          grep -qE '^timeout [1-9]' "$work/isolinux.cfg" || { echo "::error::isolinux.cfg has no non-zero timeout — the ISO would wait at the boot: prompt"; fail=1; }
+          grep -qE '^default (live|vesamenu)' "$work/isolinux.cfg" || { echo "::error::isolinux.cfg has no usable default entry"; fail=1; }
           grep -q '^prompt 0'  "$work/isolinux.cfg" || { echo "::error::isolinux.cfg keeps prompt 1 — no unattended boot"; fail=1; }
           if ! grep -q 'set timeout=' "$work/grub.cfg" && ! grep -q 'set timeout=' "$work/config.cfg"; then
             echo "::error::no 'set timeout=' in grub.cfg or config.cfg — GRUB would wait forever"
