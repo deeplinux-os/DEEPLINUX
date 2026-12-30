@@ -138,3 +138,8 @@ if command -v systemctl >/dev/null 2>&1; then
   systemctl enable 4t-desktop-guard.service 4t-desktop-guard.path >/dev/null 2>&1 \
     || echo "[deeplinux] WARN: could not enable 4t-desktop-guard units"
 fi
+
+## مساحة القرص بعد تركيب الحزم — رقم حقيقي مش تخمين
+echo "[deeplinux] disk after packages:" >&2
+df -h / /var /tmp 2>/dev/null >&2 || true
+du -sh /usr /var/cache/apt 2>/dev/null >&2 || true

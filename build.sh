@@ -338,6 +338,7 @@ create_image() {
   ## Build
   #
   STAGE="4/4 build"; echo "[$( date -u +'%H:%M:%S' )] [${STAGE}] start" 1>&2
+  echo "[$( date -u +'%H:%M:%S' )] [${STAGE}] disk before build:" 1>&2; df -h / 1>&2 || true
   debug "Stage [4/4] - Build"
   vrun lb build    # Alt: $ ./auto/build   ...which this repo does not ship, only ./auto/clean and ./auto/config (Should get generated later)
 

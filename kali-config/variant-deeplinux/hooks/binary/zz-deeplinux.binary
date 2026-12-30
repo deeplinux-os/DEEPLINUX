@@ -1,4 +1,8 @@
 #!/bin/sh
+# مساحة القرص قبل squashfs — لو خلصت، الفشل بيبان كأخطاء غريبة بعد كده
+echo "[deeplinux] disk before squashfs:" >&2
+df -h / 2>/dev/null >&2 || true
+du -sh chroot binary 2>/dev/null >&2 || true
 # DEEPLINUX — خطاف binary: بيعدّل نصوص قائمة البوت اللي بيولّدها live-build
 # (الاسم الافتراضي "Live system (amd64)" بييجي من live-build نفسه).
 # لو live-build غيّر صياغته، الـsed مالوش تأثير ومش بيكسر البناء.
