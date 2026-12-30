@@ -288,7 +288,12 @@ create_image() {
 
   ## Build parameters for lb config
   ##   REF: ./auto/config
+  ## الـEFI في كالي مش موقّع من مايكروسوفت: مفيش grub-efi-amd64-signed في مستودعاتها.
+  ## من غير السطرين دول، live-build بيجرّب يجيب الحزمة الموقّعة ويفشل البناء كله
+  ## عند binary_uefi. الـSecure Boot عندنا بمفتاحنا وMOK، مش بشيم مايكروسوفت.
   ARGS=(
+    --bootloaders "syslinux,grub-pc,grub-efi"
+    --uefi-secure-boot disable
     --distribution "${BRANCH}"
     --parent-mirror-bootstrap "${BUILD_MIRROR}"
     --mirror-bootstrap "${BUILD_MIRROR}"
