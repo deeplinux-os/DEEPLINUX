@@ -57,21 +57,30 @@ jobs:
 
       - name: Free disk space
         # الـrunner الافتراضي فيه ~14GB فاضي، والبناء محتاج أكتر بكتير.
-        # بنشيل سلاسل الأدوات اللي جاية مع الصورة وبنفضّي docker والـswap.
+        # الخطوة دي best-effort: لو أداة مش موجودة أو ممنوعة، البناء يكمل عادي.
         run: |
-          echo "before cleanup:"; df -h /
-          sudo swapoff -a || true
-          sudo rm -f /swapfile /mnt/swapfile || true
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache \
+          set +e
+          SUDO=""
+          command -v sudo >/dev/null 2>&1 && SUDO="sudo"
+          echo "before cleanup:"; df -h / | tail -1
+          $SUDO swapoff -a 2>/dev/null
+          $SUDO rm -f /swapfile /mnt/swapfile 2>/dev/null
+          $SUDO rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache \
                       /usr/local/share/boost /usr/local/.ghcup /usr/local/lib/node_modules \
-                      /opt/az /usr/share/swift /usr/lib/jvm || true
-          sudo rm -rf /opt/hostedtoolcache/CodeQL /usr/local/share/chromium* || true
-          docker image prune -af || true
-          docker system prune -af --volumes || true
-          sudo apt-get clean
-          sudo rm -rf /var/lib/apt/lists/* || true
-          echo "after cleanup:"; df -h /
-          echo "free GB after cleanup: $(df -BG --output=avail / | tail -1 | tr -dc '0-9')"
+                      /opt/az /usr/share/swift /usr/lib/jvm 2>/dev/null
+          $SUDO rm -rf /opt/hostedtoolcache/CodeQL 2>/dev/null
+          if command -v docker >/dev/null 2>&1; then
+            $SUDO docker image prune -af 2>/dev/null
+            $SUDO docker system prune -af --volumes 2>/dev/null
+          else
+            echo "docker: not present, skipping"
+          fi
+          $SUDO apt-get clean 2>/dev/null
+          $SUDO rm -rf /var/lib/apt/lists/* 2>/dev/null
+          echo "after cleanup:"; df -h / | tail -1
+          free=$(df -BG --output=avail / 2>/dev/null | tail -1 | tr -dc '0-9')
+          echo "free GB after cleanup: ${free:-unknown}"
+          exit 0
 
       - uses: actions/checkout@v4
 
