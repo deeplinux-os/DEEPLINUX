@@ -125,7 +125,8 @@ fi
 
 ## vrun <cmd> [args] - log timestamped command, then execute it
 ##   Using pipes with vrun() doesn't work too well
-vrun() { { echo -n "[$( date -u +'%H:%M:%S' )] ${PROJECT// /}:~${PROMPT} "; b "${*}"; echo; } 1>&2; "${@}" <&0 & child_pid=${!}; local _rc=0; wait "${child_pid}" || _rc=${?}; return "${_rc}"; }
+STAGE="${STAGE:-}"
+vrun() { { echo -n "[$( date -u +'%H:%M:%S' )]${STAGE:+ [${STAGE}]} ${PROJECT// /}:~${PROMPT} "; b "${*}"; echo; } 1>&2; "${@}" <&0 & child_pid=${!}; local _rc=0; wait "${child_pid}" || _rc=${?}; return "${_rc}"; }
 
 ## point <text> - print a bullet-prefixed line
 point() { echo " * ${*}"; }
@@ -307,6 +308,7 @@ create_image() {
   #
   ## Clean up
   #
+  STAGE="1/4 clean-up"; echo "[$( date -u +'%H:%M:%S' )] [${STAGE}] start" 1>&2
   debug "Stage [1/4] - Clean up"
   cleanup_chroot "${SCRATCHPAD_DIR}"
   cleanup_fs force
@@ -314,12 +316,14 @@ create_image() {
   #
   ## Config
   #
+  STAGE="2/4 config"; echo "[$( date -u +'%H:%M:%S' )] [${STAGE}] start" 1>&2
   debug "Stage [2/4] - Config"
   vrun lb config -a "${ARCH}" "${ARGS[@]}"   # Alt: $ ./auto/config
 
   #
   ## Settings
   #
+  STAGE="3/4 settings"; echo "[$( date -u +'%H:%M:%S' )] [${STAGE}] start" 1>&2
   debug "Stage [3/4] - Overwrite settings"
   vrun mkdir -pv ./config/includes.chroot/etc/live/config.conf.d/
   printf 'LIVE_HOSTNAME="%s"\n' "${KALI_HOSTNAME}" | tee config/includes.chroot/etc/live/config.conf.d/zzz-hostname.conf
@@ -333,6 +337,7 @@ create_image() {
   #
   ## Build
   #
+  STAGE="4/4 build"; echo "[$( date -u +'%H:%M:%S' )] [${STAGE}] start" 1>&2
   debug "Stage [4/4] - Build"
   vrun lb build    # Alt: $ ./auto/build   ...which this repo does not ship, only ./auto/clean and ./auto/config (Should get generated later)
 

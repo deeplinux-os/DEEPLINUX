@@ -97,6 +97,23 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+      # اللوج الكامل في ملخص الرن: بيتقري في المتصفح من غير توكن ولا ملف.
+      - name: Build log tail in the run summary
+        if: failure()
+        run: |
+          log=$(ls -t output/*.log 2>/dev/null | head -1 || true)
+          {
+            echo "## Build log (last 400 lines)"
+            if [ -n "$log" ]; then
+              echo "\`$log\`"
+              echo '```'
+              tail -n 400 "$log" || true
+              echo '```'
+            else
+              echo "no log under output/"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Build log on failure
         if: failure()
         run: |
