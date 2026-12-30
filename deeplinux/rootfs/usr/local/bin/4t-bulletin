@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""DEEPLINUX 1.0 — 4T-BULLETIN: النشرة الأمنية الأسبوعية بالعربي.
+
+بتجمع آخر التنبيهات من كاش محلي (بيتحدّث بأمر --refresh لو الشبكة متاحة)،
+وبتطلع نشرة عربية قصيرة: أهم الثغرات، والخطورة، واللي يهم المستخدم العادي.
+مفيش أي إرسال ولا تتبّع — النشرة بتتكتب على جهازك.
+
+    4t-bulletin                 # النشرة من الكاش
+    4t-bulletin --refresh       # تحديث الكاش من المصدر ثم النشرة
+    4t-bulletin --notify        # إظهارها كإشعار سطح مكتب
+"""
+import argparse
+import datetime
+import json
+import os
+import subprocess
+import sys
+
+CACHE = os.environ.get("DL_BULLETIN_CACHE",
+                       os.path.expanduser("~/.local/share/deeplinux/bulletin.json"))
+SOURCE = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+OUT = os.path.expanduser("~/.local/share/deeplinux/bulletin.txt")
+
+SEVERITY_AR = {"critical": "حرجة", "high": "عالية", "medium": "متوسطة", "low": "منخفضة"}
+
+
+def refresh():
+    if not subprocess.run(["sh", "-c", "command -v curl"], capture_output=True).returncode == 0:
+        print("4t-bulletin: curl not available, using the local cache")
+        return False
+    os.makedirs(os.path.dirname(CACHE), exist_ok=True)
+    tmp = CACHE + ".tmp"
+    code = subprocess.call(["curl", "-sS", "-m", "30", "-o", tmp, SOURCE])
+    if code != 0 or not os.path.exists(tmp) or os.path.getsize(tmp) < 100:
+        print("4t-bulletin: refresh failed (no network or source unreachable), using the cache")
+        return False
+    os.replace(tmp, CACHE)
+    return True
+
+
+def entries(limit=8):
+    if not os.path.exists(CACHE):
+        return []
+    try:
+        with open(CACHE, encoding="utf-8") as handle:
+            data = json.load(handle)
+    except (OSError, ValueError):
+        return []
+    rows = data.get("vulnerabilities") or []
+    rows.sort(key=lambda row: row.get("dateAdded", ""), reverse=True)
+    return rows[:limit]
+
+
+def build():
+    rows = entries()
+    lines = ["النشرة الأمنية — DEEPLINUX 4T-BULLETIN",
+             datetime.date.today().isoformat(), ""]
+    if not rows:
+        lines += ["مفيش بيانات محلية لسه.",
+                  "شغّل: 4t-bulletin --refresh (محتاج إنترنت مرة واحدة)"]
+    else:
+        lines.append(f"آخر {len(rows)} ثغرة معروفة الاستغلال:")
+        for row in rows:
+            lines.append(f"  · {row.get('cveID', '?')} — {row.get('vendorProject', '')} "
+                         f"{row.get('product', '')}")
+            lines.append(f"    {row.get('vulnerabilityName', '')[:90]}")
+            lines.append(f"    اتضافت: {row.get('dateAdded', '?')}")
+    text = "\n".join(lines) + "\n"
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    with open(OUT, "w", encoding="utf-8") as handle:
+        handle.write(text)
+    return text
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="4t-bulletin")
+    parser.add_argument("--refresh", action="store_true")
+    parser.add_argument("--notify", action="store_true")
+    args = parser.parse_args(argv)
+    if args.refresh:
+        refresh()
+    text = build()
+    print(text)
+    if args.notify:
+        if subprocess.run(["sh", "-c", "command -v notify-send"],
+                          capture_output=True).returncode == 0:
+            subprocess.call(["notify-send", "-a", "4T-BULLETIN", "-i",
+                             "/usr/share/icons/hicolor/256x256/apps/4t-bulletin.png",
+                             "النشرة الأمنية", "افتح 4t-bulletin للتفاصيل"])
+        else:
+            print("4t-bulletin: notify-send not available")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

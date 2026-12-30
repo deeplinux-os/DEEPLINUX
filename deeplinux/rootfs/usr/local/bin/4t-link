@@ -215,7 +215,8 @@ class Runner:
     def run(self, argv, timeout=120, allow_fail=True):
         started = time.time()
         try:
-            proc = subprocess.run(argv, capture_output=True, text=True, timeout=timeout)
+            proc = subprocess.run(argv, capture_output=True, text=True, timeout=timeout,
+                                  stdin=subprocess.DEVNULL)
             stdout, stderr, code = proc.stdout, proc.stderr, proc.returncode
         except subprocess.TimeoutExpired:
             stdout, stderr, code = "", f"timed out after {timeout}s", 124

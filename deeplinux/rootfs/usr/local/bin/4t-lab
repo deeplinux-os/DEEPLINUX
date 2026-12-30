@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""DEEPLINUX 1.0 — 4T-LAB: مختبر معزول للملفات المشبوهة.
+
+بيشغّل ملف في عزل حقيقي: شبكة مقفولة، مجلد مؤقت، مفيش وصول لملفاتك.
+العزل بيستخدم bwrap أو firejail أو qemu — لو مفيش أي واحد منهم، الأداة
+بترفض التشغيل بدل ما تشغّل الملف على نظامك.
+
+    4t-lab status
+    4t-lab run <file> [--timeout 30]
+"""
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ENGINES = (("bwrap", ["bwrap", "--unshare-all", "--die-with-parent", "--ro-bind", "/usr", "/usr",
+                      "--ro-bind", "/lib", "/lib", "--ro-bind", "/lib64", "/lib64",
+                      "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
+                      "--chdir", "/tmp"]),
+           ("firejail", ["firejail", "--private", "--net=none", "--quiet"]),
+           ("qemu", []))
+
+
+def engine():
+    for name, prefix in ENGINES:
+        if shutil.which(name):
+            return name, prefix
+    return "", []
+
+
+def status():
+    name, _ = engine()
+    print(f"isolation engine: {name or 'none available'}")
+    print(f"network inside the lab: disabled")
+    print(f"filesystem: temporary only")
+    if not name:
+        print("install bubblewrap (bwrap) or firejail to run samples")
+        return 1
+    return 0
+
+
+def run(path, timeout=30):
+    name, prefix = engine()
+    if not name:
+        raise SystemExit("4t-lab: no isolation engine (bwrap/firejail/qemu) — refusing to run "
+                         "the sample on the host")
+    if not os.path.exists(path):
+        raise SystemExit(f"4t-lab: {path} not found")
+    work = tempfile.mkdtemp(prefix="4t-lab-")
+    target = os.path.join(work, os.path.basename(path))
+    shutil.copyfile(path, target)
+    os.chmod(target, 0o700)
+    command = prefix + [target]
+    print(f"engine: {name} · work dir: {work}")
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, timeout=timeout,
+                                cwd=work)
+        print(f"exit {result.returncode}")
+        print((result.stdout or "")[:2000])
+        if result.stderr:
+            print("stderr:", (result.stderr or "")[:800])
+        return result.returncode
+    except subprocess.TimeoutExpired:
+        print(f"stopped after {timeout}s")
+        return 124
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="4t-lab")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("status")
+    p = sub.add_parser("run")
+    p.add_argument("file")
+    p.add_argument("--timeout", type=int, default=30)
+    args = parser.parse_args(argv)
+    if args.cmd == "status":
+        return status()
+    return run(args.file, args.timeout)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

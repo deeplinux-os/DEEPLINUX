@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""DEEPLINUX 1.0 — 4T-ARCHIVE: أرشفة واستخراج الأدلة بأمان.
+
+بيحزم مجلد تقييم (أو أي مجلد) في ملف واحد مع بيان SHA-256 لكل ملف،
+وبيستخرج بأمان: أي مسار بيحاول يخرج بره مجلد الاستخراج بيترفض.
+
+    4t-archive pack <folder> [-o out.tar.gz]
+    4t-archive list <file.tar.gz>
+    4t-archive extract <file.tar.gz> <destination>
+"""
+import argparse
+import hashlib
+import json
+import os
+import sys
+import tarfile
+
+
+def digest(path):
+    sha = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(1 << 16), b""):
+            sha.update(block)
+    return sha.hexdigest()
+
+
+def pack(folder, out=""):
+    folder = os.path.abspath(folder)
+    if not os.path.isdir(folder):
+        raise SystemExit(f"4t-archive: {folder} is not a folder")
+    out = out or f"{folder.rstrip('/')}.tar.gz"
+    manifest = {}
+    with tarfile.open(out, "w:gz") as tar:
+        for root, _dirs, files in os.walk(folder):
+            for name in sorted(files):
+                path = os.path.join(root, name)
+                rel = os.path.relpath(path, folder)
+                manifest[rel] = digest(path)
+                tar.add(path, arcname=rel)
+        payload = json.dumps({"files": manifest, "count": len(manifest)},
+                             ensure_ascii=False, indent=1).encode()
+        info = tarfile.TarInfo("MANIFEST.json")
+        info.size = len(payload)
+        import io
+        tar.addfile(info, io.BytesIO(payload))
+    print(f"packed {len(manifest)} file(s) into {out}")
+    print(f"sha256 {digest(out)}")
+    return 0
+
+
+def listing(archive):
+    with tarfile.open(archive, "r:gz") as tar:
+        for member in tar.getmembers():
+            print(f"  {member.size:10d}  {member.name}")
+    return 0
+
+
+def safe(member, destination):
+    target = os.path.realpath(os.path.join(destination, member.name))
+    return target == os.path.realpath(destination) or \
+        target.startswith(os.path.realpath(destination) + os.sep)
+
+
+def extract(archive, destination):
+    os.makedirs(destination, exist_ok=True)
+    with tarfile.open(archive, "r:gz") as tar:
+        unsafe = [m.name for m in tar.getmembers() if not safe(m, destination)]
+        if unsafe:
+            raise SystemExit("4t-archive: refused, path escapes the destination: "
+                             + ", ".join(unsafe[:5]))
+        tar.extractall(destination)
+    print(f"extracted into {destination}")
+    return 0
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="4t-archive")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("pack")
+    p.add_argument("folder")
+    p.add_argument("-o", "--out", default="")
+    p = sub.add_parser("list")
+    p.add_argument("archive")
+    p = sub.add_parser("extract")
+    p.add_argument("archive")
+    p.add_argument("destination")
+    args = parser.parse_args(argv)
+    if args.cmd == "pack":
+        return pack(args.folder, args.out)
+    if args.cmd == "list":
+        return listing(args.archive)
+    return extract(args.archive, args.destination)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""DEEPLINUX 1.0 — 4T-GUIDE: دليل الأدوات العربي، شغال بدون إنترنت.
+
+الدليل مثبّت مع النظام في /usr/share/4t/guide، وكل صفحة بتشرح أداة:
+بتعمل إيه، أمرها، مثال حقيقي، وحدودها. مفيش أي اتصال بالشبكة.
+
+    4t-guide            # فهرس
+    4t-guide link       # صفحة أداة
+    4t-guide --all      # الدليل كله
+"""
+import argparse
+import glob
+import os
+import sys
+
+GUIDE = os.environ.get("DL_GUIDE_DIR", "/usr/share/4t/guide")
+
+
+def pages():
+    out = {}
+    for path in sorted(glob.glob(os.path.join(GUIDE, "*.md"))):
+        out[os.path.splitext(os.path.basename(path))[0]] = path
+    return out
+
+
+def show(key):
+    path = pages().get(key)
+    if not path:
+        print(f"4t-guide: no page called {key}", file=sys.stderr)
+        return 1
+    with open(path, encoding="utf-8") as handle:
+        print(handle.read())
+    return 0
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="4t-guide")
+    parser.add_argument("topic", nargs="?", default="")
+    parser.add_argument("--all", action="store_true")
+    args = parser.parse_args(argv)
+    known = pages()
+    if not known:
+        print(f"4t-guide: no guide installed in {GUIDE}")
+        return 1
+    if args.all:
+        for key in known:
+            show(key)
+            print("\n" + "─" * 60 + "\n")
+        return 0
+    if args.topic:
+        return show(args.topic)
+    print("4T-GUIDE — دليل الأدوات العربي (بدون إنترنت)")
+    print("")
+    for key, path in known.items():
+        first = ""
+        with open(path, encoding="utf-8") as handle:
+            for line in handle:
+                if line.startswith("# "):
+                    first = line[2:].strip()
+                    break
+        print(f"  {key:14s} {first}")
+    print("")
+    print("للتفاصيل: 4t-guide <اسم الأداة>")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
