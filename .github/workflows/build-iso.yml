@@ -168,6 +168,23 @@ jobs:
             exit 0
           fi
           echo "::error::log file: $log"
+          # حالة القرص والـISO: رقم واحد بيقول هل البناء نفسه نجح والتنظيف هو اللي وقع
+          echo "::error::df -h / :: $(df -h / | tail -1 | tr -s ' ')"
+          if ls output/*.iso >/dev/null 2>&1; then
+            echo "::error::ISO present :: $(ls -lh output/*.iso | awk '{print $5, $9}')"
+          else
+            echo "::error::ISO present :: no — output has no .iso"
+          fi
+          echo "::error::trees :: $(du -sh chroot binary 2>/dev/null | tr '\n' ' ')"
+          echo "::error::mounts under chroot :: $(grep -c ' /.*chroot' /proc/mounts || true)"
+          # آخر أمر بدأ قبل الفشل: السطر اللي قبله في اللوج هو اللي وقع
+          errline=$(grep -nE "ERROR: .*build.sh:[0-9]+" "$log" | tail -1 | cut -d: -f1)
+          if [ -n "$errline" ]; then
+            start=$((errline > 8 ? errline - 8 : 1))
+            sed -n "${start},$((errline - 1))p" "$log" | cut -c1-200 | while IFS= read -r line; do
+              echo "::error::before: $line"
+            done
+          fi
           # بنطلّع سطور الخطأ ومعاها 6 سطور بعديها (apt بيحط التفاصيل تحتها)
           grep -nE -A6 "conflicting|Unable to satisfy|E: |dpkg: error|ERROR" "$log" \
             | tail -40 | while IFS= read -r line; do
