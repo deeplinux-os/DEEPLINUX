@@ -128,12 +128,14 @@ jobs:
             tail -n 400 "$log"
             echo '```'
           } > build-log-tail.md
+          # الـcheckout بييجي على HEAD مفرّغ، وgit push من غير برانش بيفشل بـ128.
           git config user.name "deeplinux-ci"
           git config user.email "ci@deeplinux.local"
+          git checkout -B main
           git add build-log-tail.md
           git commit -m "ci: build log tail (run ${{ github.run_id }})" || echo "nothing to commit"
           for i in 1 2 3 4 5; do
-            git pull --rebase --autostash origin main && git push && break
+            git pull --rebase --autostash origin main && git push origin main && break
             sleep 6
           done
 
