@@ -56,13 +56,20 @@ class LauncherFilesTest(unittest.TestCase):
         self.assertIn("4t-desktop-guard", open(service, encoding="utf-8").read())
         self.assertIn("PathExistsGlob", open(path_unit, encoding="utf-8").read())
 
-    def test_the_hook_locks_the_skel_launchers(self):
+    def test_the_hook_stages_but_does_not_freeze_the_skel_launchers(self):
+        """ملف مقفول جوه chroot بيكسر lb clean --purge بعد بناء ناجح."""
         hook = os.path.join(ROOT, "kali-config/variant-deeplinux/hooks/live/"
                                   "zz-deeplinux.chroot")
         text = open(hook, encoding="utf-8").read()
-        self.assertIn("chattr +i", text)
+        self.assertNotIn("chattr +i", text, "chattr +i جوه الـchroot بيكسر التنظيف")
         self.assertIn("/etc/skel/Desktop/4t-*.desktop", text)
         self.assertIn("4t-desktop-guard.service", text)
+
+    def test_the_guard_locks_the_skel_copies(self):
+        self.assertTrue(hasattr(guard, "lock_skel"))
+        source = open(os.path.join(SBIN, "4t-desktop-guard"), encoding="utf-8").read()
+        self.assertIn("def lock_skel", source)
+        self.assertIn("lock_skel(not args.no_immutable", source)
 
 
 class GuardTest(unittest.TestCase):

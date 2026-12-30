@@ -126,11 +126,10 @@ fi
 if [ -d /etc/skel/Desktop ]; then
   chown root:root /etc/skel/Desktop/4t-*.desktop 2>/dev/null || true
   chmod 0644 /etc/skel/Desktop/4t-*.desktop 2>/dev/null || true
-  for f in /etc/skel/Desktop/4t-*.desktop; do
-    [ -e "$f" ] || continue
-    chattr +i "$f" 2>/dev/null || echo "[deeplinux] WARN: could not lock $f"
-  done
-  echo "[deeplinux] 4T launchers locked in /etc/skel/Desktop"
+  # القفل (chattr +i) بيتطبق أول إقلاع من 4t-desktop-guard، مش وقت البناء:
+  # ملف مقفول جوه chroot بيمنع lb clean --purge من حذف الشجرة، فالبناء بيفشل
+  # بعد ما الصورة تكون خلصت. الحارس بيقفل نسخ المستخدمين و/etc/skel مع بعض.
+  echo "[deeplinux] 4T launchers staged in /etc/skel/Desktop (lock applied at first boot)"
 fi
 chown root:root /usr/share/applications/4t-*.desktop 2>/dev/null || true
 chmod 0644 /usr/share/applications/4t-*.desktop 2>/dev/null || true

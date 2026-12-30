@@ -389,6 +389,7 @@ cleanup_fs() {
   ## وrm العادي مش بيقدر يمسحها — فالتنظيف بيفشل بعد بناء ناجح. بنفك القفل الأول.
   if [ -d chroot ]; then
     chattr -R -i chroot 2>/dev/null || true
+    find chroot -name '4t-*.desktop' -exec chattr -i {} + 2>/dev/null || true
     echo "[$( date -u +'%H:%M:%S' )]${STAGE:+ [${STAGE}]} unfroze immutable files under chroot" 1>&2
   fi
   vrun lb clean --purge   # Alt: $ ./auto/clean

@@ -86,6 +86,19 @@ def unlock(path):
         pass
 
 
+def lock_skel(use_immutable=True, dry_run=False):
+    """بيقفل نسخ /etc/skel كمان، فأي مستخدم جديد بياخدها مقفولة من الأول."""
+    actions = []
+    for key in TOOLS:
+        path = os.path.join(SKEL, f"{key}.desktop")
+        if not os.path.exists(path) or immutable(path):
+            continue
+        actions.append(f"lock {path}")
+        if not dry_run and use_immutable:
+            lock(path)
+    return actions
+
+
 def restore(home, dry_run=False, use_immutable=True, restore_missing_only=False):
     """بيرجّع اللانشرات الناقصة ويقفلها. بيرجّع قائمة اللي اتعمل."""
     desktop = os.path.join(home, DESKTOP)
@@ -159,6 +172,9 @@ def main(argv=None):
         return 0 if problems == 0 else 1
 
     total = 0
+    for action in lock_skel(not args.no_immutable, args.dry_run):
+        log(action)
+        total += 1
     for home in targets:
         for action in restore(home, args.dry_run, not args.no_immutable):
             log(action)
