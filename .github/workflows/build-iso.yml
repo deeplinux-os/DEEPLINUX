@@ -262,6 +262,14 @@ jobs:
           # فبنقرا الملفين ونقبل وجوده في أي واحد فيهم
           isoinfo -i "$ISO" -R -x /boot/grub/config.cfg > "$work/config.cfg" 2>/dev/null || true
           echo "--- isolinux.cfg ---"; head -20 "$work/isolinux.cfg" || true
+          # الـannotations بتتقري من غير توكن، فبنطلّع محتوى ملف الإقلاع نفسه
+          isoinfo -i "$ISO" -R -x /isolinux/menu.cfg > "$work/menu.cfg" 2>/dev/null || true
+          for line in $(head -8 "$work/isolinux.cfg" 2>/dev/null | cut -c1-120); do
+            echo "::warning::isolinux.cfg: $line"
+          done
+          for line in $(head -6 "$work/menu.cfg" 2>/dev/null | cut -c1-120); do
+            echo "::warning::menu.cfg: $line"
+          done
           echo "--- grub.cfg (head) ---"; head -20 "$work/grub.cfg" || true
           fail=0
           grep -q '^default ' "$work/isolinux.cfg" || { echo "::error::isolinux.cfg has no default entry"; fail=1; }
