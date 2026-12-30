@@ -424,7 +424,30 @@ jobs:
         run: |
           ISO=$(ls /tmp/iso/*.iso | head -1)
           chmod +x tools/live_disk_safety_test.sh
-          tools/live_disk_safety_test.sh "$ISO" /tmp/safety
+          set +e
+          tools/live_disk_safety_test.sh "$ISO" /tmp/safety > /tmp/safety.log 2>&1
+          rc=$?
+          set -e
+          tail -40 /tmp/safety.log
+          {
+            echo "## Live-disk safety"
+            echo '```'
+            tail -40 /tmp/safety.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          # الحكم النهائي كـannotation: بيتقري من غير توكن ومن غير ملف
+          if grep -q "القرص الداخلي اتغيّر" /tmp/safety.log; then
+            echo "::error::SAFETY: the internal disk changed — the live session wrote to it"
+          elif grep -q "ملف العلامة مش موجود" /tmp/safety.log; then
+            echo "::error::SAFETY: canary file missing after boot"
+          elif grep -q "ماقدرتش أتأكد" /tmp/safety.log; then
+            echo "::warning::SAFETY: disk unchanged, but the desktop was not confirmed from serial"
+          elif [ "$rc" -eq 0 ]; then
+            echo "::notice::SAFETY: internal disk byte-identical after a full live boot"
+          else
+            echo "::error::SAFETY: script exited $rc without a recognised verdict"
+          fi
+          exit "$rc"
 
       - name: Publish evidence
         if: always()
@@ -467,9 +490,16 @@ jobs:
     steps:
       - name: Free disk space
         run: |
-          rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/local/share/boost || true
-          apt-get clean
-          df -h /
+          set +e
+          SUDO=""
+          command -v sudo >/dev/null 2>&1 && SUDO="sudo"
+          echo "before cleanup:"; df -h / | tail -1
+          $SUDO rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache \
+                      /usr/local/share/boost /usr/local/.ghcup /usr/local/lib/node_modules 2>/dev/null
+          $SUDO apt-get clean 2>/dev/null
+          $SUDO rm -rf /var/lib/apt/lists/* 2>/dev/null
+          echo "after cleanup:"; df -h / | tail -1
+          exit 0
 
       - uses: actions/checkout@v4
 
