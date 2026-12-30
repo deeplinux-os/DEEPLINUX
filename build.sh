@@ -295,6 +295,10 @@ create_image() {
   ARGS=(
     --bootloaders "syslinux,grub-efi"
     --uefi-secure-boot disable
+    ## الإقلاع من BIOS: live-build بيكتب timeout 0 في isolinux.cfg، فالصورة بتقف
+    ## على "boot:" للأبد. الخيار ده هو الطريقة الرسمية لتحديد المهلة، وبيتكتب
+    ## وقت توليد الملف نفسه — مش تعديل بعد البناء (ده اللي كسر الإقلاع قبل كده).
+    --syslinux-timeout "50"
     --distribution "${BRANCH}"
     --parent-mirror-bootstrap "${BUILD_MIRROR}"
     --mirror-bootstrap "${BUILD_MIRROR}"
