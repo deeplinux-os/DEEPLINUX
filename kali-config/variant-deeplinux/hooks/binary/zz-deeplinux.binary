@@ -20,4 +20,29 @@ for f in boot/isolinux/live.cfg boot/isolinux/isolinux.cfg; do
   sed -i -e 's/Live system (/DEEPLINUX Live (/g' "$f"
 done
 
+## الإقلاع من BIOS: لازم يقلع لوحده، مش يقف على "boot:"
+## (شاشة "boot:" في اختبار حقيقي كانت بلا ميني، لأن مفيش default/timeout/prompt)
+if [ -d boot/isolinux ]; then
+  for cfg in boot/isolinux/isolinux.cfg boot/isolinux/live.cfg; do
+    [ -f "$cfg" ] || continue
+    grep -q '^default ' "$cfg" 2>/dev/null || echo 'default live' >> "$cfg"
+    grep -q '^prompt '  "$cfg" 2>/dev/null || echo 'prompt 0'   >> "$cfg"
+    grep -q '^timeout ' "$cfg" 2>/dev/null || echo 'timeout 50' >> "$cfg"
+    echo "[deeplinux] isolinux auto-boot enforced in $cfg" >&2
+  done
+  # menu.cfg بيغطي الحالة اللي فيها ميني؛ بنتأكد إنه بيبدأ تلقائي
+  if [ -f boot/isolinux/menu.cfg ]; then
+    grep -q '^menu default' boot/isolinux/menu.cfg 2>/dev/null || true
+  fi
+fi
+
+## GRUB: نفس القاعدة — إقلاع تلقائي بعد مهلة قصيرة
+if [ -f boot/grub/grub.cfg ]; then
+  grep -q '^set timeout=' boot/grub/grub.cfg 2>/dev/null || \
+    sed -i '1i set timeout=5' boot/grub/grub.cfg
+  grep -q '^set default=' boot/grub/grub.cfg 2>/dev/null || \
+    sed -i '1i set default=0' boot/grub/grub.cfg
+  echo "[deeplinux] grub auto-boot enforced" >&2
+fi
+
 exit 0

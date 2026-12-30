@@ -237,6 +237,30 @@ jobs:
           test "$SIZE" -gt 1500000000 || { echo "ISO smaller than 1.5GB - build probably failed"; exit 1; }
           sha256sum "$ISO" | tee "output/SHA256SUMS"
 
+      # فحص محتوى الصورة قبل الاختبارات الطويلة: مسار BIOS ومسار UEFI لازم
+      # يقلعوا لوحدهم. الشاشة السودة في اختبار حقيقي سببها إن isolinux كان بيقف
+      # على "boot:" من غير default/timeout، والفحص ده بيمنع تكرارها.
+      - name: Verify both boot paths inside the ISO
+        run: |
+          set -euo pipefail
+          ISO=$(ls output/*.iso | head -1)
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends genisoimage >/dev/null
+          work=$(mktemp -d)
+          isoinfo -i "$ISO" -R -x /isolinux/isolinux.cfg > "$work/isolinux.cfg" 2>/dev/null || true
+          isoinfo -i "$ISO" -R -x /boot/grub/grub.cfg > "$work/grub.cfg" 2>/dev/null || true
+          echo "--- isolinux.cfg ---"; head -20 "$work/isolinux.cfg" || true
+          echo "--- grub.cfg (head) ---"; head -20 "$work/grub.cfg" || true
+          fail=0
+          grep -q '^default ' "$work/isolinux.cfg" || { echo "::error::isolinux.cfg has no default entry"; fail=1; }
+          grep -q '^timeout ' "$work/isolinux.cfg" || { echo "::error::isolinux.cfg has no timeout — the ISO would wait at the boot: prompt"; fail=1; }
+          grep -q '^prompt 0'  "$work/isolinux.cfg" || { echo "::error::isolinux.cfg keeps prompt 1 — no unattended boot"; fail=1; }
+          grep -q 'set timeout=' "$work/grub.cfg" || { echo "::error::grub.cfg has no timeout"; fail=1; }
+          isoinfo -i "$ISO" -f 2>/dev/null | grep -qi 'efi/boot/bootx64.efi' || \
+            { echo "::error::no EFI boot image found in the ISO"; fail=1; }
+          [ "$fail" -eq 0 ] && echo "::notice::both boot paths verified: BIOS isolinux auto-boots, UEFI image present"
+          exit "$fail"
+
       - name: Upload ISO artifact
         uses: actions/upload-artifact@v4
         with:
