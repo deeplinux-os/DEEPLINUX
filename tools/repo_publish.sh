@@ -54,10 +54,16 @@ fi
   else
     echo "<p>No ISO attached to this build.</p>"
   fi
+  if [ -f "$OUT/apt/dists/stable/Release" ]; then
   echo "<h2>APT repository</h2>"
   echo '<pre>deb [signed-by=/usr/share/keyrings/deeplinux-archive-keyring.gpg] '
   echo "https://deeplinux-os.github.io/DEEPLINUX/apt stable main</pre>"
   echo '<p>Key: <a href="../apt/deeplinux-archive-keyring.asc">deeplinux-archive-keyring.asc</a></p>'
+  else
+    echo "<h2>APT repository</h2>"
+    echo "<p>Not published yet in this build. No source line is offered until the"
+    echo "repository and its signed Release file are actually online.</p>"
+  fi
   echo '</main></body></html>'
 } > "$OUT/releases/index.html"
 
