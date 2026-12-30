@@ -88,6 +88,15 @@ jobs:
 
       # من غير التوكن مفيش وصول للوجات، فبنطلّع آخر اللوج في ملخص الرن
       # عشان أي فشل يبان بنصه مش بتخمين.
+      - name: Upload the build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: output/*.log
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Build log on failure
         if: failure()
         run: |
