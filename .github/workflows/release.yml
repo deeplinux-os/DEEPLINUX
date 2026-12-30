@@ -1,6 +1,9 @@
 name: Release (split ISO parts)
-# بينشر الـISO كأجزاء أقل من 2 GiB على GitHub Releases، لأن حد الأصل الواحد 2 GiB.
-# المسار البديل (ملف واحد) هو SourceForge — موثّق في docs/DISTRIBUTION.md.
+
+# ينشر الـISO كأجزاء أقل من 2 GiB على GitHub Releases، ويوقّع ملف البصمات بمفتاح المشروع.
+# حد الأصل الواحد في GitHub هو 2 GiB، والصورة حوالي 7.3 GB — فالتقسيم إجباري هنا.
+# الملف الواحد الكامل بيطلع على SourceForge عن طريق sourceforge-upload.yml.
+
 on:
   workflow_dispatch:
     inputs:
@@ -8,18 +11,26 @@ on:
         description: "وسم الإصدار (مثال v1.0)"
         required: true
         default: "v1.0"
+      version:
+        description: "إصدار الصورة — لازم يطابق اسم الـartifact (deeplinux-iso-<version>)"
+        required: false
+        default: "1.0"
       iso_run_id:
-        description: "رقم الرن اللي فيه أصل الـISO (اختياري)"
+        description: "رقم الرن اللي فيه أصل الـISO (اختياري؛ سيبه فاضي لو من نفس الرن)"
         required: false
         default: ""
 
 permissions:
   contents: write
+  actions: read
+
+env:
+  DEEPLINUX_VERSION: ${{ github.event.inputs.version || '1.0' }}
 
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 
@@ -36,12 +47,43 @@ jobs:
           run-id: ${{ github.event.inputs.iso_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Verify the ISO against the checksum made at build time
+        run: |
+          set -euo pipefail
+          ls -lh /tmp/iso
+          test -f /tmp/iso/SHA256SUMS || { echo "::error::الـartifact مش فيه SHA256SUMS"; exit 1; }
+          cd /tmp/iso
+          sha256sum -c SHA256SUMS
+          ISO=$(ls ./*.iso | head -1)
+          test -n "$ISO"
+          echo "ISO=$ISO" >> "$GITHUB_ENV"
+
       - name: Split into parts and checksum
         run: |
+          set -euo pipefail
           chmod +x tools/split_release.sh
-          ISO=$(ls /tmp/iso/*.iso | head -1)
-          ls -lh "$ISO"
-          tools/split_release.sh "$ISO" /tmp/parts
+          tools/split_release.sh "/tmp/iso/${ISO}" /tmp/parts
+          ls -lh /tmp/parts | tail -n +2
+
+      - name: Sign the checksum file with the project key
+        env:
+          KEY_PASS: ${{ secrets.DEEPLINUX_GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEY_PASS}" ]; then
+            echo "::error::الـSecret DEEPLINUX_GPG_PASSPHRASE مش موجود — مفيش توقيع، فمفيش إصدار."
+            exit 1
+          fi
+          mkdir -p ~/.gnupg && chmod 700 ~/.gnupg
+          gpg --batch --yes --passphrase "${KEY_PASS}" \
+            -d deeplinux/repo/keys/signing-key.asc.gpg | gpg --batch --import
+          KEY_ID=$(gpg --list-secret-keys --with-colons | awk -F: '/^sec/{print $5; exit}')
+          [ -n "${KEY_ID}" ] || { echo "::error::فك تشفير المفتاح فشل — الباسفريز غلط؟"; exit 1; }
+          gpg --batch --yes --passphrase "${KEY_PASS}" --local-user "${KEY_ID}" \
+            --armor --detach-sign --output /tmp/parts/SHA256SUMS.asc /tmp/parts/SHA256SUMS
+          gpg --verify /tmp/parts/SHA256SUMS.asc /tmp/parts/SHA256SUMS
+          gpg --fingerprint --with-colons | awk -F: '/^fpr/{print "fingerprint: "$10; exit}' \
+            | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Publish the release
         uses: softprops/action-gh-release@v2
@@ -52,12 +94,18 @@ jobs:
             DEEPLINUX OS ${{ github.event.inputs.tag }}
 
             الـISO مقسّم لأجزاء أقل من 2 GiB لأن حد GitHub للأصل الواحد 2 GiB.
-            نزّل كل الأجزاء و SHA256SUMS، وبعدين:
+            نزّل كل الأجزاء و SHA256SUMS و SHA256SUMS.asc، وبعدين:
 
-                cat *.iso.part-* > deeplinux.iso
-                sha256sum -c SHA256SUMS --ignore-missing
+            ```bash
+            cat *.iso.part-* > deeplinux.iso
+            sha256sum -c SHA256SUMS --ignore-missing
+            gpg --import deeplinux-archive-keyring.asc
+            gpg --verify SHA256SUMS.asc SHA256SUMS
+            ```
 
-            الملف الواحد الكامل هيتنشر على SourceForge لما المشروع يفتح.
+            الملف الواحد الكامل على SourceForge: https://sourceforge.net/projects/deeplinux/files/
+
+            مفتاح التوقيع: 95DC 9C43 78E2 CE87 EC9C  A0D2 804C A2CC 66B6 E05A
           files: |
             /tmp/parts/*
           fail_on_unmatched_files: true
