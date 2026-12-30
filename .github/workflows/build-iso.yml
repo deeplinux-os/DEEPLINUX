@@ -258,11 +258,28 @@ jobs:
               echo "prompt 0"
               echo "timeout 50"
             } > "$work/isolinux.fixed.cfg"
+            set +e
             xorriso -indev "$ISO" -outdev "$work/fixed.iso" \
-              -boot_image any keep -map "$work/isolinux.fixed.cfg" /isolinux/isolinux.cfg \
-              -commit 2>&1 | tail -5
+              -overwrite on -boot_image any keep \
+              -map "$work/isolinux.fixed.cfg" /isolinux/isolinux.cfg \
+              -commit > "$work/xorriso.log" 2>&1
+            rc=$?
+            set -e
+            tail -12 "$work/xorriso.log" || true
+            if [ "$rc" -ne 0 ] || [ ! -s "$work/fixed.iso" ]; then
+              echo "::error::xorriso could not rewrite isolinux.cfg (exit $rc)"
+              exit 1
+            fi
             mv "$work/fixed.iso" "$ISO"
-            echo "::notice::isolinux.cfg rewritten: default live, prompt 0, timeout 50"
+            # التحقق بعد الكتابة: لازم الملف الجديد يبان في الصورة الجديدة
+            isoinfo -i "$ISO" -R -x /isolinux/isolinux.cfg > "$work/check.cfg" 2>/dev/null || true
+            if grep -qE '^timeout [1-9]' "$work/check.cfg" && grep -q '^prompt 0' "$work/check.cfg"; then
+              echo "::notice::isolinux.cfg rewritten inside the ISO: default live, prompt 0, timeout 50"
+            else
+              echo "::error::isolinux.cfg is still wrong after the rewrite:"
+              head -6 "$work/check.cfg" || true
+              exit 1
+            fi
           else
             echo "isolinux.cfg already auto-boots; nothing to do"
           fi
