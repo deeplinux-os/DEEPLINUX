@@ -258,13 +258,19 @@ jobs:
           work=$(mktemp -d)
           isoinfo -i "$ISO" -R -x /isolinux/isolinux.cfg > "$work/isolinux.cfg" 2>/dev/null || true
           isoinfo -i "$ISO" -R -x /boot/grub/grub.cfg > "$work/grub.cfg" 2>/dev/null || true
+          # الـtimeout بيتحط في config.cfg (بيتقرا من grub.cfg وقت الإقلاع)،
+          # فبنقرا الملفين ونقبل وجوده في أي واحد فيهم
+          isoinfo -i "$ISO" -R -x /boot/grub/config.cfg > "$work/config.cfg" 2>/dev/null || true
           echo "--- isolinux.cfg ---"; head -20 "$work/isolinux.cfg" || true
           echo "--- grub.cfg (head) ---"; head -20 "$work/grub.cfg" || true
           fail=0
           grep -q '^default ' "$work/isolinux.cfg" || { echo "::error::isolinux.cfg has no default entry"; fail=1; }
           grep -q '^timeout ' "$work/isolinux.cfg" || { echo "::error::isolinux.cfg has no timeout — the ISO would wait at the boot: prompt"; fail=1; }
           grep -q '^prompt 0'  "$work/isolinux.cfg" || { echo "::error::isolinux.cfg keeps prompt 1 — no unattended boot"; fail=1; }
-          grep -q 'set timeout=' "$work/grub.cfg" || { echo "::error::grub.cfg has no timeout"; fail=1; }
+          if ! grep -q 'set timeout=' "$work/grub.cfg" && ! grep -q 'set timeout=' "$work/config.cfg"; then
+            echo "::error::no 'set timeout=' in grub.cfg or config.cfg — GRUB would wait forever"
+            fail=1
+          fi
           # مسار UEFI: الصورة ممكن تبقى embedded في El Torito مش ملف في الشجرة،
           # فبنقرا تقرير El Torito نفسه بدل ما ندور على اسم ملف.
           efi_ok=0
