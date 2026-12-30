@@ -166,3 +166,7 @@ xfconf
 x11-xserver-utils
 x11-xkb-utils
 xfce4-settings
+
+## الطرفية والمختبر: SSH حقيقي + مراقب موارد للمهمات الطويلة
+openssh-server
+btop

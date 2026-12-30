@@ -1,0 +1,13 @@
+[Configuration]
+FontName=Cairo 13
+MonoFont=DejaVu Sans Mono 13
+ColorForeground=#FFFFFF
+ColorBackground=#000000
+ColorCursor=#22D3EE
+ColorBold=#FFFFFF
+ColorPalette=#000000;#FF5555;#50FA7B;#FFB86C;#BD93F9;#FF79C6;#8BE9FD;#FFFFFF;#4D4D4D;#FF6E6E;#69FF94;#FFFFA5;#D6ACFF;#FF92DF;#A4FFFF;#FFFFFF
+ColorUseTheme=FALSE
+BackgroundMode=TERMINAL_BACKGROUND_SOLID
+MiscAlwaysShowTabs=TRUE
+MiscShowUnsafePasteDialog=FALSE
+ScrollingUnlimited=TRUE

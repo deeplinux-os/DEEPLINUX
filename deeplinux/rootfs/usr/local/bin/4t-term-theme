@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""DEEPLINUX 1.0 — 4T-TERM-THEME: تبديل ثيم الطرفية وخطها.
+
+بروفايلين محفوظين مع النظام:
+  dark      — خلفية شبه سوداء، بنفسجي DEEPLINUX، خط DejaVu Sans Mono
+  contrast  — أسود كامل، تباين عالي، خط Cairo للعربي
+
+بيشتغل بطريقتين حسب نسخة الطرفية: xfconf لو موجودة، وإلا ملف terminalrc.
+التبديل فوري وبيتنفّذ على الطرفيات الجديدة.
+
+    4t-term-theme list
+    4t-term-theme set contrast
+    4t-term-theme show
+"""
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+
+SOURCE = os.environ.get("DL_TERM_THEME_DIR", "/usr/share/4t/terminal")
+TARGET = os.path.expanduser("~/.config/xfce4/terminal/terminalrc")
+PROFILES = ("dark", "contrast")
+
+
+def have(tool):
+    return shutil.which(tool) is not None
+
+
+def xfconf_set(name):
+    if not have("xfconf-query"):
+        return False
+    path = "/xfce4-terminal/profiles"
+    colors = {
+        "dark": ("#0A0810", "#E8E6F0", "DejaVu Sans Mono 11"),
+        "contrast": ("#000000", "#FFFFFF", "Cairo 13"),
+    }
+    background, foreground, font = colors[name]
+    commands = [
+        ["xfconf-query", "-c", "xfce4-terminal", "-p", "/default-profile", "-s", name],
+        ["xfconf-query", "-c", "xfce4-terminal", "-p", f"{path}/{name}/color-background",
+         "-n", "-t", "string", "-s", background],
+        ["xfconf-query", "-c", "xfce4-terminal", "-p", f"{path}/{name}/color-foreground",
+         "-n", "-t", "string", "-s", foreground],
+        ["xfconf-query", "-c", "xfce4-terminal", "-p", f"{path}/{name}/font-name",
+         "-n", "-t", "string", "-s", font],
+    ]
+    ok = True
+    for command in commands:
+        result = subprocess.run(command, capture_output=True, text=True)
+        ok = ok and result.returncode == 0
+    return ok
+
+
+def file_set(name):
+    source = os.path.join(SOURCE, f"{name}.rc")
+    if not os.path.exists(source):
+        raise SystemExit(f"4t-term-theme: profile {name} is not installed")
+    os.makedirs(os.path.dirname(TARGET), exist_ok=True)
+    shutil.copyfile(source, TARGET)
+    return True
+
+
+def current():
+    if os.path.exists(TARGET):
+        for name in PROFILES:
+            with open(TARGET, encoding="utf-8") as handle:
+                text = handle.read()
+            with open(os.path.join(SOURCE, f"{name}.rc"), encoding="utf-8") as handle:
+                if text == handle.read():
+                    return name
+    return "unknown"
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="4t-term-theme")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("list")
+    sub.add_parser("show")
+    p = sub.add_parser("set")
+    p.add_argument("name", choices=PROFILES)
+    args = parser.parse_args(argv)
+    if args.cmd == "list":
+        print("profiles: " + ", ".join(PROFILES))
+        print(f"active  : {current()}")
+        return 0
+    if args.cmd == "show":
+        print(current())
+        return 0
+    used = "xfconf" if xfconf_set(args.name) else "terminalrc"
+    if used == "terminalrc":
+        file_set(args.name)
+    print(f"terminal profile: {args.name} (via {used})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
