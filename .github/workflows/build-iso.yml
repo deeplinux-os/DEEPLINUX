@@ -134,6 +134,14 @@ jobs:
               line=$(printf '%s' "$line" | tr -d '\r' | cut -c1-300)
               echo "::error::$line"
             done
+          # آخر 25 سطر كـannotations: اللوج الكامل محتاج توكن، والـannotations لأ.
+          # من غير دي، الفشل بيبان كـ"build.sh:388" من غير السياق اللي قبله.
+          echo "::error::--- last 25 lines of $log ---"
+          tail -25 "$log" | while IFS= read -r line; do
+            line=$(printf '%s' "$line" | tr -d '\r' | cut -c1-300)
+            echo "::error::$line"
+          done
+
           echo "--- tail ---" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           tail -60 "$log" >> "$GITHUB_STEP_SUMMARY" || true
