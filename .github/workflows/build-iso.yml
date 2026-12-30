@@ -114,6 +114,29 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # ملخص الرن مش مقروء للوكلاء (بيترسم بالجافاسكربت)، والـartifact محتاج توكن.
+      # فآخر 400 سطر بتتحفظ في المستودع نفسه، ومين ما كان يقدر يقراها.
+      - name: Keep the log tail in the repository
+        if: failure()
+        run: |
+          log=$(ls -t output/*.log 2>/dev/null | head -1 || true)
+          [ -n "$log" ] || exit 0
+          {
+            echo "# آخر 400 سطر من لوج البناء"
+            echo "# run ${{ github.run_id }} · commit ${{ github.sha }} · $(date -u +%FT%TZ)"
+            echo '```'
+            tail -n 400 "$log"
+            echo '```'
+          } > build-log-tail.md
+          git config user.name "deeplinux-ci"
+          git config user.email "ci@deeplinux.local"
+          git add build-log-tail.md
+          git commit -m "ci: build log tail (run ${{ github.run_id }})" || echo "nothing to commit"
+          for i in 1 2 3 4 5; do
+            git pull --rebase --autostash origin main && git push && break
+            sleep 6
+          done
+
       - name: Build log on failure
         if: failure()
         run: |
