@@ -83,7 +83,9 @@ Actions secrets.
 
 ## Updating from inside the system
 
-The APT repository is published from this repository's own Pages site:
+The image points at this repository's own Pages site for updates. The **APT repository**
+workflow builds, signs and publishes that repository there whenever it runs (on a `v*` tag or
+by hand from the Actions tab):
 
 ```
 deb [signed-by=/usr/share/keyrings/deeplinux-archive-keyring.gpg] https://deeplinux-os.github.io/DEEPLINUX/apt stable main
