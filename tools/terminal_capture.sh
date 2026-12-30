@@ -55,12 +55,20 @@ shot 01-grub
 
 echo "== 2) استنى سطح المكتب"
 waited=0
+reached=0
 while [ "$waited" -lt "${TERM_WAIT:-540}" ]; do
   alive || break
   sleep 20; waited=$((waited+20))
-  grep -qiE "lightdm|xfce" "$LOG" 2>/dev/null && break
+  if grep -qiE "lightdm|xfce|slick-greeter" "$LOG" 2>/dev/null; then
+    reached=1; break
+  fi
 done
 shot 02-desktop
+if [ "$reached" -ne 1 ]; then
+  echo "!! فشل: الجلسة الحية ما وصلتش سطح المكتب — اللقطات مش دليل على حاجة"
+  tail -40 "$LOG" 2>/dev/null
+  exit 1
+fi
 
 echo "== 3) الطرفية: Ctrl+Alt+T"
 key ctrl-alt-t 6
@@ -78,6 +86,17 @@ type_text "der3 doctor"
 key ret 1
 sleep 6
 shot 05-split-der3
+
+# فحص إن اللقطات مش شاشة سودة: لقطة سطح المكتب لازم تكون أكبر من 8 كيلوبايت
+for f in 02-desktop.ppm 03-terminal.ppm; do
+  [ -f "$OUT/$f" ] || { echo "!! فشل: مفيش لقطة $f"; exit 1; }
+  size=$(stat -c %s "$OUT/$f")
+  if [ "$size" -lt 100000 ]; then
+    echo "!! فشل: $f حجمه $size بايت — ده مش سطح مكتب مرسوم"
+    exit 1
+  fi
+done
+echo "== اللقطات فيها محتوى فعلي"
 
 echo "== 6) إغلاق"
 send "system_powerdown"

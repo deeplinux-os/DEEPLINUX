@@ -369,7 +369,8 @@ jobs:
         run: |
           ISO=$(ls /tmp/iso/*.iso | head -1)
           chmod +x tools/terminal_capture.sh
-          tools/terminal_capture.sh "$ISO" /tmp/shots-term || true
+          # من غير || true: لو الجلسة ما وصلتش سطح المكتب، الـjob يفشل
+          tools/terminal_capture.sh "$ISO" /tmp/shots-term
           python3 - <<'PY2'
           import glob
           from PIL import Image
