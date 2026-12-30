@@ -265,8 +265,16 @@ jobs:
           grep -q '^timeout ' "$work/isolinux.cfg" || { echo "::error::isolinux.cfg has no timeout — the ISO would wait at the boot: prompt"; fail=1; }
           grep -q '^prompt 0'  "$work/isolinux.cfg" || { echo "::error::isolinux.cfg keeps prompt 1 — no unattended boot"; fail=1; }
           grep -q 'set timeout=' "$work/grub.cfg" || { echo "::error::grub.cfg has no timeout"; fail=1; }
-          isoinfo -i "$ISO" -f 2>/dev/null | grep -qi 'efi/boot/bootx64.efi' || \
-            { echo "::error::no EFI boot image found in the ISO"; fail=1; }
+          # مسار UEFI ممكن يكون ملف bootx64.efi في الشجرة أو صورة El Torito
+          listing=$(isoinfo -i "$ISO" -f 2>/dev/null || true)
+          echo "$listing" | grep -i 'efi' | head -10 || true
+          if echo "$listing" | grep -qi 'efi/boot/bootx64.efi' || \
+             echo "$listing" | grep -qi 'boot/grub/efi.img'; then
+            echo "::notice::UEFI boot artefact present"
+          else
+            echo "::error::no EFI boot artefact found in the ISO (neither bootx64.efi nor efi.img)"
+            fail=1
+          fi
           [ "$fail" -eq 0 ] && echo "::notice::both boot paths verified: BIOS isolinux auto-boots, UEFI image present"
           exit "$fail"
 

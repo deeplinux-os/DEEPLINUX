@@ -103,6 +103,8 @@ EXPECTED = [
     "includes.chroot/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml",
     "includes.chroot/etc/skel/Desktop/deeplinux-der3.desktop",
     "bootloaders/grub-pc/grub.cfg",
+    "bootloaders/grub-pc/config.cfg",
+    "bootloaders/grub-efi/config.cfg",
     "bootloaders/grub-pc/theme.cfg",
     "bootloaders/grub-pc/theme/theme.txt",
     "bootloaders/grub-pc/theme/select_c.png",
@@ -235,6 +237,11 @@ def prepare():
     # 5) البوت: GRUB + syslinux
     grub = os.path.join(BOOT, "grub-pc")
     copy(os.path.join(BRAND, "grub", "grub.cfg"), os.path.join(grub, "grub.cfg"))
+    # config.cfg فيه set timeout: من غيره الإقلاع بيستنى للأبد
+    copy(os.path.join(BRAND, "grub", "config.cfg"), os.path.join(grub, "config.cfg"))
+    efi = os.path.join(BOOT, "grub-efi")
+    for name in ("grub.cfg", "config.cfg", "theme.cfg"):
+        copy(os.path.join(BRAND, "grub", name), os.path.join(efi, name))
     copy(os.path.join(BRAND, "grub", "theme.cfg"), os.path.join(grub, "theme.cfg"))
     copy(os.path.join(BRAND, "grub", "theme.txt"), os.path.join(grub, "theme/theme.txt"))
     copy(os.path.join(ASSETS, "grub-splash-1024x768.png"), os.path.join(grub, "splash.png"))
