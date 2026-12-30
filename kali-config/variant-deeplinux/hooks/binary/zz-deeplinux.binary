@@ -21,40 +21,40 @@ for f in boot/isolinux/live.cfg boot/isolinux/isolinux.cfg; do
 done
 
 ## الإقلاع من BIOS: لازم يقلع لوحده، مش يقف على "boot:"
-## (كان بيزوّد default/prompt/timeout بس لو مش موجودين — والملف الأصلي فيه
-##  timeout 0 و prompt 0 و default vesamenu.c32، فالخطاف كان بيعدّي بلا تغيير)
-if [ -d boot/isolinux ]; then
-  cfg=boot/isolinux/isolinux.cfg
-  if [ -f "$cfg" ]; then
-    # prompt 0: مفيش وقفة على boot:
-    if grep -q '^prompt ' "$cfg"; then
-      sed -i 's/^prompt .*/prompt 0/' "$cfg"
-    else
-      echo 'prompt 0' >> "$cfg"
-    fi
-    # timeout 50: خمس ثواني وبعدها يقلع أول مدخل (live) تلقائيًا
-    if grep -q '^timeout ' "$cfg"; then
-      sed -i 's/^timeout .*/timeout 50/' "$cfg"
-    else
-      echo 'timeout 50' >> "$cfg"
-    fi
-    # default: vesamenu لو موجود في الصورة، وإلا label live
-    if grep -qE '^default (vesamenu\.c32|live)' "$cfg"; then
-      :
-    elif grep -q '^default ' "$cfg"; then
-      sed -i 's/^default .*/default vesamenu.c32/' "$cfg"
-    else
-      echo 'default vesamenu.c32' >> "$cfg"
-    fi
-    echo "[deeplinux] isolinux -> $(grep -E '^(default|prompt|timeout) ' "$cfg" | tr '\n' ' ')" >&2
+## مش بنفترض مسار ثابت: بندوّر على isolinux.cfg في شجرة binary كلها.
+## (الخطاف القديم كان بيبص على boot/isolinux، والملف في الحقيقة في isolinux/)
+found=0
+for cfg in $(find . -maxdepth 3 -name isolinux.cfg -type f 2>/dev/null); do
+  found=1
+  if grep -q '^prompt ' "$cfg"; then
+    sed -i 's/^prompt .*/prompt 0/' "$cfg"
+  else
+    echo 'prompt 0' >> "$cfg"
   fi
-  # أول مدخل في live.cfg يبقى هو الافتراضي في الميني
-  if [ -f boot/isolinux/live.cfg ] && ! grep -q '^[[:space:]]*menu default' boot/isolinux/live.cfg; then
-    awk 'BEGIN{done=0} {print} (!done && /^[[:space:]]*label[[:space:]]/) {print "menu default"; done=1}' \
-      boot/isolinux/live.cfg > boot/isolinux/live.cfg.new && mv boot/isolinux/live.cfg.new boot/isolinux/live.cfg
-    echo "[deeplinux] live.cfg: menu default set on the first entry" >&2
+  if grep -q '^timeout ' "$cfg"; then
+    sed -i 's/^timeout .*/timeout 50/' "$cfg"
+  else
+    echo 'timeout 50' >> "$cfg"
   fi
+  if grep -qE '^default (vesamenu\.c32|live)' "$cfg"; then
+    :
+  elif grep -q '^default ' "$cfg"; then
+    sed -i 's/^default .*/default vesamenu.c32/' "$cfg"
+  else
+    echo 'default vesamenu.c32' >> "$cfg"
+  fi
+  echo "[deeplinux] $cfg -> $(grep -E '^(default|prompt|timeout) ' "$cfg" | tr '\n' ' ')" >&2
+done
+if [ "$found" -eq 0 ]; then
+  echo "[deeplinux] WARNING: no isolinux.cfg found in the binary tree" >&2
 fi
+# أول مدخل في live.cfg يبقى هو الافتراضي في الميني
+for lcfg in $(find . -maxdepth 3 -name live.cfg -type f 2>/dev/null); do
+  grep -q '^[[:space:]]*menu default' "$lcfg" && continue
+  awk 'BEGIN{done=0} {print} (!done && /^[[:space:]]*label[[:space:]]/) {print "menu default"; done=1}' \
+    "$lcfg" > "$lcfg.new" && mv "$lcfg.new" "$lcfg"
+  echo "[deeplinux] $lcfg: menu default on the first entry" >&2
+done
 
 ## GRUB: نفس القاعدة — إقلاع تلقائي بعد مهلة قصيرة
 if [ -f boot/grub/grub.cfg ]; then
