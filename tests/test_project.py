@@ -525,7 +525,7 @@ class NotifyDaemonTest(Prepared):
         # عادي: يتسجل ومش بيقاطع
         self.assertEqual(m.decide(conf, "gimp", {"urgency": 1}), "log")
         # أمني: يستحق إشعار
-        self.assertEqual(m.decide(conf, "dl-firewall", {"urgency": 1, "category": "security"}), "show")
+        self.assertEqual(m.decide(conf, "4t-firewall", {"urgency": 1, "category": "security"}), "show")
         # استعجال عالي: يستحق
         self.assertEqual(m.decide(conf, "apt", {"urgency": 2}), "show")
         # تطبيق مسموح: يظهر
@@ -544,7 +544,7 @@ class NotifyDaemonTest(Prepared):
         # وضع التركيز: العادي يتسجل، الأمني يظهر
         focus = dict(base, focus="1")
         self.assertEqual(m.decide(focus, "gimp", {"urgency": 1}), "log")
-        self.assertEqual(m.decide(focus, "dl-firewall", {"category": "security"}), "show")
+        self.assertEqual(m.decide(focus, "4t-firewall", {"category": "security"}), "show")
         # الكتم المؤقت بنفس المنطق
         silenced = dict(base, silence_until="2000")
         self.assertEqual(m.decide(silenced, "gimp", {"urgency": 1}, now=1000), "log")
@@ -857,7 +857,7 @@ class FirewallTest(Prepared):
 
     def test_firewall_command(self):
         import subprocess
-        cli = os.path.join(CHROOT, "usr/local/bin/dl-firewall")
+        cli = os.path.join(CHROOT, "usr/local/bin/4t-firewall")
         self.assertTrue(os.path.isfile(cli))
         self.assertTrue(os.access(cli, os.X_OK))
         subprocess.run(["bash", "-n", cli], check=True)

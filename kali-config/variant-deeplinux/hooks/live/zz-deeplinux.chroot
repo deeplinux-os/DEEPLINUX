@@ -121,3 +121,20 @@ if [ -x /usr/bin/zsh ]; then
     sed -i 's|^SHELL=.*|SHELL=/usr/bin/zsh|' /etc/default/useradd 2>/dev/null || true
     chsh -s /usr/bin/zsh root >/dev/null 2>&1 || true
 fi
+
+## 4T desktop launchers — جزء من النظام، مقفول ضد الحذف العادي
+if [ -d /etc/skel/Desktop ]; then
+  chown root:root /etc/skel/Desktop/4t-*.desktop 2>/dev/null || true
+  chmod 0644 /etc/skel/Desktop/4t-*.desktop 2>/dev/null || true
+  for f in /etc/skel/Desktop/4t-*.desktop; do
+    [ -e "$f" ] || continue
+    chattr +i "$f" 2>/dev/null || echo "[deeplinux] WARN: could not lock $f"
+  done
+  echo "[deeplinux] 4T launchers locked in /etc/skel/Desktop"
+fi
+chown root:root /usr/share/applications/4t-*.desktop 2>/dev/null || true
+chmod 0644 /usr/share/applications/4t-*.desktop 2>/dev/null || true
+if command -v systemctl >/dev/null 2>&1; then
+  systemctl enable 4t-desktop-guard.service 4t-desktop-guard.path >/dev/null 2>&1 \
+    || echo "[deeplinux] WARN: could not enable 4t-desktop-guard units"
+fi

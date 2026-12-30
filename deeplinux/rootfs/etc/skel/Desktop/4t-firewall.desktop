@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=4T-FIREWALL
+Name[ar]=4T-FIREWALL — الجدار الناري
+Comment=Firewall rules and status
+Comment[ar]=قواعد الجدار الناري وحالته
+Exec=/usr/local/bin/4t-firewall
+Icon=/usr/share/icons/hicolor/256x256/apps/4t-firewall.png
+Terminal=false
+Categories=Security;Network;
+StartupNotify=true
+StartupWMClass=4t-firewall
+X-DEEPLINUX-System=true
+X-DEEPLINUX-Locked=true
+X-GNOME-Autostart-enabled=false

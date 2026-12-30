@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=4T-BULLETIN
+Name[ar]=4T-BULLETIN — النشرة
+Comment=Weekly Arabic security bulletin
+Comment[ar]=النشرة الأمنية الأسبوعية بالعربي
+Exec=/usr/local/bin/4t-bulletin
+Icon=/usr/share/icons/hicolor/256x256/apps/4t-bulletin.png
+Terminal=false
+Categories=Security;Network;
+StartupNotify=true
+StartupWMClass=4t-bulletin
+X-DEEPLINUX-System=true
+X-DEEPLINUX-Locked=true
+X-GNOME-Autostart-enabled=false

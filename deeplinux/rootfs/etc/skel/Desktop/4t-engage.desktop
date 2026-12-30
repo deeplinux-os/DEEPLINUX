@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=4T-ENGAGE
+Name[ar]=4T-ENGAGE — مساحة العمل
+Comment=Engagement workspace, scope and evidence
+Comment[ar]=مساحة التقييم والنطاق والدليل
+Exec=/usr/local/bin/4t-engage
+Icon=/usr/share/icons/hicolor/256x256/apps/4t-engage.png
+Terminal=false
+Categories=Security;Utility;
+StartupNotify=true
+StartupWMClass=4t-engage
+X-DEEPLINUX-System=true
+X-DEEPLINUX-Locked=true
+X-GNOME-Autostart-enabled=false

@@ -1,0 +1,23 @@
+#!/bin/sh
+# DEEPLINUX 1.0 — بيتأكد إن لانشرات 4T على سطح المكتب موجودة ومحمية.
+# بيتشغّل كمستخدم عادي: بيجرّب يمسح لانشر فعلاً، والمسح لازم يفشل.
+set -u
+desktop="${XDG_DESKTOP_DIR:-$HOME/Desktop}"
+fails=0
+printf '4T desktop launchers — protection check\n'
+printf 'desktop: %s\n\n' "$desktop"
+for f in "$desktop"/4t-*.desktop; do
+  [ -e "$f" ] || continue
+  base=$(basename "$f")
+  flags=$(lsattr -d "$f" 2>/dev/null | awk '{print $1}')
+  if rm -f "$f" 2>/dev/null; then
+    printf '  FAIL  %-24s deleted by an ordinary user\n' "$base"
+    fails=$((fails+1))
+  else
+    printf '  ok    %-24s delete refused (flags %s)\n' "$base" "${flags:-?}"
+  fi
+done
+count=$(ls "$desktop"/4t-*.desktop 2>/dev/null | wc -l)
+printf '\n%d launcher(s) present, %d problem(s)\n' "$count" "$fails"
+[ "$fails" -eq 0 ] || exit 1
+printf 'limit: root can always unlock and remove these files.\n'

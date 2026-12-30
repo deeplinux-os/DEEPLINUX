@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=4T-KEYS
+Name[ar]=4T-KEYS — الاختصارات
+Comment=Keyboard shortcuts and settings
+Comment[ar]=الاختصارات والإعدادات
+Exec=/usr/local/bin/4t-keys
+Icon=/usr/share/icons/hicolor/256x256/apps/4t-keys.png
+Terminal=false
+Categories=Settings;Utility;
+StartupNotify=true
+StartupWMClass=4t-keys
+X-DEEPLINUX-System=true
+X-DEEPLINUX-Locked=true
+X-GNOME-Autostart-enabled=false

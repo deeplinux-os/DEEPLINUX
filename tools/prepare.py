@@ -33,7 +33,20 @@ ICON_SIZES = [32, 64, 128, 256, 512]
 EXPECTED = [
     "includes.chroot/usr/local/bin/der3",
     "includes.chroot/usr/local/bin/deeplinux-welcome",
-    "includes.chroot/usr/local/bin/deeplinux-usb",
+    "includes.chroot/usr/local/bin/4t-usb",
+    "includes.chroot/usr/local/bin/4t-tools",
+    "includes.chroot/usr/local/bin/4t-link",
+    "includes.chroot/usr/local/bin/4t-engage",
+    "includes.chroot/usr/local/bin/4t-report",
+    "includes.chroot/usr/local/bin/4t-keys",
+    "includes.chroot/usr/local/bin/4t-bench",
+    "includes.chroot/usr/local/bin/4t-firewall",
+    "includes.chroot/usr/local/bin/4t-lock-check",
+    "includes.chroot/usr/local/sbin/4t-desktop-guard",
+    "includes.chroot/usr/share/applications/4t-link.desktop",
+    "includes.chroot/etc/skel/Desktop/4t-link.desktop",
+    "includes.chroot/etc/systemd/system/4t-desktop-guard.service",
+    "includes.chroot/usr/share/icons/hicolor/256x256/apps/4t-link.png",
     "includes.chroot/usr/share/der3/catalog/der3-catalog.json",
     "includes.chroot/usr/share/der3/gui/der3.html",
     "includes.chroot/usr/share/backgrounds/deeplinux/deeplinux-wallpaper.png",
@@ -69,10 +82,10 @@ EXPECTED = [
     "includes.chroot/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/thunar-volman.xml",
     "includes.chroot/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml",
     "includes.chroot/etc/ssh/ssh_config.d/10-deeplinux.conf",
-    "includes.chroot/usr/local/bin/dl-bench",
-    "includes.chroot/usr/local/bin/dl-engage",
-    "includes.chroot/usr/local/bin/dl-report",
-    "includes.chroot/usr/local/bin/dl-keys",
+    "includes.chroot/usr/local/bin/4t-bench",
+    "includes.chroot/usr/local/bin/4t-engage",
+    "includes.chroot/usr/local/bin/4t-report",
+    "includes.chroot/usr/local/bin/4t-keys",
     "includes.chroot/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-power-manager.xml",
     "includes.chroot/usr/share/fonts/truetype/deeplinux/Cairo.ttf",
     "includes.chroot/usr/share/doc/deeplinux/LICENSE-Cairo-OFL.txt",
@@ -254,9 +267,9 @@ def prepare():
 
     # 7) صلاحيات التنفيذ
     for p in ("usr/local/bin/der3", "usr/local/bin/deeplinux-welcome",
-              "usr/local/bin/deeplinux-usb", "usr/local/bin/dl-bench",
-              "usr/local/bin/dl-engage", "usr/local/bin/dl-report",
-              "usr/local/bin/dl-keys"):
+              "usr/local/bin/4t-usb", "usr/local/bin/4t-bench",
+              "usr/local/bin/4t-engage", "usr/local/bin/4t-report",
+              "usr/local/bin/4t-keys"):
         os.chmod(os.path.join(CHROOT, p), 0o755)
     for p in ("hooks/live/zz-deeplinux.chroot", "hooks/binary/zz-deeplinux.binary"):
         f = os.path.join(VARIANT, p)

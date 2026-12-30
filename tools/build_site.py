@@ -505,8 +505,8 @@ def download_page(cat):
   </ol>
 
   <h3>From Linux</h3>
-  <pre class="code"><code>sudo deeplinux-usb --list                       # which sticks are plugged in
-sudo deeplinux-usb --iso deeplinux-VERSION-live-amd64.iso \
+  <pre class="code"><code>sudo 4t-usb --list                       # which sticks are plugged in
+sudo 4t-usb --iso deeplinux-VERSION-live-amd64.iso \
      --device /dev/sdX --persistence 8G --encrypt
 # add --yes only when you are sure: it erases that stick</code></pre>
   <p class="note">Then boot the stick and pick <b>live with encrypted persistence</b> (or

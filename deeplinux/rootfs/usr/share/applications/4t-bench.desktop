@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=4T-BENCH
+Name[ar]=4T-BENCH — القياس
+Comment=Performance measurement
+Comment[ar]=قياس أداء النظام
+Exec=/usr/local/bin/4t-bench
+Icon=/usr/share/icons/hicolor/256x256/apps/4t-bench.png
+Terminal=false
+Categories=System;Utility;
+StartupNotify=true
+StartupWMClass=4t-bench
+X-DEEPLINUX-System=true
+X-DEEPLINUX-Locked=true
+X-GNOME-Autostart-enabled=false

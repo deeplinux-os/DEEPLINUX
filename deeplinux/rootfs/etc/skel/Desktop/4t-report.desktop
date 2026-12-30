@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=4T-REPORT
+Name[ar]=4T-REPORT — التقارير
+Comment=Bilingual assessment reports
+Comment[ar]=تقارير التقييم بالعربي والإنجليزي
+Exec=/usr/local/bin/4t-report
+Icon=/usr/share/icons/hicolor/256x256/apps/4t-report.png
+Terminal=false
+Categories=Security;Office;
+StartupNotify=true
+StartupWMClass=4t-report
+X-DEEPLINUX-System=true
+X-DEEPLINUX-Locked=true
+X-GNOME-Autostart-enabled=false

@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=4T-ARCHIVE
+Name[ar]=4T-ARCHIVE — الأرشيف
+Comment=Archive and extract evidence safely
+Comment[ar]=أرشفة واستخراج الأدلة بأمان
+Exec=/usr/local/bin/4t-archive
+Icon=/usr/share/icons/hicolor/256x256/apps/4t-archive.png
+Terminal=false
+Categories=Utility;Archiving;
+StartupNotify=true
+StartupWMClass=4t-archive
+X-DEEPLINUX-System=true
+X-DEEPLINUX-Locked=true
+X-GNOME-Autostart-enabled=false

@@ -1,0 +1,171 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""DEEPLINUX OS 1.0 — حارس لانشرات 4T على سطح المكتب.
+
+اللانشرات الاثنا عشر جزء من النظام، مش ملفات المستخدم. الحارس ده بيعيدها
+لو اختفت، وبيقفلها بالعلم الثابت (immutable) عشان ما تتمسحش بالاستخدام
+العادي.
+
+بيشتغل بطريقتين:
+  * خدمة نظام عند البوت (4t-desktop-guard.service) — بتشتغل root
+  * وحدة مراقبة (4t-desktop-guard.path) — بتصحى أول ما لانشر يختفي
+
+الحد الحقيقي: root يقدر يفك القفل ويمسح. الضمان ضد الاستخدام العادي
+وضد الضغطات العادية، مش ضد root.
+
+    ‏4t-desktop-guard --check            # يعرض الحالة بس
+    ‏4t-desktop-guard                    # يرجّع الناقص ويقفل الكل
+    ‏4t-desktop-guard --home /tmp/h --dry-run --no-immutable   # للاختبار
+"""
+import argparse
+import glob
+import os
+import shutil
+import subprocess
+import sys
+
+SOURCE = "/usr/share/applications"
+DESKTOP = "Desktop"
+SKEL = "/etc/skel/Desktop"
+TOOLS = ("4t-tools", "4t-link", "4t-engage", "4t-report", "4t-lab", "4t-guide",
+         "4t-archive", "4t-bulletin", "4t-keys", "4t-bench", "4t-usb", "4t-firewall")
+LOG = "/var/log/4t-desktop-guard.log"
+
+
+def homes(explicit=""):
+    if explicit:
+        return [explicit]
+    out = []
+    for path in sorted(glob.glob("/home/*")):
+        if os.path.isdir(path):
+            out.append(path)
+    if os.path.isdir("/root"):
+        out.append("/root")
+    return out
+
+
+def log(message):
+    line = f"[4t-desktop-guard] {message}"
+    print(line)
+    try:
+        with open(LOG, "a", encoding="utf-8") as handle:
+            handle.write(line + "\n")
+    except OSError:
+        pass
+
+
+def owner_of(path):
+    """مالك المجلد، عشان الملفات تتوزّع على المستخدم مش على root."""
+    try:
+        info = os.stat(path)
+        return info.st_uid, info.st_gid
+    except OSError:
+        return None
+
+
+def immutable(path):
+    try:
+        result = subprocess.run(["lsattr", "-d", path], capture_output=True, text=True)
+        return "i" in (result.stdout.split()[0] if result.stdout.split() else "")
+    except OSError:
+        return False
+
+
+def lock(path):
+    try:
+        subprocess.run(["chattr", "+i", path], check=True, capture_output=True)
+        return True
+    except (OSError, subprocess.CalledProcessError):
+        return False
+
+
+def unlock(path):
+    try:
+        subprocess.run(["chattr", "-i", path], capture_output=True)
+    except OSError:
+        pass
+
+
+def restore(home, dry_run=False, use_immutable=True, restore_missing_only=False):
+    """بيرجّع اللانشرات الناقصة ويقفلها. بيرجّع قائمة اللي اتعمل."""
+    desktop = os.path.join(home, DESKTOP)
+    actions = []
+    if not os.path.isdir(home):
+        return actions
+    if not os.path.isdir(desktop):
+        if dry_run:
+            actions.append(f"create {desktop}")
+            return actions
+        os.makedirs(desktop, exist_ok=True)
+        os.chmod(desktop, 0o755)
+    for key in TOOLS:
+        source = os.path.join(SOURCE, f"{key}.desktop")
+        target = os.path.join(desktop, f"{key}.desktop")
+        if not os.path.exists(source):
+            actions.append(f"skip {key}: no system entry")
+            continue
+        if not os.path.exists(target):
+            actions.append(f"restore {target}")
+            if not dry_run:
+                shutil.copyfile(source, target)
+                os.chmod(target, 0o644)
+                owner = owner_of(desktop)
+                if owner and os.geteuid() == 0:
+                    os.chown(target, owner[0], owner[1])
+        elif os.path.getsize(target) == 0:
+            actions.append(f"repair {target}")
+            if not dry_run:
+                unlock(target)
+                shutil.copyfile(source, target)
+                os.chmod(target, 0o644)
+        if not dry_run and use_immutable and not immutable(target):
+            if lock(target):
+                actions.append(f"lock {target}")
+            else:
+                actions.append(f"cannot lock {target} (not root?)")
+    return actions
+
+
+def check(home):
+    desktop = os.path.join(home, DESKTOP)
+    missing = [key for key in TOOLS
+               if not os.path.exists(os.path.join(desktop, f"{key}.desktop"))]
+    unlocked = [key for key in TOOLS
+                if os.path.exists(os.path.join(desktop, f"{key}.desktop"))
+                and not immutable(os.path.join(desktop, f"{key}.desktop"))]
+    return missing, unlocked
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="4t-desktop-guard")
+    parser.add_argument("--home", default="")
+    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--no-immutable", action="store_true")
+    args = parser.parse_args(argv)
+
+    targets = homes(args.home)
+    if args.check:
+        problems = 0
+        for home in targets:
+            missing, unlocked = check(home)
+            print(f"{home}: {len(TOOLS) - len(missing)}/{len(TOOLS)} present, "
+                  f"{len(unlocked)} unlocked")
+            for key in missing:
+                print(f"  missing: {key}")
+            for key in unlocked:
+                print(f"  unlocked: {key}")
+            problems += len(missing) + len(unlocked)
+        return 0 if problems == 0 else 1
+
+    total = 0
+    for home in targets:
+        for action in restore(home, args.dry_run, not args.no_immutable):
+            log(action)
+            total += 1
+    log(f"{total} action(s) across {len(targets)} home(s)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

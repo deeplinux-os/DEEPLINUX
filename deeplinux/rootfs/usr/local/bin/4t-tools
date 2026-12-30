@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""DEEPLINUX OS 1.0 — 4T-TOOLS: مدخل المجموعة.
+
+بيعرّض كل أدوات 4T في مكان واحد، ويقول حالة كل أداة: متثبتة ولا لأ،
+وإيه اللي محتاج صلاحية. مفيش أي إحصاءات ولا إرسال — القائمة محلية.
+
+    4t-tools              # القائمة
+    4t-tools --json       # نفس القائمة بشكل للبرامج
+    4t-tools <tool> ...   # بيشغّل الأداة زي ما هي
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+
+TOOLS = [
+    ("4t-link", "One-target assessment engine", "محرك تقييم هدف واحد", False),
+    ("4t-engage", "Engagement workspace and evidence", "مساحة التقييم والدليل", False),
+    ("4t-report", "Bilingual report generator", "مولّد التقارير بالعربي والإنجليزي", False),
+    ("4t-lab", "Isolated lab", "المختبر المعزول", True),
+    ("4t-guide", "Offline Arabic guide", "الدليل العربي بدون إنترنت", False),
+    ("4t-archive", "Archive and extract evidence", "أرشفة واستخراج الأدلة", False),
+    ("4t-bulletin", "Weekly security bulletin", "النشرة الأمنية الأسبوعية", False),
+    ("4t-keys", "Shortcuts and settings", "الاختصارات والإعدادات", False),
+    ("4t-bench", "Performance measurement", "قياس الأداء", False),
+    ("4t-usb", "USB writer", "كتابة الصورة على فلاشة", True),
+    ("4t-firewall", "Firewall rules and status", "الجدار الناري", True),
+]
+
+ALIASES = {"dl-report": "4t-report", "dl-engage": "4t-engage", "dl-keys": "4t-keys",
+           "dl-bench": "4t-bench", "deeplinux-usb": "4t-usb", "dl-firewall": "4t-firewall"}
+
+
+def locate(name):
+    for folder in ("/usr/local/bin", "/usr/local/sbin"):
+        path = os.path.join(folder, name)
+        if os.path.exists(path):
+            return path
+    return shutil.which(name) or ""
+
+
+def rows():
+    out = []
+    for name, english, arabic, needs_root in TOOLS:
+        path = locate(name)
+        out.append({"name": name, "english": english, "arabic": arabic,
+                    "installed": bool(path), "path": path, "needs_root": needs_root})
+    return out
+
+
+def main(argv):
+    if argv and argv[0] == "--json":
+        print(json.dumps(rows(), ensure_ascii=False, indent=1))
+        return 0
+    if argv and argv[0] in ALIASES:
+        argv[0] = ALIASES[argv[0]]
+    if argv and argv[0] in {name for name, *_ in TOOLS}:
+        target = locate(argv[0])
+        if not target:
+            print(f"4t-tools: {argv[0]} is not installed", file=sys.stderr)
+            return 127
+        return subprocess.call([target] + argv[1:])
+    print("4T-TOOLS — DEEPLINUX OS 1.0")
+    print("")
+    for row in rows():
+        mark = "ok " if row["installed"] else "-- "
+        note = " (needs root)" if row["needs_root"] else ""
+        print(f"  {mark} {row['name']:14s} {row['english']}{note}")
+        print(f"      {'':14s} {row['arabic']}")
+    print("")
+    print("run any tool with: 4t-tools <tool> --help")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

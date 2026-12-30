@@ -1,0 +1,10 @@
+[Unit]
+Description=Restore a missing 4T desktop launcher
+
+[Path]
+PathExistsGlob=/home/*/Desktop/4t-*.desktop
+PathChanged=/usr/share/applications/4t-tools.desktop
+Unit=4t-desktop-guard.service
+
+[Install]
+WantedBy=multi-user.target

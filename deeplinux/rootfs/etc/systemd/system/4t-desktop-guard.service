@@ -1,0 +1,14 @@
+[Unit]
+Description=DEEPLINUX 4T desktop launcher guard
+Documentation=man:4t-desktop-guard(8)
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/4t-desktop-guard
+RemainAfterExit=yes
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=4T-LINK
+Name[ar]=4T-LINK — تقييم هدف
+Comment=One-target assessment: recon to bilingual report
+Comment[ar]=تقييم هدف واحد: من الاستطلاع للتقرير بلغتين
+Exec=/usr/local/bin/4t-link
+Icon=/usr/share/icons/hicolor/256x256/apps/4t-link.png
+Terminal=false
+Categories=Security;Network;
+StartupNotify=true
+StartupWMClass=4t-link
+X-DEEPLINUX-System=true
+X-DEEPLINUX-Locked=true
+X-GNOME-Autostart-enabled=false

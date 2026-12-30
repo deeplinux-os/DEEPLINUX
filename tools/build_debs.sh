@@ -57,7 +57,7 @@ build_one deeplinux-settings "python3, python3-gi, gir1.2-gtk-3.0, xfconf" \
   /usr/local/bin/dl-notify-settings \
   /usr/local/bin/dl-notifyd \
   /usr/local/bin/dl-usb-log \
-  /usr/local/bin/dl-firewall \
+  /usr/local/bin/4t-firewall \
   /usr/local/bin/dl-update \
   /usr/local/bin/dl-update-notifier \
   /usr/share/applications/deeplinux-control-center.desktop \

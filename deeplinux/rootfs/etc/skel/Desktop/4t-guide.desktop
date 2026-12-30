@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=4T-GUIDE
+Name[ar]=4T-GUIDE — الدليل
+Comment=Offline Arabic guide to every tool
+Comment[ar]=دليل عربي بدون إنترنت لكل أداة
+Exec=/usr/local/bin/4t-guide
+Icon=/usr/share/icons/hicolor/256x256/apps/4t-guide.png
+Terminal=false
+Categories=Documentation;Security;
+StartupNotify=true
+StartupWMClass=4t-guide
+X-DEEPLINUX-System=true
+X-DEEPLINUX-Locked=true
+X-GNOME-Autostart-enabled=false

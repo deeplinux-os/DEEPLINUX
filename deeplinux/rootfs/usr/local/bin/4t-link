@@ -1,0 +1,851 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""DEEPLINUX OS 1.0 — 4T-LINK: محرك تقييم هدف واحد.
+
+بيديك هدف واحد — رابط أو عنوان IP أو نطاق — ويقوم بالتقييم كله لوحده:
+استطلاع، اكتشاف نطاقات فرعية، فحص منافذ، بصمة الخدمات والإصدارات، بصمة
+تقنيات الويب، فحص الثغرات المعروفة بالقوالب، فحص سوء الإعدادات، وتحليل
+TLS وDNS والترويسات. بعد كده بيوحّد النتائج، ويدّي كل واحدة درجة، ويكتب
+تقرير عربي وإنجليزي بالأدلة اللي اتجمّعت في مساحة العمل.
+
+حدّين ثابتين، مش إعدادات:
+
+1. المحرك ده بيقيّم ويتحقق، ومش بيستغل تلقائيًا. الاستغلال خطوة واحدة
+   صريحة بيعملها المشغّل بعد ما الأداة تأكّد النتيجة:
+       4t-link confirm <engagement> <finding-id> --run
+   ومن غير --run الأداة بتطبع الأمر المقترح بس ومبتنفّذوش.
+
+2. مفيش تقييم خارجي يبدأ من غير بوّابة تصريح وقائمة نطاق محمي مكتوبة في
+   مساحة العمل. لو التصريح مش موجود، أو الهدف خارج النطاق، الأمر بيترفض
+   قبل ما أي حاجة تتنفّذ.
+
+    4t-link assess 10.10.0.5 --engagement acme-web --profile internal
+    4t-link assess https://example.com --engagement acme-ext --profile external
+    4t-link plan 10.10.0.5 --engagement acme-web
+    4t-link status acme-web
+    4t-link confirm acme-web 003 --run
+"""
+import argparse
+import concurrent.futures
+import datetime
+import importlib.machinery
+import importlib.util
+import json
+import os
+import re
+import shutil
+import socket
+import ssl
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def load_sibling(name, filename):
+    loader = importlib.machinery.SourceFileLoader(name, os.path.join(HERE, filename))
+    spec = importlib.util.spec_from_loader(name, loader)
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+engage = load_sibling("t4_engage", "4t-engage")
+
+VERSION = "1.0"
+PROFILES = ("external", "internal", "deep")
+STAGE_ORDER = ("gate", "recon", "subdomains", "ports", "services", "web",
+               "tls", "dns", "vulns")
+
+MSG = {
+    "en": {
+        "gate_ok": "authorisation gate passed: {target} is inside the protected scope",
+        "gate_no_auth": "REFUSED: engagement {slug} has no signed authorisation. "
+                        "Add it first: 4t-engage authorise {slug} --by \"<name>\" "
+                        "--document \"<ref>\"",
+        "gate_out": "REFUSED: {target} is outside the protected scope of {slug} ({scope})",
+        "stage": "[{n}/{total}] {stage}",
+        "done": "assessment finished: {n} findings, evidence in {path}",
+        "report": "report written: {path}",
+        "no_tool": "{tool} is not installed on this system; that check was skipped and "
+                   "recorded as skipped, not as clean",
+        "confirm_hint": "confirm with: 4t-link confirm {slug} {fid} --run",
+        "skipped": "skipped",
+        "clean": "no findings from this stage",
+        "ports": "{n} open TCP ports",
+    },
+    "ar": {
+        "gate_ok": "بوّابة التصريح عدّت: {target} داخل النطاق المحمي",
+        "gate_no_auth": "مرفوض: التقييم {slug} مفيهوش تصريح موقّع. ضيفه الأول: "
+                        "4t-engage authorise {slug} --by \"<الاسم>\" --document \"<المرجع>\"",
+        "gate_out": "مرفوض: {target} خارج النطاق المحمي بتاع {slug} ({scope})",
+        "stage": "[{n}/{total}] {stage}",
+        "done": "التقييم خلص: {n} نتيجة، والدليل في {path}",
+        "report": "التقرير اتكتب: {path}",
+        "no_tool": "{tool} مش متثبت على النظام ده؛ الفحص ده اتخطى واتسجل (متخطى) "
+                   "ومش متسجل إنه سليم",
+        "confirm_hint": "للتأكيد: 4t-link confirm {slug} {fid} --run",
+        "skipped": "متخطى",
+        "clean": "مفيش نتائج من المرحلة دي",
+        "ports": "{n} منفذ TCP مفتوح",
+    },
+}
+
+STAGE_NAMES = {
+    "gate": ("Gate", "بوابة التصريح"),
+    "recon": ("Reconnaissance", "الاستطلاع"),
+    "subdomains": ("Subdomain discovery", "اكتشاف النطاقات الفرعية"),
+    "ports": ("Port scan", "فحص المنافذ"),
+    "services": ("Service and version detection", "بصمة الخدمات والإصدارات"),
+    "web": ("Web technology and headers", "تقنيات الويب والترويسات"),
+    "tls": ("TLS analysis", "تحليل TLS"),
+    "dns": ("DNS analysis", "تحليل DNS"),
+    "vulns": ("Known-vulnerability and misconfiguration checks", "فحص الثغرات وسوء الإعدادات"),
+}
+
+TOP_PORTS = [21, 22, 23, 25, 53, 80, 110, 111, 135, 139, 143, 161, 389, 443, 445,
+             465, 587, 636, 993, 995, 1433, 1521, 2049, 2375, 3000, 3306, 3389, 5432,
+             5900, 6379, 8000, 8008, 8080, 8081, 8443, 8888, 9000, 9090, 9200, 11211,
+             27017]
+DEEP_PORTS = list(range(1, 1025)) + TOP_PORTS + list(range(3000, 3010)) + \
+    list(range(8000, 8100)) + list(range(8080, 8090)) + list(range(8443, 8450)) + \
+    list(range(9000, 9010)) + list(range(27000, 27020))
+
+WEB_PORTS = {80: "http", 8000: "http", 8008: "http", 8080: "http", 8081: "http",
+             8888: "http", 3000: "http", 5000: "http", 9000: "http", 9090: "http",
+             443: "https", 8443: "https", 9443: "https"}
+
+SECURITY_HEADERS = {
+    "strict-transport-security": ("medium",
+                                  "HSTS is missing",
+                                  "غياب HSTS"),
+    "content-security-policy": ("medium",
+                                "Content-Security-Policy is missing",
+                                "غياب سياسة أمان المحتوى CSP"),
+    "x-content-type-options": ("low",
+                               "X-Content-Type-Options is missing",
+                               "غياب X-Content-Type-Options"),
+    "x-frame-options": ("low",
+                        "X-Frame-Options is missing",
+                        "غياب X-Frame-Options"),
+    "referrer-policy": ("info",
+                        "Referrer-Policy is missing",
+                        "غياب Referrer-Policy"),
+    "permissions-policy": ("info",
+                           "Permissions-Policy is missing",
+                           "غياب Permissions-Policy"),
+}
+
+
+def t(lang, key, **kw):
+    text = MSG[lang].get(key, MSG["en"].get(key, key))
+    return text.format(**kw) if kw else text
+
+
+def stage_label(stage, lang):
+    return STAGE_NAMES.get(stage, (stage, stage))[0 if lang == "en" else 1]
+
+
+def now():
+    return datetime.datetime.now().astimezone().replace(microsecond=0).isoformat()
+
+
+def have(tool):
+    return shutil.which(tool) is not None
+
+
+# ------------------------------------------------------------------ target --
+
+def parse_target(raw):
+    """بيرجّع dict: host, port, scheme, base_url, is_domain."""
+    raw = (raw or "").strip()
+    if not raw:
+        raise SystemExit("4t-link: no target given")
+    scheme = ""
+    rest = raw
+    match = re.match(r"^(https?)://(.+)$", raw, re.I)
+    if match:
+        scheme, rest = match.group(1).lower(), match.group(2)
+    rest = rest.split("/")[0]
+    port = None
+    if rest.count(":") == 1 and re.search(r":\d+$", rest):
+        rest, port_text = rest.rsplit(":", 1)
+        port = int(port_text)
+    elif rest.startswith("[") and "]:" in rest:
+        host_part, port_text = rest.rsplit("]:", 1)
+        rest, port = host_part.strip("[]"), int(port_text)
+    host = rest.strip("[]")
+    is_domain = bool(re.match(r"^[a-z0-9-]+(\.[a-z0-9-]+)+$", host, re.I)) \
+        and not re.match(r"^\d{1,3}(\.\d{1,3}){3}$", host)
+    if not scheme:
+        scheme = "https" if port == 443 else "http"
+    if port is None:
+        port = 443 if scheme == "https" else 80
+    return {"raw": raw, "host": host.lower(), "port": port, "scheme": scheme,
+            "base_url": f"{scheme}://{host}" + ("" if port in (80, 443) else f":{port}"),
+            "is_domain": is_domain}
+
+
+def resolve(host):
+    try:
+        infos = socket.getaddrinfo(host, None)
+        out = []
+        for info in infos:
+            addr = info[4][0]
+            if addr not in out:
+                out.append(addr)
+        return out
+    except (socket.gaierror, UnicodeError):
+        return []
+
+
+# ------------------------------------------------------------------ runner --
+
+class Runner:
+    """كل أمر بيتنفّذ بيتسجل في مساحة العمل بالأمر والمخرج والوقت والبصمة."""
+
+    def __init__(self, eng, target, lang="en", verbose=True):
+        self.eng = eng
+        self.target = target
+        self.lang = lang
+        self.verbose = verbose
+        self.log = []
+
+    def run(self, argv, timeout=120, allow_fail=True):
+        started = time.time()
+        try:
+            proc = subprocess.run(argv, capture_output=True, text=True, timeout=timeout)
+            stdout, stderr, code = proc.stdout, proc.stderr, proc.returncode
+        except subprocess.TimeoutExpired:
+            stdout, stderr, code = "", f"timed out after {timeout}s", 124
+        except FileNotFoundError:
+            stdout, stderr, code = "", f"{argv[0]}: not installed", 127
+        duration = time.time() - started
+        folder = self.eng.capture(argv, stdout, stderr, code, duration, self.target)
+        record = {"command": argv, "returncode": code, "duration_s": round(duration, 2),
+                  "evidence": folder, "stdout": stdout, "stderr": stderr}
+        self.log.append(record)
+        if code != 0 and not allow_fail and self.verbose:
+            print(f"  ! {argv[0]} exited {code}: {(stderr or stdout).strip()[:200]}")
+        return record
+
+
+# ------------------------------------------------------------------ scanners --
+
+def tcp_scan(host, ports, timeout=1.2, workers=64):
+    """فحص TCP بالاتصال المباشر — بيشتغل من غير أي أداة خارجية."""
+    open_ports = []
+
+    def probe(port):
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        sock.settimeout(timeout)
+        try:
+            return port if sock.connect_ex((host, port)) == 0 else None
+        finally:
+            sock.close()
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        for result in pool.map(probe, ports):
+            if result:
+                open_ports.append(result)
+    return sorted(open_ports)
+
+
+def nmap_scan(runner, host, ports, service=False, timeout=300):
+    """لو nmap موجود بنستخدمه (أدق في البصمة)، وإلا بنرجع None."""
+    if not have("nmap"):
+        return None
+    argv = ["nmap", "-Pn", "-T4", "--open", "-p", ",".join(str(p) for p in ports)]
+    if service:
+        argv += ["-sV", "--version-light"]
+    argv += ["-oX", "-", host]
+    record = runner.run(argv, timeout=timeout)
+    if record["returncode"] != 0:
+        return None
+    found = []
+    for match in re.finditer(
+            r'<port protocol="tcp" portid="(\d+)".*?<state state="open".*?'
+            r'(?:<service name="([^"]*)"(?:[^>]*product="([^"]*)")?(?:[^>]*version="([^"]*)")?)?',
+            record["stdout"], re.S):
+        found.append({"port": int(match.group(1)), "name": match.group(2) or "",
+                      "product": match.group(3) or "", "version": match.group(4) or ""})
+    return found
+
+
+def banner(host, port, timeout=2.5):
+    """بصمة خفيفة: بنقرأ أول بايتات اللي الخدمة بتبعتها لوحدها."""
+    try:
+        sock = socket.create_connection((host, port), timeout=timeout)
+    except OSError:
+        return ""
+    try:
+        sock.settimeout(0.8)
+        try:
+            data = sock.recv(1024)
+        except OSError:
+            data = b""
+        if not data:
+            # الخدمة ساكتة: بنكلّمها HTTP عشان نعرف إذا كانت ويب ولا لأ
+            try:
+                sock.settimeout(timeout)
+                sock.sendall(f"HEAD / HTTP/1.0\r\nHost: {host}\r\n\r\n".encode())
+                data = sock.recv(1024)
+            except OSError:
+                data = b""
+        return data.decode("utf-8", "replace").strip()
+    except OSError:
+        return ""
+    finally:
+        sock.close()
+
+
+def http_probe(runner, url, timeout=20):
+    if not have("curl"):
+        return None
+    record = runner.run(["curl", "-sS", "-k", "-m", "10", "-D", "-", "-o", "/dev/null",
+                         "-A", "4T-LINK/1.0 (DEEPLINUX assessment)", url], timeout=timeout)
+    if record["returncode"] != 0:
+        return {"error": (record["stderr"] or "").strip()[:200]}
+    headers, status = {}, 0
+    for line in record["stdout"].splitlines():
+        if line.startswith("HTTP/"):
+            parts = line.split()
+            if len(parts) > 1 and parts[1].isdigit():
+                status = int(parts[1])
+        elif ":" in line:
+            name, value = line.split(":", 1)
+            headers[name.strip().lower()] = value.strip()
+    body = runner.run(["curl", "-sS", "-k", "-m", "10", "-A",
+                       "4T-LINK/1.0 (DEEPLINUX assessment)", url], timeout=timeout)
+    title = ""
+    match = re.search(r"<title[^>]*>(.*?)</title>", body["stdout"] or "", re.S | re.I)
+    if match:
+        title = re.sub(r"\s+", " ", match.group(1)).strip()[:120]
+    return {"status": status, "headers": headers, "title": title,
+            "evidence": record["evidence"]}
+
+
+def tls_probe(runner, host, port, timeout=30):
+    if not have("openssl"):
+        return None
+    record = runner.run(["openssl", "s_client", "-connect", f"{host}:{port}",
+                         "-servername", host, "-brief", "-no_ign_eof"], timeout=timeout)
+    text = (record["stdout"] or "") + (record["stderr"] or "")
+    if "CONNECTION ESTABLISHED" not in text.upper():
+        return {"error": text.strip().splitlines()[0][:160] if text.strip() else "no TLS"}
+    info = {"protocol": "", "cipher": "", "expires": "", "verifies": None,
+            "evidence": record["evidence"], "weak": []}
+    match = re.search(r"Protocol version:\s*(\S+)", text)
+    if match:
+        info["protocol"] = match.group(1)
+    match = re.search(r"Ciphersuite:\s*(\S+)", text)
+    if match:
+        info["cipher"] = match.group(1)
+    match = re.search(r"notAfter=(.+)", text)
+    if match:
+        info["expires"] = match.group(1).strip()
+    match = re.search(r"Verify return code:\s*(\d+)", text)
+    if match:
+        info["verifies"] = int(match.group(1)) == 0
+    for weak, label in (("-tls1", "TLS 1.0"), ("-tls1_1", "TLS 1.1")):
+        probe = runner.run(["openssl", "s_client", "-connect", f"{host}:{port}", weak,
+                            "-no_ign_eof"], timeout=timeout)
+        out = ((probe["stdout"] or "") + (probe["stderr"] or "")).upper()
+        if "CONNECTION ESTABLISHED" in out or "CIPHER IS" in out:
+            info["weak"].append(label)
+    return info
+
+
+def dns_checks(runner, host, timeout=20):
+    if not have("dig"):
+        return None
+    out = {"txt": [], "mx": [], "ns": []}
+    for kind, key in (("TXT", "txt"), ("MX", "mx"), ("NS", "ns")):
+        record = runner.run(["dig", "+short", kind, host], timeout=timeout)
+        out[key] = [line.strip() for line in (record["stdout"] or "").splitlines()
+                    if line.strip()]
+    return out
+
+
+def subdomain_candidates(runner, host, timeout=60):
+    """اكتشاف سلبي من crt.sh لو الشبكة متاحة، ومسجل دايمًا في الدليل."""
+    if not host or not have("curl"):
+        return None
+    record = runner.run(["curl", "-sS", "-m", "25",
+                         f"https://crt.sh/?q=%25.{host}&output=json"], timeout=timeout)
+    if record["returncode"] != 0:
+        return None
+    try:
+        rows = json.loads(record["stdout"] or "[]")
+    except ValueError:
+        return None
+    names = set()
+    for row in rows:
+        for name in str(row.get("name_value", "")).splitlines():
+            name = name.strip().lower().lstrip("*.")
+            if name.endswith(host):
+                names.add(name)
+    return sorted(names)
+
+
+# ----------------------------------------------------------------- findings --
+
+def finding(host, port, key, severity, title, title_ar, description, description_ar,
+            repro, impact, impact_ar, recommendation, recommendation_ar,
+            cvss=None, evidence=""):
+    item = {"id": key, "host": host, "port": port, "severity": severity,
+            "title": title, "title_ar": title_ar,
+            "description": description, "description_ar": description_ar,
+            "repro": repro, "impact": impact, "impact_ar": impact_ar,
+            "recommendation": recommendation, "recommendation_ar": recommendation_ar,
+            "evidence": evidence, "found": now(), "confirmed": False}
+    if cvss is not None:
+        item["cvss"] = cvss
+    return item
+
+
+def merge_findings(existing, incoming):
+    """توحيد النتائج: نفس الهدف + نفس المنفذ + نفس العنوان = نتيجة واحدة."""
+    index = {(f.get("host"), f.get("port"), f.get("title")): f for f in existing}
+    out = list(existing)
+    for item in incoming:
+        key = (item.get("host"), item.get("port"), item.get("title"))
+        if key in index:
+            kept = index[key]
+            if item.get("severity_rank", 0) > kept.get("severity_rank", 0):
+                kept.update({k: v for k, v in item.items() if k != "id"})
+            continue
+        index[key] = item
+        out.append(item)
+    order = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
+    out.sort(key=lambda f: (order.get(f.get("severity"), 9), f.get("host") or "",
+                            f.get("port") or 0))
+    for number, item in enumerate(out, 1):
+        item["id"] = f"{number:03d}"
+        item["severity_rank"] = 4 - order.get(item.get("severity"), 4)
+    return out
+
+
+# -------------------------------------------------------------------- main --
+
+def gate(eng, target_info, lang):
+    """بوّابة التصريح والنطاق — قبل أي أمر."""
+    auth = eng.data.get("authorisation") or {}
+    if not auth.get("signed") or not auth.get("by"):
+        raise SystemExit(t(lang, "gate_no_auth", slug=eng.slug))
+    host = target_info["host"]
+    ok, reason = eng.check(host)
+    if not ok:
+        raise SystemExit(t(lang, "gate_out", target=host, slug=eng.slug,
+                           scope=", ".join(eng.data.get("scope") or [])))
+    return True
+
+
+def assess(args):
+    lang = args.lang
+    eng = engage.Engagement.load(args.engagement)
+    info = parse_target(args.target)
+    gate(eng, info, lang)
+    print(t(lang, "gate_ok", target=info["host"]))
+
+    eng.add_target(info["host"], note=args.note or "")
+    runner = Runner(eng, info["host"], lang)
+    findings = []
+    stage_notes = {}
+    steps = [s for s in STAGE_ORDER if s != "gate"]
+    total = len(steps)
+
+    def step(name):
+        number = steps.index(name) + 1
+        print(t(lang, "stage", n=number, total=total, stage=stage_label(name, lang)))
+
+    # 1. استطلاع -----------------------------------------------------------
+    step("recon")
+    addresses = resolve(info["host"])
+    stage_notes["recon"] = {"addresses": addresses}
+    if not addresses:
+        print(f"  ! {info['host']}: no DNS answer")
+
+    # 2. نطاقات فرعية ------------------------------------------------------
+    step("subdomains")
+    subs = []
+    if info["is_domain"] and args.profile != "internal":
+        subs = subdomain_candidates(runner, info["host"]) or []
+    stage_notes["subdomains"] = {"found": subs[:200], "count": len(subs)}
+    if subs:
+        print(f"  {len(subs)} subdomains")
+
+    # 3. منافذ --------------------------------------------------------------
+    step("ports")
+    ports = DEEP_PORTS if args.profile == "deep" else TOP_PORTS
+    if args.ports:
+        ports = sorted({int(p) for p in args.ports.split(",") if p.strip().isdigit()})
+    nm = nmap_scan(runner, info["host"], ports)
+    if nm is not None:
+        open_ports = sorted({item["port"] for item in nm})
+        engine = "nmap"
+    else:
+        open_ports = tcp_scan(info["host"], ports)
+        engine = "tcp-connect"
+        if not have("nmap"):
+            print("  " + t(lang, "no_tool", tool="nmap"))
+    stage_notes["ports"] = {"open": open_ports, "engine": engine, "checked": len(ports)}
+    print("  " + t(lang, "ports", n=len(open_ports)))
+    if open_ports:
+        eng.set_status(info["host"], "scanned") if any(
+            item["host"] == info["host"] for item in eng.data["targets"]) else None
+
+    # 4. خدمات وإصدارات ----------------------------------------------------
+    step("services")
+    services = {}
+    nm_svc = nmap_scan(runner, info["host"], open_ports, service=True) if open_ports else None
+    if nm_svc:
+        for item in nm_svc:
+            services[item["port"]] = item
+    else:
+        for port in open_ports:
+            text = banner(info["host"], port)
+            services[port] = {"port": port, "name": "", "product": "",
+                              "version": "", "banner": text.splitlines()[0][:120] if text else ""}
+    stage_notes["services"] = services
+
+    # 5. ويب ---------------------------------------------------------------
+    step("web")
+    web = {}
+    for port in open_ports:
+        service = services.get(port) or {}
+        looks_http = "http" in (service.get("banner") or "").lower() \
+            or "http" in (service.get("name") or "").lower() \
+            or "http" in (service.get("product") or "").lower()
+        if port not in WEB_PORTS and port not in (80, 443) and not looks_http:
+            continue
+        scheme = WEB_PORTS.get(port, "http")
+        url = f"{scheme}://{info['host']}" + ("" if port in (80, 443) else f":{port}")
+        probe = http_probe(runner, url)
+        if not probe or probe.get("error"):
+            continue
+        web[port] = {"url": url, **probe}
+        server = probe["headers"].get("server", "")
+        powered = probe["headers"].get("x-powered-by", "")
+        if server:
+            findings.append(finding(
+                info["host"], port, "server-banner", "low",
+                f"Server banner discloses software: {server}",
+                f"ترويسة السيرفر بتكشف البرنامج: {server}",
+                f"The response to {url} includes a Server header naming the exact "
+                f"software. That saves an attacker a step: they know what to try first.",
+                f"رد {url} فيه ترويسة Server بتسمّي البرنامج بالظبط. ده بيوفّر على "
+                f"المهاجم خطوة: بيعرف يجرّب إيه الأول.",
+                [f"curl -sS -D - -o /dev/null {url}"],
+                "Version disclosure speeds up targeted attacks against known flaws.",
+                "كشف الإصدار بيسرّع الهجمات الموجهة على ثغرات معروفة.",
+                "Return a generic Server header, or strip it at the reverse proxy.",
+                "رجّع ترويسة Server عامة، أو شيلها من الـreverse proxy.",
+                evidence=probe["evidence"]))
+        if powered:
+            findings.append(finding(
+                info["host"], port, "tech-disclosure", "low",
+                f"Technology disclosure: {powered}",
+                f"كشف التقنية: {powered}",
+                "The X-Powered-By header names the framework in use.",
+                "ترويسة X-Powered-By بتسمّي الفريمورك المستخدم.",
+                [f"curl -sS -D - -o /dev/null {url}"],
+                "Narrows the attacker's search to framework-specific issues.",
+                "بيضيّق بحث المهاجم على مشاكل الفريمورك المعروفة.",
+                "Disable the X-Powered-By header in the application or web server.",
+                "اقفل ترويسة X-Powered-By في التطبيق أو سيرفر الويب.",
+                evidence=probe["evidence"]))
+        for name, (severity, en, ar) in SECURITY_HEADERS.items():
+            if name in probe["headers"]:
+                continue
+            if name == "strict-transport-security" and scheme != "https":
+                continue
+            findings.append(finding(
+                info["host"], port, f"header-{name}", severity,
+                f"{en} on {url}", f"{ar} على {url}",
+                f"The response from {url} does not carry the {name} header.",
+                f"رد {url} مش شايل ترويسة {name}.",
+                [f"curl -sS -D - -o /dev/null {url}"],
+                "Missing browser security headers leave the door open to clickjacking, "
+                "content sniffing and mixed-content downgrade.",
+                "غياب ترويسات أمان المتصفح بيسيب الباب مفتوح لـclickjacking وsniffing "
+                "وتنزيل المحتوى.",
+                f"Add the {name} header at the web server or reverse proxy.",
+                f"ضيف ترويسة {name} على سيرفر الويب أو الـreverse proxy.",
+                evidence=probe["evidence"]))
+
+    # 6. TLS ---------------------------------------------------------------
+    step("tls")
+    tls = {}
+    for port in open_ports:
+        service = services.get(port) or {}
+        looks_tls = "ssl" in (service.get("name") or "").lower() \
+            or "https" in (service.get("name") or "").lower() \
+            or "tls" in (service.get("banner") or "").lower()
+        if WEB_PORTS.get(port) != "https" and port != 443 and not looks_tls:
+            continue
+        info_tls = tls_probe(runner, info["host"], port)
+        if not info_tls or info_tls.get("error"):
+            continue
+        tls[port] = info_tls
+        if info_tls["weak"]:
+            findings.append(finding(
+                info["host"], port, "tls-weak-protocol", "high",
+                f"Weak TLS protocol accepted: {', '.join(info_tls['weak'])}",
+                f"بروتوكول TLS ضعيف مقبول: {', '.join(info_tls['weak'])}",
+                f"The server on port {port} still completes a handshake over "
+                f"{', '.join(info_tls['weak'])}.",
+                f"السيرفر على المنفذ {port} لسه بيكمّل handshake على "
+                f"{', '.join(info_tls['weak'])}.",
+                [f"openssl s_client -connect {info['host']}:{port} "
+                 + info_tls["weak"][0].replace("TLS 1.0", "-tls1").replace("TLS 1.1", "-tls1_1")],
+                "Old TLS versions have known attacks against the handshake and the "
+                "traffic it protects.",
+                "إصدارات TLS القديمة فيها هجمات معروفة على الـhandshake وعلى الترافيك "
+                "اللي بتحميه.",
+                "Allow TLS 1.2 and 1.3 only, and disable the old protocols in the "
+                "server configuration.",
+                "اسمح بـTLS 1.2 و1.3 بس، واقفل البروتوكولات القديمة في إعدادات السيرفر.",
+                evidence=info_tls["evidence"]))
+        if info_tls["verifies"] is False:
+            findings.append(finding(
+                info["host"], port, "tls-untrusted", "medium",
+                "TLS certificate does not verify",
+                "شهادة TLS مش متحققة",
+                "The certificate chain presented on port {} did not validate.".format(port),
+                f"سلسلة الشهادات على المنفذ {port} مش صحّحت.",
+                [f"openssl s_client -connect {info['host']}:{port} -servername "
+                 f"{info['host']}"],
+                "Users get a browser warning, and clients that check certificates "
+                "cannot connect safely.",
+                "المستخدم بيشوف تحذير المتصفح، والعملاء اللي بيتحققوا من الشهادات "
+                "مش بيقدروا يتصلوا بأمان.",
+                "Install a valid certificate from a trusted authority and keep the "
+                "intermediate chain complete.",
+                "ثبّت شهادة سارية من جهة موثوقة وسيب سلسلة الوسائط كاملة.",
+                evidence=info_tls["evidence"]))
+        if info_tls["protocol"] and info_tls["protocol"] in ("TLSv1", "TLSv1.1"):
+            pass  # اتغطى في weak أعلاه
+
+    # 7. DNS ---------------------------------------------------------------
+    step("dns")
+    dns = dns_checks(runner, info["host"]) if info["is_domain"] else None
+    if dns is not None:
+        txt = " ".join(dns["txt"]).lower()
+        if not any("v=spf1" in entry.lower() for entry in dns["txt"]):
+            findings.append(finding(
+                info["host"], 0, "dns-spf", "medium",
+                "No SPF record: email spoofing is possible",
+                "مفيش سجل SPF: انتحال الإيميل ممكن",
+                f"{info['host']} publishes no SPF record, so anyone can send mail "
+                f"claiming to be from this domain.",
+                f"{info['host']} مش ناشر سجل SPF، فأي حد يقدر يبعت إيميل باسم الدومين ده.",
+                [f"dig +short TXT {info['host']}"],
+                "Spfofed mail from this domain reaches clients and partners and looks "
+                "like the real thing.",
+                "الإيميل المنتحل من الدومين ده بيوصل للعملاء والشركاء وشكله حقيقي.",
+                "Publish an SPF record that lists your sending servers, and end it with "
+                "-all once the list is complete.",
+                "انشر سجل SPF فيه سيرفرات الإرسال بتاعتك، واختمه بـ-all بعد ما القائمة "
+                "تكمّل."))
+        if "v=dmarc1" not in txt and not any("v=dmarc1" in entry.lower()
+                                             for entry in dns["txt"]):
+            findings.append(finding(
+                info["host"], 0, "dns-dmarc", "medium",
+                "No DMARC record: no policy against spoofed mail",
+                "مفيش سجل DMARC: مفيش سياسة ضد الإيميل المنتحل",
+                f"{info['host']} has no DMARC record, so receivers have no instruction "
+                f"on what to do with mail that fails SPF or DKIM.",
+                f"{info['host']} مفيهوش سجل DMARC، فالمستقبِل مالوش تعليمات يعمل إيه في "
+                f"الإيميل اللي بيفشل في SPF أو DKIM.",
+                [f"dig +short TXT _dmarc.{info['host']}"],
+                "Without a policy, spoofed mail is delivered instead of rejected.",
+                "من غير سياسة، الإيميل المنتحل بيتسلّم بدل ما يترفض.",
+                "Publish a DMARC record starting at p=none with reporting, then move to "
+                "p=quarantine and p=reject.",
+                "انشر سجل DMARC يبدأ بـp=none مع التقارير، وبعدها p=quarantine ثم p=reject."))
+    stage_notes["dns"] = dns
+
+    # 8. ثغرات بالقوالب ----------------------------------------------------
+    step("vulns")
+    nuclei_findings = []
+    if have("nuclei") and web:
+        for port, data in web.items():
+            record = runner.run(["nuclei", "-u", data["url"], "-jsonl", "-silent",
+                                 "-severity", "critical,high,medium,low",
+                                 "-no-interactsh"], timeout=600)
+            for line in (record["stdout"] or "").splitlines():
+                try:
+                    row = json.loads(line)
+                except ValueError:
+                    continue
+                nuclei_findings.append(finding(
+                    info["host"], port, row.get("template-id", "template"),
+                    (row.get("info", {}).get("severity") or "medium").lower(),
+                    row.get("info", {}).get("name", "Template match"),
+                    row.get("info", {}).get("name", "Template match"),
+                    row.get("info", {}).get("description", "") or "Matched a detection template.",
+                    row.get("info", {}).get("description", "") or "طابقت قالب كشف.",
+                    [f"nuclei -u {data['url']} -id {row.get('template-id', '')}"],
+                    "The template matched a known weakness on this target.",
+                    "القالب طابق ضعف معروف على الهدف ده.",
+                    "Review the template reference and apply the vendor fix.",
+                    "راجع مرجع القالب وطبّق إصلاح المورّد.",
+                    evidence=record["evidence"]))
+    elif not have("nuclei"):
+        print("  " + t(lang, "no_tool", tool="nuclei"))
+        stage_notes["vulns"] = {"template_engine": "missing",
+                               "note": "nuclei not installed; built-in checks only"}
+    if nuclei_findings:
+        findings.extend(nuclei_findings)
+
+    # 9. توحيد وتسجيل ------------------------------------------------------
+    findings = merge_findings([], findings)
+    findings_dir = os.path.join(eng.path, "findings")
+    os.makedirs(findings_dir, exist_ok=True)
+    for name in os.listdir(findings_dir):
+        if name.endswith(".json"):
+            os.unlink(os.path.join(findings_dir, name))
+    for item in findings:
+        with open(os.path.join(findings_dir, f"{item['id']}.json"), "w",
+                  encoding="utf-8") as handle:
+            json.dump(item, handle, ensure_ascii=False, indent=1)
+    summary = {"target": info["raw"], "profile": args.profile, "finished": now(),
+               "stages": stage_notes, "findings": len(findings),
+               "engine": stage_notes.get("ports", {}).get("engine", ""),
+               "commands": len(runner.log)}
+    with open(os.path.join(eng.path, "assessment.json"), "w", encoding="utf-8") as handle:
+        json.dump(summary, handle, ensure_ascii=False, indent=1)
+    if any(item.get("severity") in ("critical", "high") for item in findings):
+        eng.set_status(info["host"], "vuln")
+
+    print(t(lang, "done", n=len(findings), path=eng.path))
+    for item in findings:
+        print(f"  {item['id']}  {item['severity']:8s} {item['title'][:70]}")
+    if findings:
+        print("  " + t(lang, "confirm_hint", slug=eng.slug, fid=findings[0]["id"]))
+
+    if args.report != "none":
+        write_reports(eng, lang, args.report)
+    return 0
+
+
+def write_reports(eng, lang, which):
+    report = load_sibling("t4_report", "4t-report")
+    report.ENGAGE_HOME = engage.BASE
+    langs = ["ar", "en"] if which == "both" else [which]
+    for code in langs:
+        out = os.path.join(eng.path, "reports", f"{eng.slug}-{code}.pdf")
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        path = report.build(eng.slug, code, out)
+        print(t(lang, "report", path=path))
+
+
+def plan(args):
+    eng = engage.Engagement.load(args.engagement)
+    info = parse_target(args.target)
+    lang = args.lang
+    gate(eng, info, lang)
+    ports = DEEP_PORTS if args.profile == "deep" else TOP_PORTS
+    print(f"target : {info['host']}  profile {args.profile}")
+    print(f"scope  : {', '.join(eng.data.get('scope') or [])}")
+    for number, stage in enumerate([s for s in STAGE_ORDER if s != "gate"], 1):
+        print(f"{number}. {stage_label(stage, lang)}")
+    print(f"ports  : {len(ports)} TCP ports")
+    print("exploitation: never automatic — a single explicit confirm per finding")
+    return 0
+
+
+def confirm(args):
+    eng = engage.Engagement.load(args.engagement)
+    lang = args.lang
+    path = os.path.join(eng.path, "findings", f"{args.finding_id}.json")
+    if not os.path.exists(path):
+        raise SystemExit(f"4t-link: no finding {args.finding_id} in {eng.slug}")
+    with open(path, encoding="utf-8") as handle:
+        item = json.load(handle)
+    gate(eng, {"host": item.get("host", "")}, lang)
+    command = (item.get("repro") or [""])[0]
+    print(f"{item['id']}  {item['title']}")
+    print(f"validation command: {command}")
+    if not args.run:
+        print("not run. add --run to execute this single command, once.")
+        return 0
+    runner = Runner(eng, item.get("host", ""), lang)
+    record = runner.run(["/bin/sh", "-c", command], timeout=120)
+    print(f"exit {record['returncode']} — evidence: {record['evidence']}")
+    if record["returncode"] == 0:
+        item["confirmed"] = True
+        item["confirmed_at"] = now()
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(item, handle, ensure_ascii=False, indent=1)
+    return record["returncode"]
+
+
+def status(args):
+    eng = engage.Engagement.load(args.engagement)
+    print(f"{eng.slug}: {eng.data.get('client') or '-'}")
+    print(f"scope: {', '.join(eng.data.get('scope') or [])}")
+    auth = eng.data.get("authorisation") or {}
+    print(f"authorisation: {'signed by ' + auth.get('by', '') if auth.get('signed') else 'MISSING'}")
+    assessment_path = os.path.join(eng.path, "assessment.json")
+    if os.path.exists(assessment_path):
+        with open(assessment_path, encoding="utf-8") as handle:
+            data = json.load(handle)
+        print(f"last assessment: {data.get('finished')} · {data.get('findings')} findings "
+              f"· engine {data.get('engine')}")
+    findings_dir = os.path.join(eng.path, "findings")
+    if os.path.isdir(findings_dir):
+        for name in sorted(os.listdir(findings_dir)):
+            if not name.endswith(".json"):
+                continue
+            with open(os.path.join(findings_dir, name), encoding="utf-8") as handle:
+                item = json.load(handle)
+            print(f"  {item.get('id')}  {item.get('severity'):8s} "
+                  f"{item.get('title')[:60]}  {'confirmed' if item.get('confirmed') else ''}")
+    return 0
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        prog="4t-link", description="DEEPLINUX 4T-LINK — one-target assessment engine")
+    parser.add_argument("--lang", choices=("en", "ar"), default="en")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("assess", help="run the full assessment against one target")
+    p.add_argument("target")
+    p.add_argument("--engagement", required=True)
+    p.add_argument("--profile", choices=PROFILES, default="external")
+    p.add_argument("--ports", default="")
+    p.add_argument("--report", choices=("both", "ar", "en", "none"), default="both")
+    p.add_argument("--note", default="")
+    p.add_argument("--lang", choices=("en", "ar"), default=argparse.SUPPRESS)
+    p.set_defaults(func=assess)
+
+    p = sub.add_parser("plan", help="show the stages without touching the target")
+    p.add_argument("target")
+    p.add_argument("--engagement", required=True)
+    p.add_argument("--profile", choices=PROFILES, default="external")
+    p.add_argument("--lang", choices=("en", "ar"), default=argparse.SUPPRESS)
+    p.set_defaults(func=plan)
+
+    p = sub.add_parser("confirm", help="run one validation command for one finding")
+    p.add_argument("engagement")
+    p.add_argument("finding_id")
+    p.add_argument("--run", action="store_true")
+    p.add_argument("--lang", choices=("en", "ar"), default=argparse.SUPPRESS)
+    p.set_defaults(func=confirm)
+
+    p = sub.add_parser("status", help="show the engagement, scope and findings")
+    p.add_argument("engagement")
+    p.set_defaults(func=status)
+
+    args = parser.parse_args(argv)
+    if not getattr(args, "lang", None):
+        args.lang = "en"
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=4T-USB
+Name[ar]=4T-USB — الفلاشة
+Comment=Write the image to a USB stick safely
+Comment[ar]=كتابة الصورة على فلاشة بأمان
+Exec=/usr/local/bin/4t-usb
+Icon=/usr/share/icons/hicolor/256x256/apps/4t-usb.png
+Terminal=false
+Categories=System;Utility;
+StartupNotify=true
+StartupWMClass=4t-usb
+X-DEEPLINUX-System=true
+X-DEEPLINUX-Locked=true
+X-GNOME-Autostart-enabled=false

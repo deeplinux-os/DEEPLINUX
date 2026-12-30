@@ -7,7 +7,7 @@
 - واي فاي وبلوتوث: NetworkManager و rfkill
 - الصوت: wpctl (PipeWire)
 - السطوع: brightnessctl
-- الجدار الناري: dl-firewall / nftables
+- الجدار الناري: 4t-firewall / nftables
 - VPN: NetworkManager
 - الوضع الليلي: gsettings color-scheme
 - التحديثات: dl-update status
@@ -438,7 +438,7 @@ class ControlCentre:
         self.set_state("airplane", self.t["unavailable"] if plane is None else
                        (self.t["on"] if plane else self.t["off"]), bool(plane), plane is None)
 
-        ok, out = run(["dl-firewall", "status"])
+        ok, out = run(["4t-firewall", "status"])
         fw = parse_firewall_state(out) if ok else None
         self.set_state("firewall", self.t["unavailable"] if fw is None else
                        (self.t["on"] if fw else self.t["off"]), bool(fw), fw is None)
@@ -531,10 +531,10 @@ class ControlCentre:
             run(["rfkill", "unblock" if current else "block", "all"])
 
     def toggle_firewall(self):
-        ok, out = run(["dl-firewall", "status"])
+        ok, out = run(["4t-firewall", "status"])
         current = parse_firewall_state(out) if ok else None
         if current is not None:
-            run(["dl-firewall", "off" if current else "on"])
+            run(["4t-firewall", "off" if current else "on"])
 
     def toggle_dark(self):
         ok, out = run(["gsettings", "get", "org.gnome.desktop.interface", "color-scheme"])

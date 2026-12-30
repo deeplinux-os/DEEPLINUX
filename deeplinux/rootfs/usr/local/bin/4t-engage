@@ -1,0 +1,445 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""DEEPLINUX OS 1.0 — مساحة عمل لكل تقييم.
+
+كل تقييم في مجلد واحد: العملاء، النطاق المحمي، الأهداف وحالتها، الدليل
+(كل أمر ومخرجاته ووقته)، والملاحظات والتقارير.
+
+قاعدة أمان واحدة ثابتة: أي أمر بيتشغّل على هدف **لازم** يكون داخل النطاق
+المكتوب في التقييم. لو مش مكتوب، الأمر بيترفض قبل ما يشتغل — مش تحذير.
+
+    4t-engage new acme-web --client "Acme" --type web --scope 10.10.0.0/24
+    4t-engage scope check 10.10.0.5
+    4t-engage run acme-web nmap -sV 10.10.0.5
+    4t-engage target add acme-web 10.10.0.5 --note "public web"
+    4t-engage target status acme-web 10.10.0.5 vuln
+    4t-engage evidence acme-web
+    4t-engage list
+"""
+import argparse
+import datetime
+import hashlib
+import ipaddress
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+import time
+
+BASE = os.environ.get("DL_ENGAGE_HOME") or os.path.join(
+    os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share")), "deeplinux",
+    "engagements")
+
+TYPES = ("web", "internal", "mobile", "social", "other")
+STATUSES = ("new", "scanned", "vuln", "fixed", "out")
+
+
+def now():
+    return datetime.datetime.now().astimezone().replace(microsecond=0).isoformat()
+
+
+def slugify(text):
+    slug = re.sub(r"[^a-z0-9]+", "-", str(text).lower()).strip("-")
+    if not slug:
+        raise ValueError("name must contain letters or digits")
+    return slug
+
+
+# ------------------------------------------------------------- scope --------
+
+def scope_entries(patterns):
+    """يطبّع قائمة النطاق: شبكات CIDR وعناوين ومجالات."""
+    out = []
+    for raw in patterns:
+        item = str(raw).strip()
+        if not item:
+            continue
+        try:
+            net = ipaddress.ip_network(item, strict=False)
+            out.append({"kind": "cidr", "value": str(net)})
+            continue
+        except ValueError:
+            pass
+        if item.startswith("*."):
+            out.append({"kind": "domain", "value": item[2:].lower()})
+        else:
+            out.append({"kind": "host", "value": item.lower()})
+    return out
+
+
+def in_scope(patterns, target):
+    """الهدف داخل النطاق؟ (دالة نقية) — بترجع (bool, reason)."""
+    if not target:
+        return False, "no target given"
+    host = str(target).strip().lower()
+    host = re.sub(r"^\w+://", "", host)          # scheme
+    host = host.split("/")[0].split(":")[0]      # path + port
+    if not host:
+        return False, "no target given"
+    entries = scope_entries(patterns)
+    if not entries:
+        return False, "the engagement has no scope yet; add it before running anything"
+    try:
+        address = ipaddress.ip_address(host)
+        is_ip = True
+    except ValueError:
+        address = None
+        is_ip = False
+    for entry in entries:
+        if entry["kind"] == "cidr":
+            if is_ip and address in ipaddress.ip_network(entry["value"], strict=False):
+                return True, f"inside {entry['value']}"
+        elif entry["kind"] == "host":
+            if entry["value"] == host:
+                return True, f"listed host {host}"
+        elif entry["kind"] == "domain":
+            if not is_ip and (host == entry["value"] or host.endswith("." + entry["value"])):
+                return True, f"under {entry['value']}"
+    return False, f"{host} is not in the engagement scope"
+
+
+FILE_EXTENSIONS = {
+    "txt", "xml", "json", "log", "csv", "html", "htm", "png", "jpg", "jpeg", "pcap",
+    "gnmap", "nmap", "out", "sh", "py", "md", "pdf", "zip", "gz", "tar", "conf", "ini",
+    "sqlite", "db", "key", "pem", "crt", "yaml", "yml", "toml",
+}
+
+
+def target_of(argv):
+    """يستنتج الهدف من سطر أمر أداة.
+
+    الترتيب: عنوان أو رابط أقوى من اسم مجال، واسم مجال أقوى من اسم ملف.
+    لو مفيش هدف واضح بيرجع نص فاضي، والتنفيذ بيترفض — أأمن من التخمين.
+    """
+    best = ""
+    best_rank = 0
+    for token in argv:
+        if token.startswith("-") or not token:
+            continue
+        rank = 0
+        if re.match(r"^[a-z]+://", token):
+            rank = 3
+        elif re.match(r"^\d{1,3}(\.\d{1,3}){3}(/\d+)?$", token) \
+                or re.match(r"^[0-9a-f:]+:[0-9a-f:]+$", token):
+            rank = 3
+        elif re.match(r"^[\w.-]+\.[a-z]{2,}(:\d+)?$", token):
+            extension = token.rsplit(".", 1)[-1].split(":")[0].lower()
+            # اسم ملف مش هدف: بنتجاهله تماماً بدل ما نخمّن
+            rank = 0 if extension in FILE_EXTENSIONS else 2
+        if rank >= best_rank and rank > 0:
+            best, best_rank = token, rank
+    return best
+
+
+# ---------------------------------------------------------- engagement ------
+
+class Engagement:
+    def __init__(self, slug, path, data):
+        self.slug = slug
+        self.path = path
+        self.data = data
+
+    @property
+    def file(self):
+        return os.path.join(self.path, "engagement.json")
+
+    @classmethod
+    def create(cls, slug, client="", kind="web", scope=(), notes=""):
+        slug = slugify(slug)
+        path = os.path.join(BASE, slug)
+        if os.path.exists(os.path.join(path, "engagement.json")):
+            raise FileExistsError(f"engagement {slug} already exists")
+        for sub in ("evidence", "reports", "screenshots", "notes"):
+            os.makedirs(os.path.join(path, sub), exist_ok=True)
+        data = {"slug": slug, "client": client, "type": kind if kind in TYPES else "other",
+                "created": now(), "scope": [e["value"] if e["kind"] != "domain"
+                                            else "*." + e["value"]
+                                            for e in scope_entries(scope)],
+                "targets": [], "notes": notes, "commands": 0}
+        obj = cls(slug, path, data)
+        obj.save()
+        return obj
+
+    @classmethod
+    def load(cls, slug):
+        slug = slugify(slug)
+        path = os.path.join(BASE, slug)
+        try:
+            with open(os.path.join(path, "engagement.json"), encoding="utf-8") as f:
+                return cls(slug, path, json.load(f))
+        except OSError:
+            raise FileNotFoundError(f"no engagement called {slug}")
+
+    @classmethod
+    def all(cls):
+        out = []
+        if not os.path.isdir(BASE):
+            return out
+        for name in sorted(os.listdir(BASE)):
+            try:
+                out.append(cls.load(name))
+            except (FileNotFoundError, ValueError):
+                continue
+        return out
+
+    def save(self):
+        os.makedirs(self.path, exist_ok=True)
+        tmp = self.file + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(self.data, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, self.file)
+
+    # -- scope --
+    def add_scope(self, patterns):
+        existing = list(self.data.get("scope") or [])
+        for entry in scope_entries(patterns):
+            value = entry["value"] if entry["kind"] != "domain" else "*." + entry["value"]
+            if value not in existing:
+                existing.append(value)
+        self.data["scope"] = existing
+        self.save()
+        return existing
+
+    def check(self, target):
+        return in_scope(self.data.get("scope") or [], target)
+
+    # -- targets --
+    def add_target(self, host, note=""):
+        host = host.strip().lower()
+        for t in self.data["targets"]:
+            if t["host"] == host:
+                if note:
+                    t["note"] = note
+                self.save()
+                return t
+        ok, reason = self.check(host)
+        target = {"host": host, "note": note, "status": "new" if ok else "out",
+                  "added": now(), "scope_reason": reason}
+        self.data["targets"].append(target)
+        self.save()
+        return target
+
+    def set_status(self, host, status):
+        if status not in STATUSES:
+            raise ValueError(f"status must be one of {', '.join(STATUSES)}")
+        for t in self.data["targets"]:
+            if t["host"] == host.strip().lower():
+                t["status"] = status
+                t["updated"] = now()
+                self.save()
+                return t
+        raise KeyError(f"{host} is not a target of {self.slug}")
+
+    # -- evidence --
+    def evidence_dir(self):
+        return os.path.join(self.path, "evidence")
+
+    def capture(self, argv, stdout, stderr, returncode, duration, target=""):
+        stamp = datetime.datetime.now().strftime("%Y%m%dT%H%M%S")
+        tool = os.path.basename(argv[0]) if argv else "command"
+        folder = os.path.join(self.evidence_dir(), f"{stamp}-{tool}")
+        os.makedirs(folder, exist_ok=True)
+        payload = {"command": argv, "target": target, "started": now(),
+                   "duration_s": round(duration, 2), "returncode": returncode,
+                   "engagement": self.slug}
+        for name, content in (("stdout.txt", stdout), ("stderr.txt", stderr)):
+            with open(os.path.join(folder, name), "w", encoding="utf-8", errors="replace") as f:
+                f.write(content or "")
+        payload["sha256"] = {
+            "stdout": hashlib.sha256((stdout or "").encode()).hexdigest(),
+            "stderr": hashlib.sha256((stderr or "").encode()).hexdigest()}
+        with open(os.path.join(folder, "meta.json"), "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, indent=1)
+        self.data["commands"] = int(self.data.get("commands", 0)) + 1
+        self.save()
+        return folder
+
+
+# --------------------------------------------------------------- output -----
+
+def authorise(args):
+    eng = Engagement.load(args.slug)
+    if args.withdraw:
+        eng.data.pop("authorisation", None)
+        eng.save()
+        print(f"{eng.slug}: authorisation withdrawn")
+        return 0
+    eng.data["authorisation"] = {"signed": True, "by": args.by,
+                                 "document": args.document,
+                                 "expires": args.expires, "recorded": now()}
+    eng.save()
+    print(f"{eng.slug}: authorisation recorded, signed by {args.by}"
+          + (f", document {args.document}" if args.document else ""))
+    print("4t-link will refuse to start any assessment without it.")
+    return 0
+
+
+def print_engagement(eng):
+    scope = ", ".join(eng.data.get("scope") or []) or "(no scope yet)"
+    print(f"{eng.slug:24s} {eng.data.get('type', 'other'):9s} "
+          f"{len(eng.data.get('targets') or []):2d} targets  "
+          f"{eng.data.get('commands', 0):3d} commands")
+    print(f"{'':24s} client: {eng.data.get('client') or '-'}")
+    print(f"{'':24s} scope : {scope}")
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    ap = argparse.ArgumentParser(prog="4t-engage", description="DEEPLINUX engagement workspace")
+    sub = ap.add_subparsers(dest="cmd")
+
+    p_new = sub.add_parser("new", help="create an engagement")
+    p_new.add_argument("slug")
+    p_new.add_argument("--client", default="")
+    p_new.add_argument("--type", default="web", choices=TYPES)
+    p_new.add_argument("--scope", nargs="*", default=[])
+    p_new.add_argument("--notes", default="")
+
+    p_scope = sub.add_parser("scope", help="add or check scope")
+    p_scope.add_argument("slug", nargs="?")
+    p_scope.add_argument("what", nargs="?", default="show", choices=("show", "add", "check"))
+    p_scope.add_argument("values", nargs="*")
+
+    p_target = sub.add_parser("target", help="add a target or change its status")
+    p_target.add_argument("action", nargs="?", default="list",
+                          choices=("add", "status", "list"))
+    p_target.add_argument("slug")
+    p_target.add_argument("host", nargs="?")
+    p_target.add_argument("status", nargs="?")
+    p_target.add_argument("--note", default="")
+
+    p_run = sub.add_parser("run", help="run a tool with evidence capture")
+    p_run.add_argument("slug")
+    p_run.add_argument("command", nargs=argparse.REMAINDER)
+
+    p_ev = sub.add_parser("evidence", help="list captured evidence")
+    p_ev.add_argument("slug")
+
+    p_auth = sub.add_parser("authorise", help="record the client authorisation")
+    p_auth.add_argument("slug")
+    p_auth.add_argument("--by", required=True, help="who signed the authorisation")
+    p_auth.add_argument("--document", default="", help="reference of the signed document")
+    p_auth.add_argument("--expires", default="")
+    p_auth.add_argument("--withdraw", action="store_true")
+    sub.add_parser("list", help="list engagements")
+    ap.add_argument("--json", action="store_true")
+
+    args = ap.parse_args(argv)
+
+    try:
+        if args.cmd == "list":
+            engagements = Engagement.all()
+            if args.json:
+                print(json.dumps([e.data for e in engagements], ensure_ascii=False, indent=1))
+            elif not engagements:
+                print("No engagements yet. Create one with: 4t-engage new <name> --scope <cidr>")
+            else:
+                for eng in engagements:
+                    print_engagement(eng)
+            return 0
+
+        if args.cmd == "authorise":
+            return authorise(args)
+
+        if args.cmd == "new":
+            eng = Engagement.create(args.slug, args.client, args.type, args.scope, args.notes)
+            print(f"created {eng.path}")
+            print_engagement(eng)
+            return 0
+
+        if args.cmd == "scope":
+            if not args.slug:
+                print("usage: 4t-engage scope <name> [add|check|show] [values...]",
+                      file=sys.stderr)
+                return 2
+            eng = Engagement.load(args.slug)
+            if args.what == "add":
+                for value in eng.add_scope(args.values):
+                    print(f"  in scope: {value}")
+            elif args.what == "check":
+                if not args.values:
+                    print("usage: 4t-engage scope <name> check <target>", file=sys.stderr)
+                    return 2
+                for value in args.values:
+                    ok, reason = eng.check(value)
+                    print(f"  {'IN ' if ok else 'OUT'}  {value}  — {reason}")
+            else:
+                for value in eng.data.get("scope") or ["(empty)"]:
+                    print(f"  {value}")
+            return 0
+
+        if args.cmd == "target":
+            eng = Engagement.load(args.slug)
+            if args.action == "list" or not args.host:
+                if not eng.data["targets"]:
+                    print("no targets yet")
+                for t in eng.data["targets"]:
+                    print(f"  {t['host']:24s} {t['status']:8s} {t.get('note', '')}")
+                return 0
+            if args.action == "status":
+                if not args.status:
+                    print("usage: 4t-engage target status <name> <host> <status>",
+                          file=sys.stderr)
+                    return 2
+                t = eng.set_status(args.host, args.status)
+                print(f"  {t['host']} → {t['status']}")
+            else:
+                t = eng.add_target(args.host, args.note)
+                print(f"  {t['host']} added as {t['status']} ({t['scope_reason']})")
+            return 0
+
+        if args.cmd == "evidence":
+            eng = Engagement.load(args.slug)
+            root = eng.evidence_dir()
+            items = sorted(os.listdir(root)) if os.path.isdir(root) else []
+            if not items:
+                print("no evidence captured yet")
+            for name in items:
+                print(f"  {name}")
+            return 0
+
+        if args.cmd == "run":
+            eng = Engagement.load(args.slug)
+            command = [c for c in args.command if c != "--"]
+            if not command:
+                print("usage: 4t-engage run <name> <tool> [args...]", file=sys.stderr)
+                return 2
+            target = target_of(command[1:])
+            if not target:
+                print("refused: no target found in the command. Every command must name "
+                      "a target that is inside the engagement scope.", file=sys.stderr)
+                return 4
+            ok, reason = eng.check(target)
+            if not ok:
+                print(f"refused: {reason}", file=sys.stderr)
+                print("Add it to the scope first if it is authorised: "
+                      f"4t-engage scope {eng.slug} add {target}", file=sys.stderr)
+                return 4
+            print(f"target {target}: {reason}")
+            started = time.monotonic()
+            try:
+                done = subprocess.run(command, capture_output=True, text=True)
+            except FileNotFoundError:
+                print(f"tool not installed: {command[0]}", file=sys.stderr)
+                return 127
+            duration = time.monotonic() - started
+            folder = eng.capture(command, done.stdout, done.stderr, done.returncode,
+                                 duration, target)
+            if done.stdout:
+                print(done.stdout, end="")
+            if done.stderr:
+                print(done.stderr, end="", file=sys.stderr)
+            print(f"\nevidence: {folder}  ({duration:.1f}s, exit {done.returncode})")
+            return done.returncode
+
+        ap.print_help()
+        return 0
+    except (FileNotFoundError, FileExistsError, KeyError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

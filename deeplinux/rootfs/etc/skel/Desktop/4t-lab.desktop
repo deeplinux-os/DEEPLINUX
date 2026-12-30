@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=4T-LAB
+Name[ar]=4T-LAB — المختبر المعزول
+Comment=Isolated lab for malware and practice
+Comment[ar]=مختبر معزول للبرمجيات الخبيثة والتدريب
+Exec=/usr/local/bin/4t-lab
+Icon=/usr/share/icons/hicolor/256x256/apps/4t-lab.png
+Terminal=false
+Categories=Security;System;
+StartupNotify=true
+StartupWMClass=4t-lab
+X-DEEPLINUX-System=true
+X-DEEPLINUX-Locked=true
+X-GNOME-Autostart-enabled=false
