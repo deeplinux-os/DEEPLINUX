@@ -83,6 +83,17 @@ class GuideTest(unittest.TestCase):
         self.assertIn("4T-LINK", result.stdout)
         self.assertIn("4T-ENGAGE", result.stdout)
 
+    def test_every_tool_has_an_arabic_page(self):
+        expected = {"tools", "link", "engage", "report", "lab", "guide", "archive",
+                    "bulletin", "keys", "bench", "usb", "firewall", "install"}
+        present = {os.path.splitext(n)[0] for n in os.listdir(GUIDE) if n.endswith(".md")}
+        missing = expected - present
+        self.assertFalse(missing, f"صفحات ناقصة في الدليل: {sorted(missing)}")
+        for name in sorted(present):
+            text = open(os.path.join(GUIDE, name + ".md"), encoding="utf-8").read()
+            self.assertTrue(any("\u0600" <= ch <= "\u06FF" for ch in text),
+                            f"{name}.md مش فيه عربي")
+
     def test_shows_one_page(self):
         result = run("4t-guide", "link", env={"DL_GUIDE_DIR": GUIDE})
         self.assertEqual(result.returncode, 0, result.stderr)
