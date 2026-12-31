@@ -56,6 +56,11 @@ type_text() {
       "&") name=shift-7 ;;
       "=") name=equal ;;
       ";") name=semicolon ;;
+      "$") name=shift-4 ;;
+      ":") name=shift-semicolon ;;
+      "(") name=shift-9 ;;
+      ")") name=shift-0 ;;
+      "*") name=shift-8 ;;
       "|") name=shift-backslash ;;
       "_") name=shift-minus ;;
       *)   name="$ch" ;;
@@ -93,13 +98,24 @@ waitfor 120
 shot 04-boot-desktop
 
 echo "== 3) طرفية على tty2: الجلسة الحية بتعمل دخول تلقائي هنا"
-# شاشة الدخول الرسومية بترفض كلمة السر (Invalid password) — وده موضوع منفصل
-# بندرسه. التسطيب مش لازم يعتمد عليها: عندنا صدفة جاهزة على tty2.
-sleep 60
-key ctrl-alt-f2 4
+# شاشة الدخول الرسومية بترفض كلمة السر (Invalid password) — التسطيب مش هيعتمد عليها.
+# بنحاول نفتح tty2 لحد ما السيريال يرد علينا، مش بتوقيت أعمى.
+sleep 45
+tty_ok=0
+for try in 1 2 3 4; do
+  key ctrl-alt-f2 3
+  type_text "id >/dev/ttyS0"
+  key ret 3
+  sleep 4
+  if [ -s "$LOG" ]; then tty_ok=1; echo "   tty2 ردّت بعد محاولة $try"; break; fi
+  sleep 15
+done
 shot 05-tty
-# تشخيص سريع على السيريال: مين إحنا، وإيه حالة كلمة السر
-type_text "id >/dev/ttyS0 2>&1; sudo -n true; echo sudo_rc=\$? >/dev/ttyS0; sudo -n getent shadow deeplinux | cut -d: -f2 >/dev/ttyS0 2>&1"
+if [ "$tty_ok" -ne 1 ]; then
+  echo "::error::فشل: ماقدرتش أوصل لصدفة على tty2 (السيريال فاضي)"
+fi
+# حالة كلمة السر: بصمة من /etc/shadow — عشان نعرف ليه شاشة الدخول بترفض
+type_text "sudo -n getent shadow deeplinux >/dev/ttyS0"
 key ret 4
 shot 06-tty-diag
 
