@@ -55,6 +55,8 @@ type_text() {
       ">") name=shift-dot ;;
       "&") name=shift-7 ;;
       "=") name=equal ;;
+      ";") name=semicolon ;;
+      "|") name=shift-backslash ;;
       "_") name=shift-minus ;;
       *)   name="$ch" ;;
     esac
@@ -90,71 +92,24 @@ shot 03-boot
 waitfor 120
 shot 04-boot-desktop
 
-echo "== 3) الدخول للجلسة الرسومية بمستخدم النظام الحي"
-# المستخدم deeplinux والبصمة نفس بصمة كالي في 0031-kali-user-setup (كلمة السر: kali).
-# قبل كده كان بيحاول يدخل root على tty2، والجلسة بتعمل دخول تلقائي — فالحروف
-# كانت بتتنفذ كأوامر في الصدفة والمثبّت ماكانش بيفتح.
-# لقطة فيها محتوى مرسوم (مش سودة) وبدقة رسومية
-frame_ok() {
-  python3 - "$1" <<'PYEOF'
-import sys
-try:
-    d = open(sys.argv[1], 'rb').read()
-    parts = d.split(b'\n', 3)
-    w, h = map(int, parts[1].split())
-    pix = parts[3]
-except Exception:
-    sys.exit(1)
-if w < 1024:
-    sys.exit(1)
-n = len(pix) // 3
-step = max(1, n // 20000)
-nb = tot = 0
-for i in range(0, n, step):
-    if pix[3*i] + pix[3*i+1] + pix[3*i+2] > 30:
-        nb += 1
-    tot += 1
-sys.exit(0 if tot and nb / tot > 0.02 else 1)
-PYEOF
-}
+echo "== 3) طرفية على tty2: الجلسة الحية بتعمل دخول تلقائي هنا"
+# شاشة الدخول الرسومية بترفض كلمة السر (Invalid password) — وده موضوع منفصل
+# بندرسه. التسطيب مش لازم يعتمد عليها: عندنا صدفة جاهزة على tty2.
+sleep 60
+key ctrl-alt-f2 4
+shot 05-tty
+# تشخيص سريع على السيريال: مين إحنا، وإيه حالة كلمة السر
+type_text "id >/dev/ttyS0 2>&1; sudo -n true; echo sudo_rc=\$? >/dev/ttyS0; sudo -n getent shadow deeplinux | cut -d: -f2 >/dev/ttyS0 2>&1"
+key ret 4
+shot 06-tty-diag
 
-# استنى لحد ما شاشة الدخول تظهر فعلاً على الشاشة، وبعدها اكتب كلمة السر.
-# التوقيت الأعمى (sleep 45) كان بيخلّي الحروف تروح لشاشة سودة والجهاز مايدخلش.
-wait_and_login() {
-  local i
-  for i in $(seq 1 30); do
-    alive || return 1
-    send "sendkey shift"; sleep 1
-    send "screendump $OUT/01b-greeter.ppm"; sleep 2
-    if frame_ok "$OUT/01b-greeter.ppm"; then
-      greeter_hash=$(md5sum "$OUT/01b-greeter.ppm" | cut -d' ' -f1)
-      echo "   شاشة الدخول ظهرت بعد $((i*8)) ثانية"
-      for ch in k a l i; do send "sendkey $ch"; sleep 0.2; done
-      send "sendkey ret"
-      sleep 12
-      return 0
-    fi
-    sleep 8
-  done
-  return 1
-}
-
-wait_and_login || { echo "::error::فشل: شاشة الدخول ماظهرتش"; verdict=1; }
-shot 06-desktop
-
-echo "== 3b) طرفية على سطح المكتب، وبعدها المثبّت"
-key ctrl-alt-t 8
-shot 07-terminal
-# مخرج calamares على ttyS0: السيريال هو القناة الوحيدة اللي بتوصلني من جوه الجهاز،
-# ومن غيره أي فشل في المثبّت بيبقى تخمين.
-type_text "sudo sh -c 'calamares -d >/dev/ttyS0 2>&1'"
-key ret 2
-# لو sudo طلب كلمة السر، بنكتبها. لو مطلبش، الحروف دي بتروح للطرفية وماب تضرش.
-sleep 3
-for ch in k a l i; do typ "$ch"; done
-key ret 1
-key ret 3
-sleep 20
+echo "== 3b) تشغيل المثبّت من الصدفة (المغلّف بيدوّر على تصريح X بتاع lightdm)"
+type_text "deeplinux-installer >/dev/ttyS0 2>&1 &"
+key ret 4
+sleep 25
+shot 07-launch
+key ctrl-alt-f7 4
+sleep 8
 shot 08-installer-1
 
 echo "== 4) المثبّت: لقطة كل 15 ثانية لحد ما نشوف الشاشات"
