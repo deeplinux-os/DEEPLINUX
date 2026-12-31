@@ -125,8 +125,16 @@ echo "== 4a) تحريك المثبّت خطوة بخطوة"
 # Calamares: كل صفحة ليها زرار Next افتراضي، فـEnter بيكمّل. الصفحات اللي فيها
 # اختيار (الترخيص/القرص/المستخدم) بتحتاج Tab/مسافات/كتابة.
 drive() {  # $1 = اسم اللقطة، $2 = وصف
-  shot "$1"
+  local name="$1" what="$2" h
+  shot "$name"
   sleep 2
+  h=$(md5sum "$OUT/$name.ppm" 2>/dev/null | cut -d' ' -f1)
+  if [ -n "${prev_hash:-}" ] && [ "$h" = "$prev_hash" ]; then
+    echo "::notice::خطوة $what: الشاشة مابتغيّرتش (المثبّت واقف)"
+  else
+    echo "::notice::خطوة $what: الشاشة اتغيّرت"
+  fi
+  prev_hash="$h"
 }
 
 # 1) welcome
