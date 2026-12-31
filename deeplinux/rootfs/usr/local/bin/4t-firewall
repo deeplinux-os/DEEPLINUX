@@ -7,7 +7,10 @@ TABLE="inet deeplinux"
 PROFILE_DIR=/etc/deeplinux/firewall/profiles
 ACTIVE=/etc/deeplinux/firewall/active.nft
 ACTIVE_NAME=/etc/deeplinux/firewall/active
-NFT=$(command -v nft || true)
+# nft في /usr/sbin، و/usr/sbin مش في PATH بتاع المستخدم العادي على دبيان.
+# عشان كده مركز التحكم كان بيقول "Firewall: Unavailable" وهو متثبّت وشغال.
+NFT=$(command -v nft 2>/dev/null || true)
+[ -n "$NFT" ] || NFT=$(ls /usr/sbin/nft /sbin/nft 2>/dev/null | head -1)
 
 say() { printf '%s\n' "$*"; }
 die() { printf '4t-firewall: %s\n' "$*" >&2; exit 1; }
