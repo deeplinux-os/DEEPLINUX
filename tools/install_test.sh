@@ -91,13 +91,62 @@ for _ in 1 2 3 4; do key Down 0.7; done
 shot 02-grub-install
 key ret 1
 
+# لقطة فيها محتوى مرسوم وبدقة رسومية
+frame_ok() {
+  python3 - "$1" <<'PYEOF'
+import sys
+try:
+    d = open(sys.argv[1], 'rb').read()
+    parts = d.split(b'\n', 3)
+    w, h = map(int, parts[1].split())
+    pix = parts[3]
+except Exception:
+    sys.exit(1)
+if w < 1024:
+    sys.exit(1)
+n = len(pix) // 3
+step = max(1, n // 20000)
+nb = tot = 0
+for i in range(0, n, step):
+    if pix[3*i] + pix[3*i+1] + pix[3*i+2] > 30:
+        nb += 1
+    tot += 1
+sys.exit(0 if tot and nb / tot > 0.02 else 1)
+PYEOF
+}
+
+# استنى شاشة الدخول تظهر فعلاً، وبعدها اكتب كلمة سر المستخدم الحي.
+wait_and_login() {
+  local i
+  for i in $(seq 1 30); do
+    alive || return 1
+    send "sendkey shift"; sleep 1
+    send "screendump $OUT/greeter.ppm"; sleep 2
+    if frame_ok "$OUT/greeter.ppm"; then
+      echo "   شاشة الدخول ظهرت (محاولة $i)"
+      for ch in d e e p l i n u x; do send "sendkey $ch"; sleep 0.25; done
+      sleep 1
+      send "sendkey ret"
+      sleep 15
+      return 0
+    fi
+    sleep 8
+  done
+  return 1
+}
+
 echo "== 2) إقلاع النظام الحي"
 waitfor 180
 shot 03-boot
 waitfor 120
 shot 04-boot-desktop
 
-echo "== 2b) تنظيف أي نافذة تحذير قبل ما نبدأ"
+echo "== 2b) الدخول للجلسة بمستخدم النظام الحي (كلمة السر: deeplinux)"
+wait_and_login || echo "::error::فشل: الدخول للجلسة ماحصلش"
+sleep 10
+shot 04b-desktop
+
+echo "== 2c) تنظيف أي نافذة تحذير قبل ما نبدأ"
 # picom كان بيطلع نافذة "Picom Warning!" وسط الشاشة وتمنع أي إدخال.
 # حتى بعد ما شلنا التحذير من الإعدادات، بنقفل أي نافذة مفتوحة احتياطًا.
 for _ in 1 2 3; do key esc 1; done
