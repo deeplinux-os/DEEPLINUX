@@ -35,12 +35,10 @@ key()  { send "sendkey $1"; sleep "${2:-0.5}"; }
 alive() { [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; }
 waitfor() { local n="$1"; while [ "$n" -gt 0 ]; do alive || { echo "  !! الجهاز وقف"; return 1; }; sleep 10; n=$((n-10)); done; }
 
-echo "== 1) إمساك قائمة الإقلاع (العدّاد في GRUB 5 ثواني — بنبعت Esc بدري وبنكرر)"
-for i in $(seq 1 24); do
-  key esc 0.3
-  sleep 1
-  case "$i" in 6|12|18|24) shot "01-grub-$i" ;; esac
-done
+echo "== 1) القائمة بتظهر لوحدها ٥ ثواني"
+# مفيش Esc هنا: على مسار isolinux أي ضغطة بتوقف العدّاد، وEsc بيرجّع لـ"boot:"
+# والجهاز ما بيقلعش خالص — ده اللي كان بيخلّي الاختبار يفشل.
+sleep 3
 shot 01-grub-menu
 
 echo "== 2) اختيار Install DEEPLINUX OS (خامس إدخال) وبدء الإقلاع"

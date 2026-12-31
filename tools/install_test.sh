@@ -71,7 +71,9 @@ finish() {
 trap 'alive && kill "$(cat "$PIDF")" 2>/dev/null' EXIT
 
 echo "== 1) قائمة الإقلاع: اختيار Install"
-for i in $(seq 1 20); do key esc 0.3; sleep 1; done
+# مفيش Esc (بيرجّع لـ"boot:" على مسار isolinux). أي ضغطة سهم بتوقف العدّاد،
+# وبعدها بننزل لمدخل Install.
+sleep 3
 shot 01-grub
 for _ in 1 2 3 4; do key Down 0.7; done
 shot 02-grub-install
