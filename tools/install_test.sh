@@ -51,6 +51,11 @@ type_text() {
       "-") name=minus ;;
       ".") name=dot ;;
       "/") name=slash ;;
+      "'") name=apostrophe ;;
+      ">") name=shift-dot ;;
+      "&") name=shift-7 ;;
+      "=") name=equal ;;
+      "_") name=shift-minus ;;
       *)   name="$ch" ;;
     esac
     send "sendkey $name"
@@ -99,7 +104,9 @@ shot 06-desktop
 echo "== 3b) طرفية على سطح المكتب، وبعدها المثبّت"
 key ctrl-alt-t 8
 shot 07-terminal
-type_text "sudo calamares"
+# مخرج calamares على ttyS0: السيريال هو القناة الوحيدة اللي بتوصلني من جوه الجهاز،
+# ومن غيره أي فشل في المثبّت بيبقى تخمين.
+type_text "sudo sh -c 'calamares -d >/dev/ttyS0 2>&1'"
 key ret 3
 sleep 20
 shot 08-installer-1
@@ -130,7 +137,14 @@ else
   echo "   ✓ المثبّت ظهر في $big لقطة"
 fi
 
-echo "== 4c) هل القرص الافتراضي اتكتب عليه نظام فعلاً؟"
+echo "== 4c) مخرج المثبّت من السيريال (لو فيه)"
+if [ -s "$LOG" ]; then
+  tail -25 "$LOG" | while IFS= read -r l; do echo "::error::serial: $l"; done
+else
+  echo "   السيريال فاضي — المثبّت ماكتبش حاجة"
+fi
+
+echo "== 4d) هل القرص الافتراضي اتكتب عليه نظام فعلاً؟"
 # du بيقيس المساحة المحجوزة فعليًا في ملف qcow2 (مش الحجم الظاهري)
 alloc_mb=$(du -m "$DISK" 2>/dev/null | cut -f1)
 alloc_mb="${alloc_mb:-0}"
