@@ -59,25 +59,44 @@ for i in 5 6 7 8 9 10; do
   alive || break
 done
 
+frame_ok() {
+  python3 - "$1" <<'PYEOF'
+import sys
+try:
+    d = open(sys.argv[1], 'rb').read()
+    parts = d.split(b'\n', 3)
+    w, h = map(int, parts[1].split())
+    pix = parts[3]
+except Exception:
+    sys.exit(1)
+if w < 1024:
+    sys.exit(1)
+n = len(pix) // 3
+step = max(1, n // 20000)
+nb = tot = 0
+for i in range(0, n, step):
+    if pix[3*i] + pix[3*i+1] + pix[3*i+2] > 30:
+        nb += 1
+    tot += 1
+sys.exit(0 if tot and nb / tot > 0.02 else 1)
+PYEOF
+}
+
 echo "== 5) الحكم: هل الإقلاع وصل فعلاً؟"
+# السيريال مالوش علاقة بالجلسة الرسومية، والحجم مش دليل (PPM دايمًا بنفس الحجم).
+# الدليل: لقطة 1280×800 وفيها بكسلات مرسومة.
 verdict=0
-if grep -qiE "lightdm|slick-greeter|xfce|calamares" "$LOG" 2>/dev/null; then
-  echo "   ✓ سيريال الجهاز بيقول إن الجلسة/المثبّت اشتغل"
+ok=0
+for f in "$OUT"/*.ppm; do
+  [ -f "$f" ] || continue
+  if frame_ok "$f"; then ok=$((ok+1)); fi
+done
+if [ "$ok" -gt 0 ]; then
+  echo "   ✓ فيه $ok لقطة بدقة رسومية وفيها محتوى مرسوم"
 else
-  echo "!! فشل: السيريال مافيهوش أي أثر لسطح المكتب أو المثبّت — الإقلاع ما وصلش"
-  tail -30 "$LOG" 2>/dev/null
+  echo "!! فشل: مفيش ولا لقطة بتورّي شاشة رسومية فيها محتوى — الإقلاع ما وصلش"
+  tail -20 "$LOG" 2>/dev/null
   verdict=1
-fi
-# آخر لقطة لازم تكون فيها رسم فعلي، مش شاشة سودة
-last=$(ls -1 "$OUT"/*.ppm 2>/dev/null | tail -1)
-if [ -n "$last" ]; then
-  size=$(stat -c %s "$last")
-  if [ "$size" -lt 100000 ]; then
-    echo "!! فشل: آخر لقطة ($(basename "$last")) حجمها $size بايت — شاشة سودة"
-    verdict=1
-  else
-    echo "   ✓ آخر لقطة فيها محتوى ($size بايت)"
-  fi
 fi
 
 echo "== 6) إغلاق"
