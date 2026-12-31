@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=DEEPLINUX panel mark
+Comment=Replaces the default menu button icon with the DEEPLINUX mark
+Exec=/usr/local/bin/dl-panel-brand
+Terminal=false
+NoDisplay=true
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-enabled=true

@@ -1,0 +1,27 @@
+#!/bin/sh
+# DEEPLINUX — علامتنا على زرار القائمة في البانل.
+#
+# إعدادات البانل الافتراضية بتحط أيقونة كالي على زرار القائمة، فالمستخدم بيشوف
+# لوجو كالي أول حاجة. السكربت ده بيستبدل أي "button-icon" في البانل بأيقونة درع.
+set -u
+
+command -v xfconf-query >/dev/null 2>&1 || exit 0
+
+i=0
+props=""
+while [ "$i" -lt 20 ]; do
+    props=$(xfconf-query -c xfce4-panel -l 2>/dev/null | grep '/button-icon$' || true)
+    [ -n "$props" ] && break
+    sleep 0.5
+    i=$((i + 1))
+done
+
+[ -n "$props" ] || exit 0
+
+for p in $props; do
+    cur=$(xfconf-query -c xfce4-panel -p "$p" 2>/dev/null || true)
+    [ "$cur" = "deeplinux" ] && continue
+    xfconf-query -c xfce4-panel -p "$p" -s deeplinux 2>/dev/null || true
+done
+
+exit 0
