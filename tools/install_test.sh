@@ -42,6 +42,22 @@ send() { printf '%s\n' "$1" | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1; }
 shot() { send "screendump $OUT/$1.ppm"; sleep 1.5; }
 key()  { send "sendkey $1"; sleep "${2:-0.5}"; }
 typ()  { send "sendkey $1"; sleep "${2:-0.15}"; }
+type_text() {
+  local text="$1" ch name
+  for ((i=0; i<${#text}; i++)); do
+    ch="${text:i:1}"
+    case "$ch" in
+      " ") name=spc ;;
+      "-") name=minus ;;
+      ".") name=dot ;;
+      "/") name=slash ;;
+      *)   name="$ch" ;;
+    esac
+    send "sendkey $name"
+    sleep 0.06
+  done
+  sleep 0.3
+}
 alive() { [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; }
 waitfor() { local n="$1"; while [ "$n" -gt 0 ]; do alive || { echo "  !! الجهاز وقف"; return 1; }; sleep 10; n=$((n-10)); done; }
 
@@ -67,24 +83,23 @@ shot 03-boot
 waitfor 120
 shot 04-boot-desktop
 
-echo "== 3) طرفية على tty2، دخول root، وتشغيل المثبّت"
-key ctrl-alt-f2 2
-sleep 6
-shot 05-tty
-key ret 1
-sleep 4
-for _ in $(seq 1 12); do key backspace 0.1; done
-typ r; typ o; typ o; typ t; key ret 3
-shot 06-tty-root
-# الغلاف ده بيشغّل نفس Calamares على :0، فمش محتاجين نكتب متغيرات
-# المغلّف deeplinux-installer بقى بيدوّر على تصريح X بتاع مستخدم الجلسة بنفسه،
-# فمش محتاجين نكتب export هنا (كتابة سطر كامل بـsendkey حرف حرف غلطة سهلة).
-for ch in d e e p l i n u x minus i n s t a l l e r; do typ "$ch"; done
-key ret 2
-sleep 25
-shot 07-launch
-key ctrl-alt-f7 2
+echo "== 3) الدخول للجلسة الرسومية بمستخدم النظام الحي"
+# المستخدم deeplinux والبصمة نفس بصمة كالي في 0031-kali-user-setup (كلمة السر: kali).
+# قبل كده كان بيحاول يدخل root على tty2، والجلسة بتعمل دخول تلقائي — فالحروف
+# كانت بتتنفذ كأوامر في الصدفة والمثبّت ماكانش بيفتح.
 sleep 8
+shot 05-greeter
+for ch in k a l i; do typ "$ch"; done
+key ret 4
+sleep 25
+shot 06-desktop
+
+echo "== 3b) طرفية على سطح المكتب، وبعدها المثبّت"
+key ctrl-alt-t 8
+shot 07-terminal
+type_text "sudo calamares"
+key ret 3
+sleep 20
 shot 08-installer-1
 
 echo "== 4) المثبّت: لقطة كل 15 ثانية لحد ما نشوف الشاشات"
@@ -95,16 +110,31 @@ for i in $(seq 1 16); do
 done
 
 echo "== 4b) الحكم: هل المثبّت فتح فعلاً؟"
+login_hash=$(md5sum "$OUT/05-greeter.ppm" 2>/dev/null | cut -d" " -f1)
+desk_hash=$(md5sum "$OUT/06-desktop.ppm" 2>/dev/null | cut -d" " -f1)
 big=0
 for f in "$OUT"/0*-installer.ppm "$OUT"/1*-installer.ppm; do
   [ -f "$f" ] || continue
-  [ "$(stat -c %s "$f")" -gt 100000 ] && big=$((big+1))
+  [ "$(stat -c %s "$f")" -gt 100000 ] || continue
+  h=$(md5sum "$f" | cut -d" " -f1)
+  [ "$h" = "$login_hash" ] && continue
+  [ "$h" = "$desk_hash" ] && continue
+  big=$((big+1))
 done
 if [ "$big" -lt 3 ]; then
-  echo "!! فشل: مفيش لقطات بتورّي واجهة المثبّت (لقطات فيها رسم: $big) — التركيب مش متحقق"
+  echo "::error::فشل: مفيش لقطات بتورّي واجهة المثبّت (لقطات فيها رسم: $big) — التركيب مش متحقق"
   verdict=1
 else
   echo "   ✓ المثبّت ظهر في $big لقطة"
+fi
+
+echo "== 4c) هل القرص الافتراضي اتكتب عليه نظام فعلاً؟"
+alloc=$(qemu-img info --output=json "$DISK" 2>/dev/null | grep -o '"actual-size": [0-9]*' | grep -o '[0-9]*' | head -1)
+alloc="${alloc:-0}"
+echo "   المستخدم فعليًا من القرص: $alloc بايت"
+if [ "$alloc" -lt 1000000000 ]; then
+  echo "::error::فشل: القرص لسه فاضي تقريبًا ($alloc بايت) — مفيش نظام اتسطّب"
+  verdict=1
 fi
 
 echo "== 5) إعادة التشغيل من القرص نفسه (مش من الـISO)"
@@ -128,7 +158,7 @@ for f in "$OUT"/32-installed-login.ppm "$OUT"/33-installed-desktop.ppm; do
   [ "$(stat -c %s "$f")" -gt 100000 ] && installed=$((installed+1))
 done
 if [ "$installed" -lt 1 ]; then
-  echo "!! فشل: النظام المثبَّت ماقلعش من القرص (لقطاته فاضية)"
+  echo "::error::فشل: النظام المثبَّت ماقلعش من القرص (لقطاته فاضية)"
   verdict=1
 else
   echo "   ✓ النظام المثبَّت أقلع من القرص"

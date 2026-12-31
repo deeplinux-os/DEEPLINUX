@@ -10,7 +10,10 @@ set -u
 export DISPLAY="${DISPLAY:-:0}"
 
 if [ -z "${XAUTHORITY:-}" ] || [ ! -r "${XAUTHORITY:-/nonexistent}" ]; then
-  for candidate in /home/*/.Xauthority; do
+  # لو مفيش جلسة مستخدم مفتوحة (الشاشة واقفة على شاشة الدخول)، الشاشة ملك
+  # lightdm نفسه. تصريحه موجود في /run/lightdm/root/:0، ومن غيره المثبّت
+  # بيرجع "مفيش شاشة رسومية" وهو في الحقيقة شاشة موجودة.
+  for candidate in /home/*/.Xauthority /run/lightdm/root/:0 /var/run/lightdm/root/:0; do
     [ -r "$candidate" ] || continue
     XAUTHORITY="$candidate"
     break
