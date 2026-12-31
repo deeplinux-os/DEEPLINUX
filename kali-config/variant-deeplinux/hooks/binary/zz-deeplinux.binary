@@ -56,6 +56,40 @@ for lcfg in $(find . -maxdepth 3 -name live.cfg -type f 2>/dev/null); do
   echo "[deeplinux] $lcfg: menu default on the first entry" >&2
 done
 
+## الهوية: أيقونة البانل وملفات أيقونات كالي
+## (الخطاف اللي في chroot بيشتغل قبل ما includes.chroot تتحط، فاللوجو مش موجود
+##  ساعتها — عشان كده بنعملها هنا في مرحلة binary والشجرة في ../chroot)
+CHROOT_DIR=../chroot
+[ -d "$CHROOT_DIR/usr" ] || CHROOT_DIR=..
+logo="$CHROOT_DIR/usr/share/pixmaps/deeplinux.png"
+panel="$CHROOT_DIR/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
+if [ -f "$logo" ]; then
+  if [ -f "$panel" ]; then
+    sed -i 's|name="button-icon" type="string" value="[^"]*"|name="button-icon" type="string" value="deeplinux"|g' "$panel" 2>/dev/null || true
+    echo "[deeplinux] panel button-icon -> deeplinux" >&2
+  else
+    echo "[deeplinux] WARN: no panel config in $panel" >&2
+  fi
+  _b64=$(base64 -w0 "$logo" 2>/dev/null || true)
+  find "$CHROOT_DIR/usr/share/icons" "$CHROOT_DIR/usr/share/pixmaps" -iname '*kali*' -type f 2>/dev/null | while read -r f; do
+    case "$f" in
+      *.svg)
+        [ -n "$_b64" ] || continue
+        printf '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="256" height="256" viewBox="0 0 256 256"><image width="256" height="256" xlink:href="data:image/png;base64,%s"/></svg>\n' "$_b64" > "$f" 2>/dev/null || true
+        ;;
+      *)
+        cp -f "$logo" "$f" 2>/dev/null || true
+        ;;
+    esac
+  done
+  for theme in hicolor Papirus Papirus-Dark Adwaita; do
+    [ -d "$CHROOT_DIR/usr/share/icons/$theme" ] && gtk-update-icon-cache -f -t "$CHROOT_DIR/usr/share/icons/$theme" >/dev/null 2>&1 || true
+  done
+  echo "[deeplinux] kali-named icons replaced (binary stage)" >&2
+else
+  echo "[deeplinux] WARN: logo missing at binary stage ($logo)" >&2
+fi
+
 ## GRUB: نفس القاعدة — إقلاع تلقائي بعد مهلة قصيرة
 if [ -f boot/grub/grub.cfg ]; then
   # نفس المشكلة: وجود "set timeout=0" كان بيمنع التعديل، فالقائمة كانت بتقف
