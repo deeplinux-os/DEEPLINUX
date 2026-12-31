@@ -29,7 +29,14 @@ if [ ! -f /etc/plymouth/plymouthd.conf ]; then
 fi
 
 ## 3) أدوات درع: صلاحيات + فحص إن الأداة بتشتغل فعلاً
-chmod 0755 /usr/local/bin/der3 /usr/local/bin/deeplinux-welcome 2>/dev/null || true
+## كل أدواتنا في /usr/local/bin لازم تكون قابلة للتنفيذ. في الصورة اللي اختبرناها
+## كان deeplinux-installer بيرجع Permission denied، والسبب إن الملفات جاية من
+## git بصلاحية 644، والخطاف كان بيصلّح der3 وdeeplinux-welcome بس.
+for f in /usr/local/bin/*; do
+  [ -f "$f" ] || continue
+  [ -L "$f" ] && continue
+  chmod 0755 "$f" 2>/dev/null || true
+done
 if [ -x /usr/local/bin/der3 ]; then
   /usr/local/bin/der3 --version >/dev/null 2>&1 \
     || echo "[deeplinux] WARN: der3 did not run inside the chroot"
