@@ -378,6 +378,7 @@ jobs:
           PY2
 
       - name: Publish screenshots to the repo
+        if: always()
         run: |
           mkdir -p screenshots/boot
           cp /tmp/shots/*.png screenshots/boot/ 2>/dev/null || true
@@ -627,6 +628,7 @@ jobs:
           PY2
 
       - name: Publish install screenshots to the repo
+        if: always()
         run: |
           mkdir -p screenshots/install
           cp /tmp/install-shots/*.png screenshots/install/ 2>/dev/null || true
