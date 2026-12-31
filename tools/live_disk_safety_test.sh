@@ -52,19 +52,45 @@ while [ "$waited" -lt "${SAFETY_WAIT:-600}" ]; do
   alive || break
   sleep 20
   waited=$((waited+20))
+# محتوى اللقطة مش حجمها: 1280×800 ممكن تكون سودة بالكامل
+frame_ok() {
+  python3 - "$1" <<'PYEOF'
+import sys
+try:
+    d = open(sys.argv[1], 'rb').read()
+    parts = d.split(b'\n', 3)
+    w, h = map(int, parts[1].split())
+    pix = parts[3]
+except Exception:
+    sys.exit(1)
+if w < 1024:
+    sys.exit(1)
+n = len(pix) // 3
+step = max(1, n // 20000)
+nb = tot = 0
+for i in range(0, n, step):
+    if pix[3*i] + pix[3*i+1] + pix[3*i+2] > 30:
+        nb += 1
+    tot += 1
+sys.exit(0 if tot and nb / tot > 0.02 else 1)
+PYEOF
+}
+
+  send "sendkey shift"; sleep 1
   send "screendump $OUT/live-$waited.ppm"
-  # السيريال مالوش علاقة بالديسكتوب الرسومي؛ الدليل هو دقة الشاشة (720×400 نصية
-  # مقابل 1280×800 رسومية).
-  _w=$(sed -n '2p' "$OUT/live-$waited.ppm" 2>/dev/null | tr -s ' ' | cut -d' ' -f1)
-  case "$_w" in
-    ''|*[!0-9]*) : ;;
-    *) [ "$_w" -ge 1024 ] && { reached=1; break; } ;;
-  esac
+  # السيريال مالوش علاقة بالديسكتوب الرسومي. الدليل: دقة 1280×800 **و**اللقطة
+  # فيها بكسلات مرسومة (اللقطة السودة كانت بتعدّي قبل كده).
+  if [ -s "$OUT/live-$waited.ppm" ] && frame_ok "$OUT/live-$waited.ppm"; then
+    reached=1
+    cp "$OUT/live-$waited.ppm" "$OUT/02-desktop.ppm"
+    break
+  fi
   if grep -qiE "lightdm|xfce|deeplinux login" "$LOG" 2>/dev/null; then
     reached=1
     break
   fi
 done
+send "sendkey shift"; sleep 1
 send "screendump $OUT/02-desktop.ppm"
 echo "   reached desktop: $reached (after ${waited}s)"
 

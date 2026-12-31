@@ -25,7 +25,7 @@ qemu-system-x86_64 \
   -no-reboot -daemonize -pidfile "$PIDF" || { echo "!! QEMU فشل يبدأ"; exit 1; }
 
 send() { printf '%s\n' "$1" | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1; }
-shot() { send "screendump $OUT/$1.ppm"; sleep 2; }
+shot() { send "sendkey shift"; sleep 1; send "screendump $OUT/$1.ppm"; sleep 2; }
 key()  { send "sendkey $1"; sleep "${2:-0.4}"; }
 alive() { [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; }
 trap 'alive && kill "$(cat "$PIDF")" 2>/dev/null' EXIT
@@ -57,14 +57,39 @@ shot 01-grub
 echo "== 2) استنى سطح المكتب"
 # سطح المكتب رسومي على tty7، فمفيش أي سطر عنه على السيريال — البحث في السيريال
 # كان بيفشل دايمًا. الدليل الصح هو دقة الشاشة نفسها: نصّية 720×400، رسومية 1280×800.
+# دليل "الشاشة فيها محتوى" مش الحجم ولا الدقة لوحدهم: لقطة 1280×800 ممكن تكون
+# سودة بالكامل (شاشة مبطّية). بنعدّ البكسلات غير السودة في اللقطة نفسها.
+frame_ok() {
+  python3 - "$1" <<'PYEOF'
+import sys
+try:
+    d = open(sys.argv[1], 'rb').read()
+    parts = d.split(b'\n', 3)
+    w, h = map(int, parts[1].split())
+    pix = parts[3]
+except Exception:
+    sys.exit(1)
+if w < 1024:
+    sys.exit(1)
+n = len(pix) // 3
+step = max(1, n // 20000)
+nb = tot = 0
+for i in range(0, n, step):
+    if pix[3*i] + pix[3*i+1] + pix[3*i+2] > 30:
+        nb += 1
+    tot += 1
+sys.exit(0 if tot and nb / tot > 0.02 else 1)
+PYEOF
+}
+
 desktop_on_screen() {
   rm -f "$OUT/probe.ppm"
+  # أي ضغطة بترجّع الشاشة من التبطيط قبل التصوير
+  send "sendkey shift"; sleep 1
   send "screendump $OUT/probe.ppm"
   sleep 2
   [ -s "$OUT/probe.ppm" ] || return 1
-  _w=$(sed -n '2p' "$OUT/probe.ppm" | tr -s ' ' | cut -d' ' -f1)
-  case "$_w" in ''|*[!0-9]*) return 1 ;; esac
-  [ "$_w" -ge 1024 ]
+  frame_ok "$OUT/probe.ppm"
 }
 waited=0
 reached=0
@@ -102,9 +127,8 @@ shot 05-split-der3
 # فحص إن اللقطات مش شاشة سودة: لقطة سطح المكتب لازم تكون أكبر من 8 كيلوبايت
 for f in 02-desktop.ppm 03-terminal.ppm; do
   [ -f "$OUT/$f" ] || { echo "!! فشل: مفيش لقطة $f"; exit 1; }
-  size=$(stat -c %s "$OUT/$f")
-  if [ "$size" -lt 100000 ]; then
-    echo "!! فشل: $f حجمه $size بايت — ده مش سطح مكتب مرسوم"
+  if ! frame_ok "$OUT/$f"; then
+    echo "!! فشل: $f مش لقطة سطح مكتب فيها محتوى (سودة أو نصّية)"
     exit 1
   fi
 done
