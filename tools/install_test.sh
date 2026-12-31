@@ -97,35 +97,21 @@ shot 03-boot
 waitfor 120
 shot 04-boot-desktop
 
-echo "== 3) طرفية على tty2: الجلسة الحية بتعمل دخول تلقائي هنا"
-# شاشة الدخول الرسومية بترفض كلمة السر (Invalid password) — التسطيب مش هيعتمد عليها.
-# بنحاول نفتح tty2 لحد ما السيريال يرد علينا، مش بتوقيت أعمى.
-sleep 45
-tty_ok=0
-for try in 1 2 3 4; do
-  key ctrl-alt-f2 3
-  type_text "id >/dev/ttyS0"
-  key ret 3
-  sleep 4
-  if [ -s "$LOG" ]; then tty_ok=1; echo "   tty2 ردّت بعد محاولة $try"; break; fi
-  sleep 15
-done
-shot 05-tty
-if [ "$tty_ok" -ne 1 ]; then
-  echo "::error::فشل: ماقدرتش أوصل لصدفة على tty2 (السيريال فاضي)"
-fi
-# حالة كلمة السر: بصمة من /etc/shadow — عشان نعرف ليه شاشة الدخول بترفض
-type_text "sudo -n getent shadow deeplinux >/dev/ttyS0"
+echo "== 3) من سطح المكتب: بنفتح المثبّت من Application Finder"
+# الدخول بقى شغال، فبنستخدم مسار المستخدم الحقيقي: Alt+F2 → اكتب Installer →
+# Enter → polkit بيطلب كلمة السر → بندخلها. مفيش صدفة ولا tty هنا.
+key alt-f2 5
+shot 05-appfinder
+type_text "Installer"
+sleep 2
+shot 06-appfinder-typed
 key ret 4
-shot 06-tty-diag
-
-echo "== 3b) تشغيل المثبّت من الصدفة (المغلّف بيدوّر على تصريح X بتاع lightdm)"
-type_text "deeplinux-installer >/dev/ttyS0 2>&1 &"
+sleep 6
+# نافذة polkit: كلمة سر المستخدم
+shot 07-polkit
+type_text "deeplinux"
 key ret 4
-sleep 25
-shot 07-launch
-key ctrl-alt-f7 4
-sleep 8
+sleep 20
 shot 08-installer-1
 
 echo "== 4) المثبّت: لقطات أولى — هل فتح؟"
