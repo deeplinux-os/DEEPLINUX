@@ -629,10 +629,11 @@ jobs:
           tools/install_test.sh "$ISO" /tmp/install-shots 2>&1 | tee /tmp/install.log
           rc=${PIPESTATUS[0]}
           set -e
-          # آخر ٢٠ سطر كـannotations: أقدر أقرأ سبب الفشل من غير توكن ولا artifacts
+          # ملاحظة: مابنخرجش هنا. لو خرجنا، تحويل الصور والنشر اللي تحت مايتنفذوش
+          # وساعتها مايبقاش عندي دليل أشوفه على الفشل.
+          echo "$rc" > /tmp/install.rc
           if [ "$rc" -ne 0 ]; then
             { grep -E "!! فشل|::error::" /tmp/install.log | head -8; echo "--- آخر السطور"; tail -4 /tmp/install.log; } | while IFS= read -r l; do echo "::error::$l"; done
-            exit "$rc"
           fi
           python3 - <<'PY2'
           import glob
@@ -644,6 +645,14 @@ jobs:
               except Exception as e:
                   print('failed', p, e)
           PY2
+
+      - name: Fail the job if the install test failed
+        run: |
+          rc=$(cat /tmp/install.rc 2>/dev/null || echo 1)
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::اختبار التسطيب فشل (كود $rc) — الصور اتنشرت في الريبو"
+            exit "$rc"
+          fi
 
       - name: Publish install screenshots to the repo
         if: always()
