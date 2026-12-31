@@ -70,6 +70,31 @@ for theme in hicolor Papirus Papirus-Dark Adwaita; do
   [ -d "/usr/share/icons/$theme" ] && gtk-update-icon-cache -f -t "/usr/share/icons/$theme" >/dev/null 2>&1 || true
 done
 
+## 3d) أي أيقونة باسم كالي في النظام بتبقى علامتنا
+## ده مش تعديل إعدادات — ده استبدال لملفات الأيقونات نفسها. مهما كان الاسم
+## اللي البانل أو القائمة بيطلبوه، اللي بيظهر للمستخدم هو علامتنا.
+logo_png=/usr/share/pixmaps/deeplinux.png
+if [ -f "$logo_png" ]; then
+  logo_b64=$(base64 -w0 "$logo_png" 2>/dev/null || true)
+  find /usr/share/icons /usr/share/pixmaps -iname '*kali*' -type f 2>/dev/null | while read -r f; do
+    case "$f" in
+      *.png|*.jpg|*.jpeg)
+        cp -f "$logo_png" "$f" 2>/dev/null || true
+        ;;
+      *.svg)
+        [ -n "$logo_b64" ] || continue
+        printf '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="256" height="256" viewBox="0 0 256 256"><image width="256" height="256" xlink:href="data:image/png;base64,%s"/></svg>\n' "$logo_b64" > "$f" 2>/dev/null || true
+        ;;
+    esac
+  done
+  for theme in hicolor Papirus Papirus-Dark Adwaita; do
+    [ -d "/usr/share/icons/$theme" ] && gtk-update-icon-cache -f -t "/usr/share/icons/$theme" >/dev/null 2>&1 || true
+  done
+  echo "[deeplinux] kali-named icons replaced with our mark" >&2
+else
+  echo "[deeplinux] WARN: no logo at $logo_png" >&2
+fi
+
 ## 4) ملفات المستخدم الحيّ (خلفية + أيقونات على سطح المكتب)
 for home in /home/*; do
   [ -d "$home" ] || continue
