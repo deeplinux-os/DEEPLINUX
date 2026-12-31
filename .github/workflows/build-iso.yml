@@ -357,7 +357,15 @@ jobs:
           chmod +x tools/boot_test.sh
           ISO=$(ls /tmp/iso/*.iso | head -1)
           ls -lh "$ISO"
-          tools/boot_test.sh "$ISO" /tmp/shots
+          set +e
+          tools/boot_test.sh "$ISO" /tmp/shots 2>&1 | tee /tmp/boot.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          # آخر ٢٠ سطر كـannotations: أقدر أقرأ سبب الفشل من غير توكن ولا artifacts
+          if [ "$rc" -ne 0 ]; then
+            tail -20 /tmp/boot.log | while IFS= read -r l; do echo "::error::$l"; done
+            exit "$rc"
+          fi
           python3 - <<'PY2'
           import glob, os
           from PIL import Image
@@ -416,7 +424,15 @@ jobs:
           ISO=$(ls /tmp/iso/*.iso | head -1)
           chmod +x tools/terminal_capture.sh
           # من غير || true: لو الجلسة ما وصلتش سطح المكتب، الـjob يفشل
-          tools/terminal_capture.sh "$ISO" /tmp/shots-term
+          set +e
+          tools/terminal_capture.sh "$ISO" /tmp/shots-term 2>&1 | tee /tmp/term.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          # آخر ٢٠ سطر كـannotations: أقدر أقرأ سبب الفشل من غير توكن ولا artifacts
+          if [ "$rc" -ne 0 ]; then
+            tail -20 /tmp/term.log | while IFS= read -r l; do echo "::error::$l"; done
+            exit "$rc"
+          fi
           python3 - <<'PY2'
           import glob
           from PIL import Image
@@ -590,7 +606,15 @@ jobs:
           ISO=$(ls /tmp/iso/*.iso | head -1)
           ls -lh "$ISO"
           # من غير || true: لو التسطيب الحقيقي فشل، الوظيفة تفشل
-          tools/install_test.sh "$ISO" /tmp/install-shots
+          set +e
+          tools/install_test.sh "$ISO" /tmp/install-shots 2>&1 | tee /tmp/install.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          # آخر ٢٠ سطر كـannotations: أقدر أقرأ سبب الفشل من غير توكن ولا artifacts
+          if [ "$rc" -ne 0 ]; then
+            tail -20 /tmp/install.log | while IFS= read -r l; do echo "::error::$l"; done
+            exit "$rc"
+          fi
           python3 - <<'PY2'
           import glob
           from PIL import Image
