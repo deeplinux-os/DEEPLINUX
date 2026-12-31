@@ -55,6 +55,21 @@ else
   echo "[deeplinux] WARN: no system panel config found" >&2
 fi
 
+## 3c) أيقونات كالي اللي البانل/القائمة بيطلبوها بالاسم
+## حتى بعد تعديل إعدادات البانل، لسه فيه أماكن بتطلب أيقونة باسم كالي (زرار
+## القائمة، distributor-logo). بنحط لوجونا تحت نفس الأسماء في الثيمات الموجودة،
+## فالمستخدم بيشوف علامتنا في كل الحالات.
+for theme in hicolor Papirus Papirus-Dark Adwaita; do
+  for size in 16x16 22x22 24x24 32x32 48x48 64x64 128x128; do
+    d="/usr/share/icons/$theme/$size/apps"
+    [ -d "$d" ] || continue
+    for name in kali-menu distributor-logo-kali start-here-kali kali-linux kali; do
+      cp -f /usr/share/pixmaps/deeplinux.png "$d/$name.png" 2>/dev/null || true
+    done
+  done
+  [ -d "/usr/share/icons/$theme" ] && gtk-update-icon-cache -f -t "/usr/share/icons/$theme" >/dev/null 2>&1 || true
+done
+
 ## 4) ملفات المستخدم الحيّ (خلفية + أيقونات على سطح المكتب)
 for home in /home/*; do
   [ -d "$home" ] || continue
