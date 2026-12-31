@@ -55,6 +55,9 @@ fonts-dejavu
 
 ## الطرفية: kitty (GPU) + zsh + إكمال + اقتراحات + تلوين + tmux (كله إنجليزي)
 kitty
+## طرفية احتياطية: kitty محتاجة OpenGL، وعلى VM من غير تسريع رسومي
+## لازم يبقى فيه طرفية تانية تفتح.
+xfce4-terminal
 libgl1-mesa-dri
 fonts-jetbrains-mono
 zsh

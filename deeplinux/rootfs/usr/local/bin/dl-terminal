@@ -1,19 +1,21 @@
 #!/bin/sh
 # DEEPLINUX — فتح الطرفية.
 #
-# kitty هي طرفيتنا الأساسية، لكنها محتاجة OpenGL. على جهاز افتراضي من غير
-# تسريع رسومي بترفض تبدأ، فالاختبار كان بيضغط Ctrl+Alt+T ومايحصلش حاجة.
-# بنجرّب kitty الأول (بـsoftware GL لو مفيش تسريع)، ولو مش موجودة بنرجع لطرفية XFCE.
+# kitty هي طرفيتنا الأساسية (شكلها هو واجهة النظام)، لكنها محتاجة OpenGL.
+# على جهاز افتراضي من غير تسريع رسومي بترفض تبدأ، ولازم المستخدم يلاقي طرفية
+# في كل الأحوال — مش اختصار بيضغطه ومفيش حاجة بتحصل.
 set -u
 
 if command -v kitty >/dev/null 2>&1; then
-    if command -v glxinfo >/dev/null 2>&1 && ! glxinfo -B >/dev/null 2>&1; then
-        exec env LIBGL_ALWAYS_SOFTWARE=1 kitty "$@"
-    fi
-    exec kitty "$@"
+    kitty "$@" && exit 0
+    LIBGL_ALWAYS_SOFTWARE=1 kitty "$@" && exit 0
 fi
 
-if command -v xfce4-terminal >/dev/null 2>&1; then
-    exec xfce4-terminal "$@"
-fi
-exec x-terminal-emulator "$@"
+for term in qterminal xfce4-terminal x-terminal-emulator xterm; do
+    if command -v "$term" >/dev/null 2>&1; then
+        exec "$term" "$@"
+    fi
+done
+
+echo "dl-terminal: مفيش طرفية متاحة على النظام" >&2
+exit 1

@@ -155,18 +155,21 @@ shot 04b-clean
 echo "== 3) من سطح المكتب: بنفتح المثبّت من Application Finder"
 # الدخول بقى شغال، فبنستخدم مسار المستخدم الحقيقي: Alt+F2 → اكتب Installer →
 # Enter → polkit بيطلب كلمة السر → بندخلها. مفيش صدفة ولا tty هنا.
-key alt-f2 5
+# نافذة البحث بتاخد وقت تظهر؛ التوقيت القصير كان بيخلّي الكتابة تروح للفراغ
+key alt-f2 3
+sleep 12
 shot 05-appfinder
 type_text "Installer"
-sleep 2
+sleep 4
 shot 06-appfinder-typed
-key ret 4
-sleep 6
+key ret 5
+sleep 10
 # نافذة polkit: كلمة سر المستخدم
 shot 07-polkit
 type_text "deeplinux"
-key ret 4
-sleep 20
+sleep 2
+key ret 5
+sleep 30
 shot 08-installer-1
 
 echo "== 4) المثبّت: لقطات أولى — هل فتح؟"
