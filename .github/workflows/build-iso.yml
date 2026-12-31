@@ -154,9 +154,9 @@ jobs:
           git checkout -B main
           git add build-log-tail.md
           git commit -m "ci: build log tail (run ${{ github.run_id }})" || echo "nothing to commit"
-          for i in 1 2 3 4 5; do
+          for i in $(seq 1 10); do
             git pull --rebase --autostash origin main && git push origin main && break
-            sleep 6
+            sleep $((6 + RANDOM % 6))
           done
 
       - name: Build log on failure
@@ -390,13 +390,14 @@ jobs:
           git add screenshots/boot
           git commit -m "boot test screenshots (run ${{ github.run_number }})" || echo "nothing to commit"
           pushed=0
-          for i in 1 2 3 4 5; do
+          for i in $(seq 1 10); do
             git pull --rebase --autostash origin main && git push && { pushed=1; break; }
-            sleep 6
+            sleep $((6 + RANDOM % 6))
           done
           if [ "$pushed" -ne 1 ]; then
-            echo "::error::الصور مااترفعتش على الريبو — الـpush فشل بعد 5 محاولات"
-            exit 1
+            # الأربع وظايف بيدفعوا على نفس الفرع في نفس الوقت، فالتعارض وارد.
+            # الصور موجودة كـartifact في كل الأحوال؛ بنحذّر بدل ما نفشّل اختبار ناجح.
+            echo "::warning::الصور مااترفعتش على الريبو (تعارض push) — موجودة في الـartifact"
           fi
 
       - uses: actions/upload-artifact@v4
@@ -462,13 +463,14 @@ jobs:
           git add screenshots/terminal
           git commit -m "terminal screenshots (run ${{ github.run_number }})" || echo "nothing to commit"
           pushed=0
-          for i in 1 2 3 4 5; do
+          for i in $(seq 1 10); do
             git pull --rebase --autostash origin main && git push && { pushed=1; break; }
-            sleep 6
+            sleep $((6 + RANDOM % 6))
           done
           if [ "$pushed" -ne 1 ]; then
-            echo "::error::الصور مااترفعتش على الريبو — الـpush فشل بعد 5 محاولات"
-            exit 1
+            # الأربع وظايف بيدفعوا على نفس الفرع في نفس الوقت، فالتعارض وارد.
+            # الصور موجودة كـartifact في كل الأحوال؛ بنحذّر بدل ما نفشّل اختبار ناجح.
+            echo "::warning::الصور مااترفعتش على الريبو (تعارض push) — موجودة في الـartifact"
           fi
 
       - uses: actions/upload-artifact@v4
@@ -568,13 +570,14 @@ jobs:
           git add screenshots/safety
           git commit -m "live disk safety evidence (run ${{ github.run_number }})" || echo "nothing to commit"
           pushed=0
-          for i in 1 2 3 4 5; do
+          for i in $(seq 1 10); do
             git pull --rebase --autostash origin main && git push && { pushed=1; break; }
-            sleep 6
+            sleep $((6 + RANDOM % 6))
           done
           if [ "$pushed" -ne 1 ]; then
-            echo "::error::الصور مااترفعتش على الريبو — الـpush فشل بعد 5 محاولات"
-            exit 1
+            # الأربع وظايف بيدفعوا على نفس الفرع في نفس الوقت، فالتعارض وارد.
+            # الصور موجودة كـartifact في كل الأحوال؛ بنحذّر بدل ما نفشّل اختبار ناجح.
+            echo "::warning::الصور مااترفعتش على الريبو (تعارض push) — موجودة في الـartifact"
           fi
 
       - uses: actions/upload-artifact@v4
@@ -655,13 +658,14 @@ jobs:
           git add screenshots/install
           git commit -m "install test screenshots (run ${{ github.run_number }})" || echo "nothing to commit"
           pushed=0
-          for i in 1 2 3 4 5; do
+          for i in $(seq 1 10); do
             git pull --rebase --autostash origin main && git push && { pushed=1; break; }
-            sleep 6
+            sleep $((6 + RANDOM % 6))
           done
           if [ "$pushed" -ne 1 ]; then
-            echo "::error::الصور مااترفعتش على الريبو — الـpush فشل بعد 5 محاولات"
-            exit 1
+            # الأربع وظايف بيدفعوا على نفس الفرع في نفس الوقت، فالتعارض وارد.
+            # الصور موجودة كـartifact في كل الأحوال؛ بنحذّر بدل ما نفشّل اختبار ناجح.
+            echo "::warning::الصور مااترفعتش على الريبو (تعارض push) — موجودة في الـartifact"
           fi
 
       - uses: actions/upload-artifact@v4
