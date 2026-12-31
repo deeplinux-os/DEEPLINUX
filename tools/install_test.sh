@@ -207,9 +207,12 @@ drive step-03-keyboard "keyboard → next"
 # 4) license: Tab للـcheckbox، مسافة، بعدها Next
 key tab 1; key space 1; key tab 1; key ret 3
 drive step-04-license "license"
-# 5) partition: اختيار "امسح القرص" (أول خيار) ثم Next
-key down 1; key down 1; key ret 4
-drive step-05-partition "partition"
+# 5) partition: مفيش اختيار مبدئي، فأول سهم بينزل على "امسح القرص"، وبعدها
+# Next بيفتح تأكيد المسح — بنأكده بـEnter تاني.
+key down 1; key ret 2
+drive step-05a-partition "partition: erase disk"
+key ret 3
+drive step-05b-partition "partition: confirm"
 # 6) users: الاسم، المستخدم، كلمة السر، التأكيد
 type_text "Deeplinux User"
 key tab 1
