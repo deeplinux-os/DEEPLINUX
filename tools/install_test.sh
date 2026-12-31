@@ -39,8 +39,12 @@ qemu-system-x86_64 \
 
 sleep 3
 send() { printf '%s\n' "$1" | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1; }
-shot() { send "screendump $OUT/$1.ppm"; sleep 1.5; }
+shot() { send "sendkey shift"; sleep 0.6; send "screendump $OUT/$1.ppm"; sleep 1.5; }
 key()  { send "sendkey $1"; sleep "${2:-0.5}"; }
+# الماوس نسبي، فبنثبّت المؤشر في الركن الأول (0,0) وبعدها بنتحرك لإحداثيات معروفة
+mouse_pin() { send "mouse_move -2000 -2000"; sleep 0.4; }
+mouse_to()  { mouse_pin; send "mouse_move $1 $2"; sleep 0.6; }
+mouse_click() { send "mouse_button 1"; sleep 0.08; send "mouse_button 0"; sleep 0.4; }
 typ()  { send "sendkey $1"; sleep "${2:-0.15}"; }
 type_text() {
   local text="$1" ch name
@@ -155,7 +159,16 @@ shot 04b-clean
 echo "== 3) من سطح المكتب: بنفتح المثبّت من Application Finder"
 # الدخول بقى شغال، فبنستخدم مسار المستخدم الحقيقي: Alt+F2 → اكتب Installer →
 # Enter → polkit بيطلب كلمة السر → بندخلها. مفيش صدفة ولا tty هنا.
-# نافذة البحث بتاخد وقت تظهر؛ التوقيت القصير كان بيخلّي الكتابة تروح للفراغ
+# الطريق الأساسي: دبل كليك على أيقونة Installer على سطح المكتب (زي المستخدم).
+# الكتابة في Application Finder كانت بتروح للفراغ لأن التركيز ماكانش على النافذة.
+mouse_to 160 548
+mouse_click
+sleep 0.2
+mouse_click
+sleep 12
+shot 05-installer-icon
+
+# لو مافتحش، بنجرّب Application Finder كخطة ب
 key alt-f2 3
 sleep 12
 shot 05-appfinder
