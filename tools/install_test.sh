@@ -97,6 +97,12 @@ shot 03-boot
 waitfor 120
 shot 04-boot-desktop
 
+echo "== 2b) تنظيف أي نافذة تحذير قبل ما نبدأ"
+# picom كان بيطلع نافذة "Picom Warning!" وسط الشاشة وتمنع أي إدخال.
+# حتى بعد ما شلنا التحذير من الإعدادات، بنقفل أي نافذة مفتوحة احتياطًا.
+for _ in 1 2 3; do key esc 1; done
+shot 04b-clean
+
 echo "== 3) من سطح المكتب: بنفتح المثبّت من Application Finder"
 # الدخول بقى شغال، فبنستخدم مسار المستخدم الحقيقي: Alt+F2 → اكتب Installer →
 # Enter → polkit بيطلب كلمة السر → بندخلها. مفيش صدفة ولا tty هنا.
