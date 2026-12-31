@@ -53,7 +53,13 @@ while [ "$waited" -lt "${SAFETY_WAIT:-600}" ]; do
   sleep 20
   waited=$((waited+20))
   send "screendump $OUT/live-$waited.ppm"
-  # لو السيريال طبع سطر سطح المكتب، يبقى وصلنا
+  # السيريال مالوش علاقة بالديسكتوب الرسومي؛ الدليل هو دقة الشاشة (720×400 نصية
+  # مقابل 1280×800 رسومية).
+  _w=$(sed -n '2p' "$OUT/live-$waited.ppm" 2>/dev/null | tr -s ' ' | cut -d' ' -f1)
+  case "$_w" in
+    ''|*[!0-9]*) : ;;
+    *) [ "$_w" -ge 1024 ] && { reached=1; break; } ;;
+  esac
   if grep -qiE "lightdm|xfce|deeplinux login" "$LOG" 2>/dev/null; then
     reached=1
     break

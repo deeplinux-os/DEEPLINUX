@@ -54,12 +54,23 @@ for i in $(seq 1 20); do key esc 0.3; sleep 0.7; done
 shot 01-grub
 
 echo "== 2) استنى سطح المكتب"
+# سطح المكتب رسومي على tty7، فمفيش أي سطر عنه على السيريال — البحث في السيريال
+# كان بيفشل دايمًا. الدليل الصح هو دقة الشاشة نفسها: نصّية 720×400، رسومية 1280×800.
+desktop_on_screen() {
+  rm -f "$OUT/probe.ppm"
+  send "screendump $OUT/probe.ppm"
+  sleep 2
+  [ -s "$OUT/probe.ppm" ] || return 1
+  _w=$(sed -n '2p' "$OUT/probe.ppm" | tr -s ' ' | cut -d' ' -f1)
+  case "$_w" in ''|*[!0-9]*) return 1 ;; esac
+  [ "$_w" -ge 1024 ]
+}
 waited=0
 reached=0
 while [ "$waited" -lt "${TERM_WAIT:-540}" ]; do
   alive || break
   sleep 20; waited=$((waited+20))
-  if grep -qiE "lightdm|xfce|slick-greeter" "$LOG" 2>/dev/null; then
+  if desktop_on_screen; then
     reached=1; break
   fi
 done
