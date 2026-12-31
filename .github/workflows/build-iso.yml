@@ -363,7 +363,7 @@ jobs:
           set -e
           # آخر ٢٠ سطر كـannotations: أقدر أقرأ سبب الفشل من غير توكن ولا artifacts
           if [ "$rc" -ne 0 ]; then
-            tail -20 /tmp/boot.log | while IFS= read -r l; do echo "::error::$l"; done
+            { grep -E "!! فشل|::error::" /tmp/boot.log | head -8; echo "--- آخر السطور"; tail -4 /tmp/boot.log; } | while IFS= read -r l; do echo "::error::$l"; done
             exit "$rc"
           fi
           python3 - <<'PY2'
@@ -430,7 +430,7 @@ jobs:
           set -e
           # آخر ٢٠ سطر كـannotations: أقدر أقرأ سبب الفشل من غير توكن ولا artifacts
           if [ "$rc" -ne 0 ]; then
-            tail -20 /tmp/term.log | while IFS= read -r l; do echo "::error::$l"; done
+            { grep -E "!! فشل|::error::" /tmp/term.log | head -8; echo "--- آخر السطور"; tail -4 /tmp/term.log; } | while IFS= read -r l; do echo "::error::$l"; done
             exit "$rc"
           fi
           python3 - <<'PY2'
@@ -612,7 +612,7 @@ jobs:
           set -e
           # آخر ٢٠ سطر كـannotations: أقدر أقرأ سبب الفشل من غير توكن ولا artifacts
           if [ "$rc" -ne 0 ]; then
-            tail -20 /tmp/install.log | while IFS= read -r l; do echo "::error::$l"; done
+            { grep -E "!! فشل|::error::" /tmp/install.log | head -8; echo "--- آخر السطور"; tail -4 /tmp/install.log; } | while IFS= read -r l; do echo "::error::$l"; done
             exit "$rc"
           fi
           python3 - <<'PY2'

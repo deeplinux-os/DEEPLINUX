@@ -131,11 +131,12 @@ else
 fi
 
 echo "== 4c) هل القرص الافتراضي اتكتب عليه نظام فعلاً؟"
-alloc=$(qemu-img info --output=json "$DISK" 2>/dev/null | grep -o '"actual-size": [0-9]*' | grep -o '[0-9]*' | head -1)
-alloc="${alloc:-0}"
-echo "   المستخدم فعليًا من القرص: $alloc بايت"
-if [ "$alloc" -lt 1000000000 ]; then
-  echo "::error::فشل: القرص لسه فاضي تقريبًا ($alloc بايت) — مفيش نظام اتسطّب"
+# du بيقيس المساحة المحجوزة فعليًا في ملف qcow2 (مش الحجم الظاهري)
+alloc_mb=$(du -m "$DISK" 2>/dev/null | cut -f1)
+alloc_mb="${alloc_mb:-0}"
+echo "   المحجوز فعليًا من القرص: ${alloc_mb}MB"
+if [ "$alloc_mb" -lt 1000 ]; then
+  echo "::error::فشل: القرص لسه فاضي تقريبًا (${alloc_mb}MB) — مفيش نظام اتسطّب"
   verdict=1
 fi
 
