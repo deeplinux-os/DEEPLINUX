@@ -94,11 +94,52 @@ echo "== 3) الدخول للجلسة الرسومية بمستخدم النظا
 # المستخدم deeplinux والبصمة نفس بصمة كالي في 0031-kali-user-setup (كلمة السر: kali).
 # قبل كده كان بيحاول يدخل root على tty2، والجلسة بتعمل دخول تلقائي — فالحروف
 # كانت بتتنفذ كأوامر في الصدفة والمثبّت ماكانش بيفتح.
-sleep 8
-shot 05-greeter
-for ch in k a l i; do typ "$ch"; done
-key ret 4
-sleep 25
+# لقطة فيها محتوى مرسوم (مش سودة) وبدقة رسومية
+frame_ok() {
+  python3 - "$1" <<'PYEOF'
+import sys
+try:
+    d = open(sys.argv[1], 'rb').read()
+    parts = d.split(b'\n', 3)
+    w, h = map(int, parts[1].split())
+    pix = parts[3]
+except Exception:
+    sys.exit(1)
+if w < 1024:
+    sys.exit(1)
+n = len(pix) // 3
+step = max(1, n // 20000)
+nb = tot = 0
+for i in range(0, n, step):
+    if pix[3*i] + pix[3*i+1] + pix[3*i+2] > 30:
+        nb += 1
+    tot += 1
+sys.exit(0 if tot and nb / tot > 0.02 else 1)
+PYEOF
+}
+
+# استنى لحد ما شاشة الدخول تظهر فعلاً على الشاشة، وبعدها اكتب كلمة السر.
+# التوقيت الأعمى (sleep 45) كان بيخلّي الحروف تروح لشاشة سودة والجهاز مايدخلش.
+wait_and_login() {
+  local i
+  for i in $(seq 1 30); do
+    alive || return 1
+    send "sendkey shift"; sleep 1
+    send "screendump $OUT/01b-greeter.ppm"; sleep 2
+    if frame_ok "$OUT/01b-greeter.ppm"; then
+      greeter_hash=$(md5sum "$OUT/01b-greeter.ppm" | cut -d' ' -f1)
+      echo "   شاشة الدخول ظهرت بعد $((i*8)) ثانية"
+      for ch in k a l i; do send "sendkey $ch"; sleep 0.2; done
+      send "sendkey ret"
+      sleep 12
+      return 0
+    fi
+    sleep 8
+  done
+  return 1
+}
+
+wait_and_login || { echo "::error::فشل: شاشة الدخول ماظهرتش"; verdict=1; }
 shot 06-desktop
 
 echo "== 3b) طرفية على سطح المكتب، وبعدها المثبّت"

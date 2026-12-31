@@ -54,15 +54,55 @@ echo "== 1) قائمة الإقلاع: بنسيبها تقلع لوحدها (أ�
 sleep 3
 shot 01-grub
 
-echo "== 1b) شاشة الدخول: بنكتب كلمة سر مستخدم النظام الحي"
-# من غير الدخول، Ctrl+Alt+T مابيعملش حاجة، واللقطة اللي بتطلع هي شاشة الدخول
-# نفسها — وده اللي كان بيخلّي الاختبار "ينجح" وهو ماصوّرش طرفية ولا مرة.
-sleep 45
-shot 01b-greeter
-greeter_hash=$(md5sum "$OUT/01b-greeter.ppm" 2>/dev/null | cut -d' ' -f1)
-for ch in k a l i; do send "sendkey $ch"; sleep 0.2; done
-send "sendkey ret"
-sleep 10
+# لقطة فيها محتوى مرسوم (مش سودة) وبدقة رسومية
+frame_ok() {
+  python3 - "$1" <<'PYEOF'
+import sys
+try:
+    d = open(sys.argv[1], 'rb').read()
+    parts = d.split(b'\n', 3)
+    w, h = map(int, parts[1].split())
+    pix = parts[3]
+except Exception:
+    sys.exit(1)
+if w < 1024:
+    sys.exit(1)
+n = len(pix) // 3
+step = max(1, n // 20000)
+nb = tot = 0
+for i in range(0, n, step):
+    if pix[3*i] + pix[3*i+1] + pix[3*i+2] > 30:
+        nb += 1
+    tot += 1
+sys.exit(0 if tot and nb / tot > 0.02 else 1)
+PYEOF
+}
+
+# استنى لحد ما شاشة الدخول تظهر فعلاً على الشاشة، وبعدها اكتب كلمة السر.
+# التوقيت الأعمى (sleep 45) كان بيخلّي الحروف تروح لشاشة سودة والجهاز مايدخلش.
+wait_and_login() {
+  local i
+  for i in $(seq 1 30); do
+    alive || return 1
+    send "sendkey shift"; sleep 1
+    send "screendump $OUT/01b-greeter.ppm"; sleep 2
+    if frame_ok "$OUT/01b-greeter.ppm"; then
+      greeter_hash=$(md5sum "$OUT/01b-greeter.ppm" | cut -d' ' -f1)
+      echo "   شاشة الدخول ظهرت بعد $((i*8)) ثانية"
+      for ch in k a l i; do send "sendkey $ch"; sleep 0.2; done
+      send "sendkey ret"
+      sleep 12
+      return 0
+    fi
+    sleep 8
+  done
+  return 1
+}
+
+echo "== 1b) شاشة الدخول: بنستنى ظهورها فعلاً وبعدها بندخل"
+# التوقيت الأعمى كان بيخلّي الحروف تروح لشاشة سودة. دلوقتي بنستنى لقطة فيها
+# محتوى، وبعدها بنكتب كلمة سر مستخدم النظام الحي (كالي: kali).
+wait_and_login || { echo "!! فشل: شاشة الدخول ماظهرتش"; exit 1; }
 
 echo "== 2) استنى سطح المكتب"
 # سطح المكتب رسومي على tty7، فمفيش أي سطر عنه على السيريال — البحث في السيريال
