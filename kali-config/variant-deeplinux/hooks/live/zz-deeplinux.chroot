@@ -42,6 +42,19 @@ if [ -x /usr/local/bin/der3 ]; then
     || echo "[deeplinux] WARN: der3 did not run inside the chroot"
 fi
 
+## 3b) أيقونة زرار القائمة في البانل: لوجونا بدل لوجو كالي
+## إعدادات البانل بتيجي من حزمة سطح المكتب وبتحدد button-icon، وده اللي بيظهر
+## أول حاجة على الشمال. بنغيّره في ملف النظام نفسه (مش وقت التشغيل) عشان يبقى
+## مضمون من أول ثانية.
+panel=/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml
+if [ -f "$panel" ]; then
+  sed -i 's|name="button-icon" type="string" value="[^"]*"|name="button-icon" type="string" value="deeplinux"|g' "$panel"
+  echo "[deeplinux] panel button icon -> deeplinux" >&2
+  grep -o 'button-icon[^/]*' "$panel" | head -3 >&2 || true
+else
+  echo "[deeplinux] WARN: no system panel config found" >&2
+fi
+
 ## 4) ملفات المستخدم الحيّ (خلفية + أيقونات على سطح المكتب)
 for home in /home/*; do
   [ -d "$home" ] || continue

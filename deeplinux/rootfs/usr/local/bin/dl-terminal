@@ -1,0 +1,19 @@
+#!/bin/sh
+# DEEPLINUX — فتح الطرفية.
+#
+# kitty هي طرفيتنا الأساسية، لكنها محتاجة OpenGL. على جهاز افتراضي من غير
+# تسريع رسومي بترفض تبدأ، فالاختبار كان بيضغط Ctrl+Alt+T ومايحصلش حاجة.
+# بنجرّب kitty الأول (بـsoftware GL لو مفيش تسريع)، ولو مش موجودة بنرجع لطرفية XFCE.
+set -u
+
+if command -v kitty >/dev/null 2>&1; then
+    if command -v glxinfo >/dev/null 2>&1 && ! glxinfo -B >/dev/null 2>&1; then
+        exec env LIBGL_ALWAYS_SOFTWARE=1 kitty "$@"
+    fi
+    exec kitty "$@"
+fi
+
+if command -v xfce4-terminal >/dev/null 2>&1; then
+    exec xfce4-terminal "$@"
+fi
+exec x-terminal-emulator "$@"
