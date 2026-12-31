@@ -128,10 +128,53 @@ key ctrl-alt-f7 4
 sleep 8
 shot 08-installer-1
 
-echo "== 4) المثبّت: لقطة كل 15 ثانية لحد ما نشوف الشاشات"
-for i in $(seq 1 16); do
+echo "== 4) المثبّت: لقطات أولى — هل فتح؟"
+for i in 1 2 3; do
   shot "$(printf '%02d' $((8 + i)))-installer"
-  sleep 15
+  sleep 10
+  alive || break
+done
+
+echo "== 4a) تحريك المثبّت خطوة بخطوة"
+# Calamares: كل صفحة ليها زرار Next افتراضي، فـEnter بيكمّل. الصفحات اللي فيها
+# اختيار (الترخيص/القرص/المستخدم) بتحتاج Tab/مسافات/كتابة.
+drive() {  # $1 = اسم اللقطة، $2 = وصف
+  shot "$1"
+  sleep 2
+}
+
+# 1) welcome
+key ret 3
+drive step-01-welcome "welcome → next"
+# 2) locale
+key ret 3
+drive step-02-locale "locale → next"
+# 3) keyboard
+key ret 3
+drive step-03-keyboard "keyboard → next"
+# 4) license: Tab للـcheckbox، مسافة، بعدها Next
+key tab 1; key space 1; key tab 1; key ret 3
+drive step-04-license "license"
+# 5) partition: اختيار "امسح القرص" (أول خيار) ثم Next
+key down 1; key down 1; key ret 4
+drive step-05-partition "partition"
+# 6) users: الاسم، المستخدم، كلمة السر، التأكيد
+type_text "Deeplinux User"
+key tab 1
+type_text "deeplinux"
+key tab 1
+type_text "deeplinux"
+key tab 1
+type_text "deeplinux"
+key tab 1
+key ret 4
+drive step-06-users "users"
+# 7) summary → install
+key ret 5
+drive step-07-summary "summary/install"
+for i in $(seq 18 24); do
+  shot "$(printf '%02d' "$i")-installer"
+  sleep 20
   alive || break
 done
 
