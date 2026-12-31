@@ -107,6 +107,11 @@ shot 07-terminal
 # مخرج calamares على ttyS0: السيريال هو القناة الوحيدة اللي بتوصلني من جوه الجهاز،
 # ومن غيره أي فشل في المثبّت بيبقى تخمين.
 type_text "sudo sh -c 'calamares -d >/dev/ttyS0 2>&1'"
+key ret 2
+# لو sudo طلب كلمة السر، بنكتبها. لو مطلبش، الحروف دي بتروح للطرفية وماب تضرش.
+sleep 3
+for ch in k a l i; do typ "$ch"; done
+key ret 1
 key ret 3
 sleep 20
 shot 08-installer-1
