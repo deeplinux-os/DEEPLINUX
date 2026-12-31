@@ -58,6 +58,8 @@ kitty
 ## طرفية احتياطية: kitty محتاجة OpenGL، وعلى VM من غير تسريع رسومي
 ## لازم يبقى فيه طرفية تانية تفتح.
 xfce4-terminal
+## أداة تحكّم في نوافذ X — الاختبارات بتستخدمها للتحقق، ومفيدة للمستخدم كمان
+xdotool
 libgl1-mesa-dri
 fonts-jetbrains-mono
 zsh

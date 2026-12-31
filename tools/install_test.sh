@@ -156,34 +156,17 @@ echo "== 2c) تنظيف أي نافذة تحذير قبل ما نبدأ"
 for _ in 1 2 3; do key esc 1; done
 shot 04b-clean
 
-echo "== 3) من سطح المكتب: بنفتح المثبّت من Application Finder"
-# الدخول بقى شغال، فبنستخدم مسار المستخدم الحقيقي: Alt+F2 → اكتب Installer →
-# Enter → polkit بيطلب كلمة السر → بندخلها. مفيش صدفة ولا tty هنا.
-# الطريق الأساسي: دبل كليك على أيقونة Installer على سطح المكتب (زي المستخدم).
-# الكتابة في Application Finder كانت بتروح للفراغ لأن التركيز ماكانش على النافذة.
-mouse_to 160 548
+echo "== 3) طرفية من أيقونة البانل، وبعدها المثبّت من سطر أوامر"
+# الطريق الأضمن: نفتح طرفية بالماوس من البانل (مش اختصار ممكن يكون مش مربوط)،
+# وبعدها نشغّل المثبّت من سطر أوامر — مفيش نوافذ بتسرق التركيز في النص.
+mouse_to 330 17
 mouse_click
-sleep 0.2
-mouse_click
-sleep 12
-shot 05-installer-icon
-
-# لو مافتحش، بنجرّب Application Finder كخطة ب
-key alt-f2 3
-sleep 12
-shot 05-appfinder
-type_text "Installer"
-sleep 4
-shot 06-appfinder-typed
-key ret 5
-sleep 10
-# نافذة polkit: كلمة سر المستخدم
-shot 07-polkit
-type_text "deeplinux"
-sleep 2
+sleep 8
+shot 05-terminal-open
+type_text "sudo calamares -d"
 key ret 5
 sleep 30
-shot 08-installer-1
+shot 06-installer-launch
 
 echo "== 4) المثبّت: لقطات أولى — هل فتح؟"
 for i in 1 2 3; do
