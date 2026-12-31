@@ -89,7 +89,7 @@ wait_and_login() {
     if frame_ok "$OUT/01b-greeter.ppm"; then
       greeter_hash=$(md5sum "$OUT/01b-greeter.ppm" | cut -d' ' -f1)
       echo "   شاشة الدخول ظهرت بعد $((i*8)) ثانية"
-      for ch in k a l i; do send "sendkey $ch"; sleep 0.2; done
+      for ch in d e e p l i n u x; do send "sendkey $ch"; sleep 0.2; done
       send "sendkey ret"
       sleep 12
       return 0
@@ -101,7 +101,7 @@ wait_and_login() {
 
 echo "== 1b) شاشة الدخول: بنستنى ظهورها فعلاً وبعدها بندخل"
 # التوقيت الأعمى كان بيخلّي الحروف تروح لشاشة سودة. دلوقتي بنستنى لقطة فيها
-# محتوى، وبعدها بنكتب كلمة سر مستخدم النظام الحي (كالي: kali).
+# محتوى، وبعدها بنكتب كلمة سر مستخدم النظام الحي (deeplinux).
 wait_and_login || { echo "!! فشل: شاشة الدخول ماظهرتش"; exit 1; }
 
 echo "== 2) استنى سطح المكتب"

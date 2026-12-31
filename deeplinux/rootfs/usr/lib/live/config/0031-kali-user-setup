@@ -79,7 +79,7 @@ if [ -e /var/lib/live/config/kali-user-setup ]; then
 fi
 
 # Set "kali" as password for the user kali
-usermod -p 'AqLUsDitNnTsw' "$(get_user_list)"
+usermod -p '$6$Il50FI5XOp9BiR9l$PIbzRKqoC8gVJ6kRVWP9em8N6DbZJGJJgdS1/mmmJimtAbumzRH45NSKvPrAEogUV2Giapv5RQUtQOzgLrhUy1' "$(get_user_list)"
 
 # Apply various configuration
 configure_zsh
