@@ -54,6 +54,16 @@ echo "== 1) قائمة الإقلاع: بنسيبها تقلع لوحدها (أ�
 sleep 3
 shot 01-grub
 
+echo "== 1b) شاشة الدخول: بنكتب كلمة سر مستخدم النظام الحي"
+# من غير الدخول، Ctrl+Alt+T مابيعملش حاجة، واللقطة اللي بتطلع هي شاشة الدخول
+# نفسها — وده اللي كان بيخلّي الاختبار "ينجح" وهو ماصوّرش طرفية ولا مرة.
+sleep 45
+shot 01b-greeter
+greeter_hash=$(md5sum "$OUT/01b-greeter.ppm" 2>/dev/null | cut -d' ' -f1)
+for ch in k a l i; do send "sendkey $ch"; sleep 0.2; done
+send "sendkey ret"
+sleep 10
+
 echo "== 2) استنى سطح المكتب"
 # سطح المكتب رسومي على tty7، فمفيش أي سطر عنه على السيريال — البحث في السيريال
 # كان بيفشل دايمًا. الدليل الصح هو دقة الشاشة نفسها: نصّية 720×400، رسومية 1280×800.
@@ -89,7 +99,13 @@ desktop_on_screen() {
   send "screendump $OUT/probe.ppm"
   sleep 2
   [ -s "$OUT/probe.ppm" ] || return 1
-  frame_ok "$OUT/probe.ppm"
+  frame_ok "$OUT/probe.ppm" || return 1
+  # لازم تكون شاشة مختلفة عن شاشة الدخول، وإلا يبقى لسه مادخلناش
+  if [ -n "${greeter_hash:-}" ]; then
+    _h=$(md5sum "$OUT/probe.ppm" | cut -d' ' -f1)
+    [ "$_h" = "$greeter_hash" ] && return 1
+  fi
+  return 0
 }
 waited=0
 reached=0
