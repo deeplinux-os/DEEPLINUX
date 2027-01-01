@@ -32,9 +32,9 @@ for cfg in $(find . -maxdepth 3 -name isolinux.cfg -type f 2>/dev/null); do
     echo 'prompt 0' >> "$cfg"
   fi
   if grep -q '^timeout ' "$cfg"; then
-    sed -i 's/^timeout .*/timeout 50/' "$cfg"
+    sed -i 's/^timeout .*/timeout 150/' "$cfg"
   else
-    echo 'timeout 50' >> "$cfg"
+    echo 'timeout 150' >> "$cfg"
   fi
   if grep -qE '^default (vesamenu\.c32|live)' "$cfg"; then
     :
@@ -94,9 +94,9 @@ fi
 if [ -f boot/grub/grub.cfg ]; then
   # نفس المشكلة: وجود "set timeout=0" كان بيمنع التعديل، فالقائمة كانت بتقف
   if grep -q '^set timeout=' boot/grub/grub.cfg; then
-    sed -i 's/^set timeout=.*/set timeout=5/' boot/grub/grub.cfg
+    sed -i 's/^set timeout=.*/set timeout=10/' boot/grub/grub.cfg
   else
-    sed -i '1i set timeout=5' boot/grub/grub.cfg
+    sed -i '1i set timeout=10' boot/grub/grub.cfg
   fi
   if grep -q '^set default=' boot/grub/grub.cfg; then
     sed -i 's/^set default=.*/set default=0/' boot/grub/grub.cfg

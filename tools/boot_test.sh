@@ -44,7 +44,7 @@ wait_for_menu() {
     send "sendkey Down"; sleep 0.2; send "sendkey Up"; sleep 0.2
     send "screendump $OUT/.menu-probe.ppm" >/dev/null 2>&1; sleep 2
     cur=$(md5sum "$OUT/.menu-probe.ppm" 2>/dev/null | cut -d' ' -f1)
-    if [ -n "$prev" ] && [ "$cur" = "$prev" ] && [ "$(stat -c %s "$OUT/.menu-probe.ppm" 2>/dev/null || echo 0)" -gt 20000 ]; then
+    if frame_ok "$OUT/.menu-probe.ppm"; then
       return 0
     fi
     prev="$cur"
