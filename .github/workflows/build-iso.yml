@@ -328,23 +328,44 @@ jobs:
         if: always()
         run: |
           set -uo pipefail
+          echo "::notice::audit cwd: $(pwd)"
           root=""
-          for d in binary/chroot chroot; do
-            [ -d "$d/usr" ] && root="$d" && break
+          for d in binary/chroot chroot live-build/binary/chroot live-build/chroot; do
+            if [ -d "$d/usr" ]; then root="$d"; break; fi
           done
           if [ -z "$root" ]; then
-            echo "::warning::branding audit: no built chroot on disk, nothing to read"
+            echo "::warning::no built chroot on disk — falling back to the ISO's squashfs"
+            ISO=$(ls output/*.iso 2>/dev/null | head -1 || true)
+            if [ -n "$ISO" ] && command -v isoinfo >/dev/null 2>&1; then
+              isoinfo -i "$ISO" -R -x /live/filesystem.squashfs > /tmp/fs.squashfs 2>/dev/null || true
+              if [ -s /tmp/fs.squashfs ]; then
+                command -v unsquashfs >/dev/null 2>&1 || { apt-get update -qq >/dev/null 2>&1 || true; apt-get install -y --no-install-recommends squashfs-tools >/dev/null 2>&1 || true; }
+                unsquashfs -ll /tmp/fs.squashfs > /tmp/fs.list 2>/dev/null || true
+                echo "::notice::squashfs files: $(wc -l < /tmp/fs.list)"
+                k=$(grep -ci 'kali' /tmp/fs.list || true)
+                echo "::notice::paths with kali in the image: $k"
+                grep -i 'kali' /tmp/fs.list | head -8 | while read -r line; do
+                  echo "::warning::kali path: $(printf '%s' "$line" | awk '{print $NF}' | cut -c1-110)"
+                done
+                for rc in etc/xdg/xfce4/panel/whiskermenu-1.rc etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml; do
+                  unsquashfs -cat /tmp/fs.squashfs "$rc" 2>/dev/null | grep -o 'button-icon[^ ]*' | head -1 | sed "s|^|::notice::$rc: |" || true
+                done
+                grep -i 'whiskermenu.*\.rc$' /tmp/fs.list | head -3 | while read -r line; do
+                  f=$(printf '%s' "$line" | awk '{print $NF}' | sed 's|^/||')
+                  v=$(unsquashfs -cat /tmp/fs.squashfs "$f" 2>/dev/null | grep -o '^button-icon=.*' | head -1 || true)
+                  echo "::notice::$f -> ${v:-no button-icon}"
+                done
+              fi
+            fi
             exit 0
           fi
-          echo "::notice::branding audit root: $root"
+          echo "::notice::audit root: $root"
           logo="$root/usr/share/pixmaps/deeplinux.png"
           if [ -f "$logo" ]; then
             echo "::notice::logo present: $(md5sum "$logo" | cut -d' ' -f1) $(stat -c%s "$logo") bytes"
           else
             echo "::warning::logo MISSING at usr/share/pixmaps/deeplinux.png"
           fi
-          # اسم أيقونة زرار القائمة بيتقرا من ملف بلجن القائمة (whiskermenu-N.rc)
-          # مش من xfce4-panel.xml — بنطلّع كل ملف فيه button-icon وقيمته.
           hits=$(grep -rl 'button-icon' "$root/etc/xdg" "$root/usr/share/kali-themes" "$root/etc/skel" 2>/dev/null | head -6 || true)
           if [ -n "$hits" ]; then
             for f in $hits; do
