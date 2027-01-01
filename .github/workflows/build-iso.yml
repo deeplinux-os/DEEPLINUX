@@ -721,7 +721,10 @@ jobs:
           ls -lh "$ISO"
           # من غير || true: لو التسطيب الحقيقي فشل، الوظيفة تفشل
           set +e
-          tools/install_test.sh "$ISO" /tmp/install-shots 2>&1 | tee /tmp/install.log
+          # قرص 20GB: مثبّتنا بيرفض أي قرص أقل من 15GiB (welcome.conf)،
+          # وكان الاختبار بيستخدم 14GB فالمثبّت كان بيقول
+          # "There is not enough drive space" ويقف على أول صفحة.
+          tools/install_test.sh "$ISO" /tmp/install-shots 20G 2>&1 | tee /tmp/install.log
           rc=${PIPESTATUS[0]}
           set -e
           # ملاحظة: مابنخرجش هنا. لو خرجنا، تحويل الصور والنشر اللي تحت مايتنفذوش
