@@ -215,22 +215,47 @@ drive() {  # $1 = اسم اللقطة، $2 = وصف
   prev_hash="$h"
 }
 
+# advance: Enter، ولو الصفحة ماغيّرتش بنجرب Tab ثم Enter (زرار Next مش دايماً
+# هو الافتراضي). كده الخطوة مش بتعلق على صفحة واحدة وبنشوفها في اللقطة.
+page_changed_since() {  # $1 = لقطة سابقة
+  send "screendump $OUT/.page-now.ppm" >/dev/null 2>&1; sleep 1
+  [ "$(md5sum "$OUT/.page-now.ppm" 2>/dev/null | cut -d' ' -f1)" != \
+    "$(md5sum "$OUT/$1.ppm" 2>/dev/null | cut -d' ' -f1)" ]
+}
+
+advance() {  # $1 = اسم اللقطة، $2 = وصف
+  local name="$1" what="$2" before after
+  send "screendump $OUT/.adv-before.ppm" >/dev/null 2>&1; sleep 1
+  before=$(md5sum "$OUT/.adv-before.ppm" 2>/dev/null | cut -d' ' -f1)
+  key ret 2
+  send "screendump $OUT/.adv-after.ppm" >/dev/null 2>&1; sleep 1
+  after=$(md5sum "$OUT/.adv-after.ppm" 2>/dev/null | cut -d' ' -f1)
+  if [ "$before" = "$after" ]; then
+    echo "::notice::خطوة $what: Enter ماعملش حاجة — بنجرب Tab ثم Enter"
+    key tab 1; key ret 2
+  fi
+  drive "$name" "$what"
+}
+
 # 1) welcome
-key ret 3
-drive step-01-welcome "welcome → next"
+advance step-01-welcome "welcome → next"
 # 2) locale
-key ret 3
-drive step-02-locale "locale → next"
+advance step-02-locale "locale → next"
 # 3) keyboard
-key ret 3
-drive step-03-keyboard "keyboard → next"
+advance step-03-keyboard "keyboard → next"
 # 4) license: Tab للـcheckbox، مسافة، بعدها Next
 key tab 1; key space 1; key tab 1; key ret 3
 drive step-04-license "license"
-# 5) partition: مفيش اختيار مبدئي، فأول سهم بينزل على "امسح القرص"، وبعدها
-# Next بيفتح تأكيد المسح — بنأكده بـEnter تاني.
-key down 1; key ret 2
+# 5) partition: بنشوف الصفحة الأول قبل أي ضغطة. لو فيه اختيار متحدد بالفعل،
+# Enter بيكمّل؛ لو مفيش، Down بينزل على "امسح القرص".
+drive step-05-partition "partition: as it opens"
+key ret 2
+if ! page_changed_since step-05-partition; then
+  echo "::notice::صفحة القرص ماعملتش حاجة بـEnter — بننزل على اختيار المسح"
+  key down 1; key ret 2
+fi
 drive step-05a-partition "partition: erase disk"
+# تأكيد المسح (نافذة تحذير) — Enter
 key ret 3
 drive step-05b-partition "partition: confirm"
 # 6) users: الاسم، المستخدم، كلمة السر، التأكيد
