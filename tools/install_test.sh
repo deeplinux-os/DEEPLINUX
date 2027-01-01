@@ -91,7 +91,9 @@ echo "== 1) قائمة الإقلاع: اختيار Install"
 # وبعدها بننزل لمدخل Install.
 sleep 3
 shot 01-grub
-for _ in 1 2 3 4; do key Down 0.7; done
+# المداخل: live, failsafe, forensic, persistence, encrypted-persistence، وبعدهم
+# Install. فبننزل خمس مرات.
+for _ in 1 2 3 4 5; do key Down 0.7; done
 shot 02-grub-install
 key ret 1
 
@@ -171,17 +173,16 @@ echo "== 2c) تنظيف أي نافذة تحذير قبل ما نبدأ"
 for _ in 1 2 3; do key esc 1; done
 shot 04b-clean
 
-echo "== 3) طرفية من أيقونة البانل، وبعدها المثبّت من سطر أوامر"
-# الطريق الأضمن: نفتح طرفية بالماوس من البانل (مش اختصار ممكن يكون مش مربوط)،
-# وبعدها نشغّل المثبّت من سطر أوامر — مفيش نوافذ بتسرق التركيز في النص.
-mouse_to 167 18
-mouse_click
-sleep 8
-shot 05-terminal-open
-type_text "sudo calamares -d"
-key ret 5
+echo "== 3) المثبّت بيفتح لوحده (مدخل Install) — بنكتب كلمة السر في polkit"
+# مدخل Install بيبعت deeplinux.installer=1، والصورة فيها autostart بيشغّل
+# pkexec calamares. فمحتاجين بس نكتب كلمة السر في نافذة polkit.
+sleep 5
+shot 05-polkit
+for ch in d e e p l i n u x; do send "sendkey $ch"; sleep 0.25; done
+sleep 1
+send "sendkey ret"
 sleep 30
-shot 06-installer-launch
+shot 06-installer-1
 
 echo "== 4) المثبّت: لقطات أولى — هل فتح؟"
 for i in 1 2 3; do
