@@ -89,10 +89,28 @@ trap 'alive && kill "$(cat "$PIDF")" 2>/dev/null' EXIT
 echo "== 1) قائمة الإقلاع: اختيار Install"
 # مفيش Esc (بيرجّع لـ"boot:" على مسار isolinux). أي ضغطة سهم بتوقف العدّاد،
 # وبعدها بننزل لمدخل Install.
-sleep 3
+# القائمة بتظهر بعد ثواني من إقلاع الـBIOS. لو ضغطنا قبل ما تظهر، الضغطات
+# بتروح للفراغ وEnter بيقلع المدخل الافتراضي (live) — وده اللي كان بيحصل:
+# الجلسة الحية بتفتح، المثبّت مايفتحش، والقرص يفضل فاضي.
+wait_for_menu() {
+  local i prev="" cur
+  for i in $(seq 1 40); do
+    alive || return 1
+    send "screendump $OUT/.menu-probe.ppm" >/dev/null 2>&1; sleep 2
+    cur=$(md5sum "$OUT/.menu-probe.ppm" 2>/dev/null | cut -d' ' -f1)
+    if [ -n "$prev" ] && [ "$cur" = "$prev" ] && frame_ok "$OUT/.menu-probe.ppm"; then
+      echo "   القائمة ثابتة على الشاشة بعد $((i*2)) ثانية"
+      return 0
+    fi
+    prev="$cur"
+    sleep 2
+  done
+  return 1
+}
+wait_for_menu || echo "::warning::قائمة الإقلاع ماظهرتش في الوقت المتوقع"
 shot 01-grub
-# المداخل: live, failsafe, forensic, persistence, encrypted-persistence، وبعدهم
-# Install. فبننزل خمس مرات.
+# المداخل: live, failsafe, forensic, persistence, encrypted-persistence, Install
+# (اتأكدنا من الترتيب من الـannotations بتاعة البناء: boot entry 6 = Install)
 for _ in 1 2 3 4 5; do key Down 0.7; done
 shot 02-grub-install
 key ret 1

@@ -35,15 +35,33 @@ key()  { send "sendkey $1"; sleep "${2:-0.5}"; }
 alive() { [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; }
 waitfor() { local n="$1"; while [ "$n" -gt 0 ]; do alive || { echo "  !! الجهاز وقف"; return 1; }; sleep 10; n=$((n-10)); done; }
 
+wait_for_menu() {
+  local i prev="" cur
+  for i in $(seq 1 40); do
+    alive || return 1
+    send "screendump $OUT/.menu-probe.ppm" >/dev/null 2>&1; sleep 2
+    cur=$(md5sum "$OUT/.menu-probe.ppm" 2>/dev/null | cut -d' ' -f1)
+    if [ -n "$prev" ] && [ "$cur" = "$prev" ] && [ "$(stat -c %s "$OUT/.menu-probe.ppm" 2>/dev/null || echo 0)" -gt 20000 ]; then
+      return 0
+    fi
+    prev="$cur"
+    sleep 2
+  done
+  return 1
+}
+
 echo "== 1) القائمة بتظهر لوحدها ٥ ثواني"
 # مفيش Esc هنا: على مسار isolinux أي ضغطة بتوقف العدّاد، وEsc بيرجّع لـ"boot:"
 # والجهاز ما بيقلعش خالص — ده اللي كان بيخلّي الاختبار يفشل.
 sleep 3
 shot 01-grub-menu
 
-echo "== 2) اختيار Install DEEPLINUX OS (خامس إدخال) وبدء الإقلاع"
-for _ in 1 2 3 4; do key Down 0.7; done
-shot 02-grub-install-selected
+echo "== 2) الإقلاع من المدخل الافتراضي (live)"
+# الاختبار ده عن الإقلاع مش عن التسطيب: بنسيب القائمة تقلع لوحدها. قبل كده
+# كنا بنضغط أسهم قبل ما القائمة تظهر أصلاً، فالضغطات كانت بتروح للفراغ
+# والنتيجة كانت نفسها — نجاح بالحظ.
+wait_for_menu || echo "::warning::قائمة الإقلاع ماظهرتش — بنكمل بالافتراضي"
+shot 02-grub-default-selected
 key ret 1
 
 echo "== 3) شاشة الإقلاع"
