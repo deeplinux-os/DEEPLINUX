@@ -127,22 +127,11 @@ PYEOF
 }
 
 wait_for_menu() {
-  local i prev="" cur
-  for i in $(seq 1 40); do
-    alive || return 1
-    # أي ضغطة بتصفّر عدّاد القائمة (5 ثواني)، فبنبعت Down+Up (صافي صفر) كل دورة
-    # عشان القائمة ما تقلعش لوحدها وإحنا بنستنى.
-    send "sendkey Down"; sleep 0.2; send "sendkey Up"; sleep 0.2
-    send "screendump $OUT/.menu-probe.ppm" >/dev/null 2>&1; sleep 2
-    cur=$(md5sum "$OUT/.menu-probe.ppm" 2>/dev/null | cut -d' ' -f1)
-    if frame_ok "$OUT/.menu-probe.ppm"; then
-      echo "   القائمة ظهرت بعد $((i*2)) ثانية"
-      return 0
-    fi
-    prev="$cur"
-    sleep 2
-  done
-  return 1
+  # screendump بيرجّع شاشة سودة على قائمة isolinux/vesamenu (مش زي GRUB)،
+  # فالفحص بالصورة مستحيل هنا. القائمة دلوقتي 15 ثانية، فبنستنى 12 ثانية
+  # وبعدها بنضغط — مضمون إننا على القائمة.
+  sleep 12
+  return 0
 }
 wait_for_menu || echo "::warning::قائمة الإقلاع ماظهرتش في الوقت المتوقع"
 shot 01-grub
@@ -264,6 +253,11 @@ if [ "${SERIAL:-0}" = 1 ] && ! window_open_hint 04b-clean.ppm; then
   ser "sudo -S /usr/bin/calamares -d > /tmp/calamares.log 2>&1 &"; sleep 3
   ser "deeplinux"; sleep 25
   echo "::warning::المثبّت اتشغّل من السيريال مش من pkexec"
+  # بنقرا لوج كالاماريس نفسه: ده اللي بيقول ليه المثبّت مافتحش/وقف.
+  ser "tail -12 /tmp/calamares.log > /tmp/cal_tail.txt 2>&1; cat /tmp/cal_tail.txt"; sleep 6
+  echo "::error::calamares log: $(tail -c 1200 "$LOG" | tr -d '\r' | tr '\n' ' ' | cut -c1-500)"
+  ser "DISPLAY=:0 wmctrl -l > /tmp/wl.txt 2>&1; cat /tmp/wl.txt"; sleep 5
+  echo "::error::windows: $(tail -c 800 "$LOG" | tr -d '\r' | tr '\n' ' ' | cut -c1-400)"
   shot 06b-installer-serial
 fi
 
