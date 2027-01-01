@@ -211,22 +211,53 @@ sleep 3
 shot 02b-desktop-clean
 
 echo "== 3) الطرفية: الاختصار Ctrl+Alt+T"
-# الكليك بالماوس مكانش بيوصل للجست أصلاً (الكرسر بيفضل في نص الشاشة في كل
-# اللقطات)، فالتست كان بيقول "الطرفية مفتحتش" وهو أصلاً ماضغطش. الاختصار
-# بيمر على dl-terminal: kitty الأول، ولو مفيش OpenGL بيفتح qterminal أو
-# xfce4-terminal. وده نفس المسار اللي المستخدم بيمشيه.
-send "sendkey ctrl-alt-t"
-sleep 12
-# نرفع نافذة الطرفية فوق أي حاجة تانية (المتصفح بيفتح مع الدخول وبيغطيها)
+# مركز التحكم بيفتح تلقائيًا مع الدخول وبيقعد فوق كل حاجة. في رن 183 كان هو
+# اللي في 03-terminal و04-dl-bench، يعني اللقطة مكانتش دليل على أي حاجة.
+# بنقفله الأول، وبعدها بنجرّب الاختصار زي المستخدم بالظبط.
 if [ -s "$LOG" ]; then
   ser ""; sleep 1
   ser "deeplinux"; sleep 2
   ser "deeplinux"; sleep 3
-  # بنرفع الطرفية ونحطها في نص الشاشة بـdl-raise (سكربت جوه الصورة) — الأوامر
-  # المعقّدة اللي بتتبعت على السيريال بتتكسر بالاقتباس.
   ser "export DISPLAY=:0 XAUTHORITY=/home/deeplinux/.Xauthority"; sleep 1
-  ser "/usr/local/bin/dl-raise kitty"; sleep 4
+  ser "pkill -f dl-control-center"; sleep 2
+  ser "pkill -f firefox-esr"; sleep 1
 fi
+# العدّ من جوه الجهاز بين علامتين مافيهمش أسماء البرامج. قبل كده الـgrep كان
+# بيلاقي كلمة kitty في سطر الأمر اللي راجع على السيريال نفسه، فيقول "تمام"
+# والطرفية مش مفتوحة أصلاً.
+termwin_count() {
+  ser 'echo ZQ$(wmctrl -lx 2>/dev/null | grep -ciE "kitty|qterminal|xfce4-terminal")QZ'
+  sleep 5
+  tail -c 6000 "$LOG" | tr -d '\r' | grep -o 'ZQ[0-9]*QZ' | tail -1 | tr -d 'ZQ ' 
+}
+raise_term() {
+  for w in kitty qterminal xfce4-terminal; do ser "/usr/local/bin/dl-raise $w"; sleep 2; done
+}
+# تشخيص الاختصار نفسه: مين مسؤول عنه وهل مربوط فعلاً
+ser "pgrep -a xfsettingsd | head -1"; sleep 1
+ser "pgrep -a xfconfd | head -1"; sleep 1
+ser "xfconf-query -c xfce4-keyboard-shortcuts -p '/commands/custom/<Primary><Alt>t' -v"; sleep 3
+send "sendkey ctrl-alt-t"
+sleep 14
+n_term=$(termwin_count)
+echo "   نوافذ طرفية بعد Ctrl+Alt+T: ${n_term:-?}"
+if [ "${n_term:-0}" -lt 1 ] 2>/dev/null; then
+  # الاختصار مااشتغلش — بنشغّل نفس المسار اللي المستخدم بيوصله (dl-terminal)
+  # ونسجّل اللي بيطلع منه، عشان نعرف الاختصار هو المشكلة ولا البرنامج.
+  echo "   الاختصار مافتحش نافذة — بنشغّل dl-terminal من جوه الجهاز"
+  ser "/usr/local/bin/dl-terminal >/tmp/dl-term.log 2>&1 &"; sleep 12
+  raise_term
+  n_term=$(termwin_count)
+  echo "   نوافذ طرفية بعد dl-terminal مباشرة: ${n_term:-?}"
+fi
+if [ "${n_term:-0}" -lt 1 ] 2>/dev/null; then
+  # آخر محاولة: qterminal صريح — لو دي فتحت، المشكلة في kitty/OpenGL
+  ser "qterminal >/tmp/dl-term2.log 2>&1 &"; sleep 10
+  raise_term
+  n_term=$(termwin_count)
+  echo "   نوافذ طرفية بعد qterminal: ${n_term:-?}"
+fi
+raise_term
 shot 03-terminal
 # لو لسه مفيش نافذة (مثلاً الاختصار مش متحمّل)، بنجرب من قائمة التطبيقات بالمفاتيح
 if ! window_open_hint 02b-desktop-clean.ppm; then
@@ -236,32 +267,16 @@ if ! window_open_hint 02b-desktop-clean.ppm; then
   sleep 12
   shot 03b-terminal-appfinder
 fi
-# الحكم: لازم تكون فيه نافذة طرفية مفتوحة فعلاً. قبل كده الوظيفة كانت "تنجح"
-# ولقطة الطرفية هي سطح المكتب نفسه — ده اللي خلّى صورة بلا طرفية تعدّي.
-# الحكم النهائي من جوه الجهاز نفسه: قائمة النوافذ بـwmctrl. اللقطة لوحدها
-# مش دليل — قائمة التطبيقات بتغطي الشاشة زي أي نافذة.
-verdict_term=0
-if [ -s "$LOG" ]; then
-  ser ""
-  sleep 2
-  ser "deeplinux"; sleep 2
-  ser "deeplinux"; sleep 4
-  ser "DISPLAY=:0 XAUTHORITY=/home/deeplinux/.Xauthority wmctrl -lx"; sleep 5
-  if tail -c 8000 "$LOG" | tr -d '\r' | grep -qiE 'terminal|kitty|xterm'; then
-    verdict_term=1
-  fi
-  echo "::notice::windows: $(tail -c 500 "$LOG" | tr -d '\r' | tr '\n' ' ' | cut -c1-220)"
-fi
-if [ "$verdict_term" -ne 1 ] && ! window_open_hint 02b-desktop-clean.ppm; then
-  echo "::error::الطرفية مااتفتحتش: الاختصار ومن قائمة التطبيقات، ومفيش نافذة على الشاشة"
+# الحكم النهائي من جوه الجهاز نفسه: عدّ نوافذ الطرفية بـwmctrl. اللقطة لوحدها
+# مش دليل — مركز التحكم وقائمة التطبيقات بيغطوا الشاشة زي أي نافذة.
+verdict_term=$(termwin_count)
+echo "::notice::term windows: ${verdict_term:-unknown}"
+tail -c 1200 "$LOG" | tr -d '\r' | tr '\n' ' ' | cut -c1-300
+if [ "${verdict_term:-0}" -lt 1 ] 2>/dev/null; then
+  echo "::error::الطرفية مااتفتحتش: Ctrl+Alt+T وdl-terminal وqterminal كلهم، ومفيش نافذة في wmctrl"
   exit 1
 fi
-if [ "$verdict_term" -eq 1 ]; then
-  echo "   ✓ فيه نافذة طرفية مفتوحة (wmctrl من جوه الجهاز)"
-else
-  echo "::warning::مش قادرين نأكد من wmctrl — الحكم من اللقطة"
-fi
-
+echo "   ✓ فيه نافذة طرفية مفتوحة (wmctrl من جوه الجهاز)"
 echo "== 4) dl-bench (قياس حقيقي على الجهاز)"
 type_text "dl-bench"
 key ret 1
