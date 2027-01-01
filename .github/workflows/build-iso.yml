@@ -270,6 +270,18 @@ jobs:
           echo "--- isolinux.cfg ---"; head -20 "$work/isolinux.cfg" || true
           # الـannotations بتتقري من غير توكن، فبنطلّع محتوى ملف الإقلاع نفسه
           isoinfo -i "$ISO" -R -x /isolinux/menu.cfg > "$work/menu.cfg" 2>/dev/null || true
+          # قائمة الإقلاع الحقيقية: بنطلّع كل المداخل بترتيبها، عشان الاختبارات
+          # تعرف رقم أي مدخل بدل ما تخمّن عدد ضغطات السهم.
+          isoinfo -i "$ISO" -R -x /isolinux/live.cfg > "$work/live.cfg" 2>/dev/null || true
+          if [ -s "$work/live.cfg" ]; then
+            n=0
+            while IFS= read -r l; do
+              case "$l" in
+                *"menu label"*) n=$((n+1)); [ "$n" -le 8 ] && echo "::notice::boot entry $n: $(printf '%s' "$l" | sed 's/^[[:space:]]*//' | cut -c1-80)" ;;
+              esac
+            done < "$work/live.cfg"
+            echo "::notice::boot entries in live.cfg: $n"
+          fi
           for line in $(head -8 "$work/isolinux.cfg" 2>/dev/null | cut -c1-120); do
             echo "::warning::isolinux.cfg: $line"
           done
