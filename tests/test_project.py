@@ -1175,6 +1175,9 @@ class TerminalShowpieceTest(Prepared):
         self.assertTrue(body.startswith("#!/bin/sh"))
         self.assertIn("kitty", body)
         self.assertIn("kill -0", body)
+        # الفحص لازم يسأل "في نافذة ظهرت؟" مش "العملية عايشة؟" — العملية
+        # المعلّقة عايشة برضه، وساعتها الاختصار بيبقى شكله ميت.
+        self.assertIn("wmctrl -l", body)
         self.assertIn("exec \"$term\"", body)
         wrap = os.path.join(CHROOT, "usr/local/bin/deeplinux-terminal")
         self.assertTrue(os.path.exists(wrap), wrap)
