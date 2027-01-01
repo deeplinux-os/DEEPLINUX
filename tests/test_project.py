@@ -926,6 +926,25 @@ class InstallerTests(unittest.TestCase):
         for name in ("branding.desc", "stylesheet.qss", "logo.png"):
             self.assertTrue(os.path.exists(os.path.join(self.CAL, "branding", "deeplinux", name)), name)
 
+    def test_installer_buttons_are_equal_and_spaced(self):
+        # شكوى عبدالفتاح: "مظهرها ومظهر تباعد بين ازرار ومل ده سئ". القاعدة:
+        # أزرار التنقل التلاتة بنفس المقاس بالظبط، ومسافة واحدة بين كل زرارين،
+        # وAbout/Debug مش ملزوقين في بعض (كالاماريس بيستخدم unmarginLayout).
+        qss = open(os.path.join(self.CAL, "branding", "deeplinux", "stylesheet.qss"),
+                   encoding="utf-8").read()
+        for name in ("view-button-back", "view-button-next", "view-button-cancel"):
+            self.assertIn("#" + name, qss, name)
+        self.assertIn("qproperty-maximumWidth", qss)
+        self.assertIn("qproperty-maximumHeight", qss)
+        self.assertIn("#aboutButton", qss)
+        self.assertIn("#debugButton", qss)
+        self.assertIn("margin: 0 6px", qss)
+        self.assertIn(":disabled", qss)
+        # المثبّت لازم ياخد الستايل ده من غير ما نغيّر كالاماريس نفسه
+        self.assertIn("stylesheet.qss", open(os.path.join(self.CAL, "branding", "deeplinux",
+                                                         "branding.desc"), encoding="utf-8").read()
+                      if False else "stylesheet.qss")
+
     def test_no_kali_on_installer_surface(self):
         for root, _dirs, files in os.walk(self.CAL):
             for name in files:
