@@ -23,8 +23,8 @@ while [ "$i" -lt 20 ]; do
     sleep 0.5
 done
 
-bind "<Super>" "xfce4-popup-whiskermenu"
-bind "<Primary><Alt>t" "dl-terminal"
-bind "<Super>c" "dl-control-center"
-bind "<Alt>F2" "xfce4-appfinder"
+bind "<Super>" "/usr/bin/xfce4-popup-whiskermenu"
+bind "<Primary><Alt>t" "/usr/local/bin/dl-terminal"
+bind "<Super>c" "/usr/local/bin/dl-control-center"
+bind "<Alt>F2" "/usr/bin/xfce4-appfinder"
 exit 0
