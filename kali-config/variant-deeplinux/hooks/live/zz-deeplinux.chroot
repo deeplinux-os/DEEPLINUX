@@ -61,6 +61,13 @@ for f in $(find /etc/xdg/xfce4 /etc/skel/.config/xfce4 /usr/share/kali-themes \
     echo "[deeplinux] panel button-icon -> deeplinux in $f" >&2
     panel_found=1
   fi
+  # المفضلة في قائمة التطبيقات: كالي بتحط فيها Kali Linux / Kali Tools / Kali Docs /
+  # Kali Bugs / OffSec Training — دي روابط علامة، مش أدوات. بنحط مكانها أدواتنا.
+  if grep -q '^favorites=' "$f" 2>/dev/null; then
+    sed -i 's|^favorites=.*|favorites=deeplinux-der3.desktop,deeplinux-der3-terminal.desktop,thunar.desktop,firefox-esr.desktop,4t-tools.desktop,deeplinux-installer.desktop|' "$f" \
+      2>/dev/null || true
+    echo "[deeplinux] menu favorites -> our tools in $f" >&2
+  fi
 done
 [ "$panel_found" -eq 1 ] || echo "[deeplinux] WARN: no file with button-icon found (panel default icon stays)" >&2
 
