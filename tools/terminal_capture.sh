@@ -222,12 +222,10 @@ if [ -s "$LOG" ]; then
   ser ""; sleep 1
   ser "deeplinux"; sleep 2
   ser "deeplinux"; sleep 3
-  # بنجيب id النافذة ونحطها في نص الشاشة بحجم واضح، وبعدها نرفعها — wmctrl -a
-  # بالاسم لوحده مابيرفعهاش لو كانت على مساحة عمل تانية أو مصغّرة.
-  ser "export DISPLAY=:0 XAUTHORITY=/home/deeplinux/.Xauthority"
-  sleep 1
-  ser "id=\$(wmctrl -l | grep -i kitty | awk '{print \$1}' | head -1); [ -n \"\$id\" ] && wmctrl -i -r \$id -e 0,40,60,900,560; [ -n \"\$id\" ] && wmctrl -i -a \$id; echo RAISED=\$id"
-  sleep 4
+  # بنرفع الطرفية ونحطها في نص الشاشة بـdl-raise (سكربت جوه الصورة) — الأوامر
+  # المعقّدة اللي بتتبعت على السيريال بتتكسر بالاقتباس.
+  ser "export DISPLAY=:0 XAUTHORITY=/home/deeplinux/.Xauthority"; sleep 1
+  ser "/usr/local/bin/dl-raise kitty"; sleep 4
 fi
 shot 03-terminal
 # لو لسه مفيش نافذة (مثلاً الاختصار مش متحمّل)، بنجرب من قائمة التطبيقات بالمفاتيح

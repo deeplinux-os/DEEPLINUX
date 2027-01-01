@@ -1,0 +1,16 @@
+#!/bin/sh
+# DEEPLINUX — يرفع نافذة بالاسم ويحطها في نص الشاشة.
+#   dl-raise kitty
+# بنستخدمه في الاختبارات (نرفع الطرفية فوق المتصفح قبل التصوير) ومفيد للمستخدم
+# كمان لو نافذة ضاعت ورا نوافذ تانية.
+set -u
+name="${1:-kitty}"
+id=$(wmctrl -l | awk -v n="$name" 'index($0, n) { print $1; exit }')
+if [ -z "$id" ]; then
+    echo "dl-raise: مفيش نافذة اسمها $name" >&2
+    exit 1
+fi
+wmctrl -i -r "$id" -e 0,60,80,900,560 2>/dev/null || true
+wmctrl -i -r "$id" -b add,above 2>/dev/null || true
+wmctrl -i -a "$id" 2>/dev/null || true
+echo "dl-raise: $name $id"
