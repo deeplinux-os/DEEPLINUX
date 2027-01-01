@@ -295,18 +295,44 @@ drive() {  # $1 = اسم اللقطة، $2 = وصف
 # هو الافتراضي). كده الخطوة مش بتعلق على صفحة واحدة وبنشوفها في اللقطة.
 page_changed_since() {  # $1 = لقطة سابقة
   send "screendump $OUT/.page-now.ppm" >/dev/null 2>&1; sleep 1
-  [ "$(md5sum "$OUT/.page-now.ppm" 2>/dev/null | cut -d' ' -f1)" != \
-    "$(md5sum "$OUT/$1.ppm" 2>/dev/null | cut -d' ' -f1)" ]
+  ! screen_same "$OUT/$1.ppm" "$OUT/.page-now.ppm"
+}
+
+screen_same() {  # $1,$2 = لقطتين PPM — نفس الشيء لو وسط الشاشة متطابق
+  python3 - "$1" "$2" <<'PYEOF'
+import sys
+def load(p):
+    d = open(p, 'rb').read()
+    parts = d.split(b'\n', 3)
+    w, h = map(int, parts[1].split())
+    return w, h, parts[3]
+try:
+    w1, h1, a = load(sys.argv[1]); w2, h2, b = load(sys.argv[2])
+except Exception:
+    sys.exit(1)
+if (w1, h1) != (w2, h2):
+    sys.exit(1)
+x0, x1 = int(w1*0.15), int(w1*0.85)
+y0, y1 = int(h1*0.12), int(h1*0.95)
+diff = tot = 0
+for y in range(y0, y1, 4):
+    for x in range(x0, x1, 4):
+        i = 3*(y*w1 + x)
+        if abs(a[i]-b[i]) + abs(a[i+1]-b[i+1]) + abs(a[i+2]-b[i+2]) > 40:
+            diff += 1
+        tot += 1
+sys.exit(0 if tot and diff / tot < 0.01 else 1)
+PYEOF
 }
 
 advance() {  # $1 = اسم اللقطة، $2 = وصف
   local name="$1" what="$2" before after
   send "screendump $OUT/.adv-before.ppm" >/dev/null 2>&1; sleep 1
-  before=$(md5sum "$OUT/.adv-before.ppm" 2>/dev/null | cut -d' ' -f1)
   key ret 2
   send "screendump $OUT/.adv-after.ppm" >/dev/null 2>&1; sleep 1
-  after=$(md5sum "$OUT/.adv-after.ppm" 2>/dev/null | cut -d' ' -f1)
-  if [ "$before" = "$after" ]; then
+  # المقارنة بوسط الشاشة: الساعة في البانل بتتغيّر كل دقيقة، فمقارنة md5
+  # كانت بتقول "الشاشة اتغيّرت" دايمًا والـfallback (Tab) ماكانش بيشتغل أبدًا.
+  if screen_same "$OUT/.adv-before.ppm" "$OUT/.adv-after.ppm"; then
     echo "   خطوة $what: Enter ماعملش حاجة — بنجرب Tab ثم Enter"
     key tab 1; key ret 2
   fi
