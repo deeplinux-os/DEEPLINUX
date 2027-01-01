@@ -163,14 +163,53 @@ if [ "$reached" -ne 1 ]; then
   exit 1
 fi
 
-echo "== 3) الطرفية: كليك على أيقونة الطرفية في البانل"
-# الاختصار Ctrl+Alt+T ماكانش بيفتح حاجة (kitty محتاجة OpenGL)، فبنستخدم نفس
-# مسار المستخدم: كليك على أيقونة الطرفية في البانل.
-send "mouse_move -2000 -2000"; sleep 0.4
-send "mouse_move 167 18"; sleep 0.6
-send "mouse_button 1"; sleep 0.1; send "mouse_button 0"
-sleep 8
+# هل في نافذة اتفتحت؟ بنقارن وسط الشاشة دلوقتي بسطح المكتب اللي اتلقط قبلها.
+# (الخلفية عندنا غامقة أصلاً، فقياس "نسبة السواد" كان هيقول أي كلام.)
+window_open_hint() {
+  send "screendump $OUT/.term-probe.ppm" >/dev/null 2>&1 || return 1
+  python3 - "$OUT/02-desktop.ppm" "$OUT/.term-probe.ppm" <<'PYEOF'
+import sys
+def load(p):
+    d = open(p, 'rb').read()
+    parts = d.split(b'\n', 3)
+    w, h = map(int, parts[1].split())
+    return w, h, parts[3]
+try:
+    w1, h1, a = load(sys.argv[1])
+    w2, h2, b = load(sys.argv[2])
+except Exception:
+    sys.exit(1)
+if (w1, h1) != (w2, h2):
+    sys.exit(0)
+x0, x1 = int(w1 * 0.2), int(w1 * 0.8)
+y0, y1 = int(h1 * 0.2), int(h1 * 0.8)
+diff = tot = 0
+for y in range(y0, y1, 4):
+    for x in range(x0, x1, 4):
+        i = 3 * (y * w1 + x)
+        if abs(a[i] - b[i]) + abs(a[i+1] - b[i+1]) + abs(a[i+2] - b[i+2]) > 60:
+            diff += 1
+        tot += 1
+sys.exit(0 if tot and diff / tot > 0.05 else 1)
+PYEOF
+}
+
+echo "== 3) الطرفية: الاختصار Ctrl+Alt+T"
+# الكليك بالماوس مكانش بيوصل للجست أصلاً (الكرسر بيفضل في نص الشاشة في كل
+# اللقطات)، فالتست كان بيقول "الطرفية مفتحتش" وهو أصلاً ماضغطش. الاختصار
+# بيمر على dl-terminal: kitty الأول، ولو مفيش OpenGL بيفتح qterminal أو
+# xfce4-terminal. وده نفس المسار اللي المستخدم بيمشيه.
+send "sendkey ctrl-alt-t"
+sleep 12
 shot 03-terminal
+# لو لسه مفيش نافذة (مثلاً الاختصار مش متحمّل)، بنجرب من قائمة التطبيقات بالمفاتيح
+if ! window_open_hint; then
+  echo "   الاختصار ما فتحش نافذة — بنجرب من قائمة التطبيقات"
+  send "sendkey alt-f2"; sleep 3
+  type_text "x-terminal-emulator"; key ret 1
+  sleep 12
+  shot 03b-terminal-appfinder
+fi
 
 echo "== 4) dl-bench (قياس حقيقي على الجهاز)"
 type_text "dl-bench"
