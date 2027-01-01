@@ -250,12 +250,15 @@ shot 06-installer-1
 if [ "${SERIAL:-0}" = 1 ] && ! window_open_hint 04b-clean.ppm; then
   echo "   المثبّت مافتحش من pkexec — بنشغّله من السيريال"
   ser "export DISPLAY=:0 XAUTHORITY=/home/deeplinux/.Xauthority"; sleep 2
+  ser "DISPLAY=:0 xhost +SI:localuser:root >/dev/null 2>&1; echo XHOST-DONE"; sleep 2
   ser "sudo -S /usr/bin/calamares -d > /tmp/calamares.log 2>&1 &"; sleep 3
   ser "deeplinux"; sleep 25
   echo "::warning::المثبّت اتشغّل من السيريال مش من pkexec"
-  # بنقرا لوج كالاماريس نفسه: ده اللي بيقول ليه المثبّت مافتحش/وقف.
-  ser "tail -12 /tmp/calamares.log > /tmp/cal_tail.txt 2>&1; cat /tmp/cal_tail.txt"; sleep 6
-  echo "::error::calamares log: $(tail -c 1200 "$LOG" | tr -d '\r' | tr '\n' ' ' | cut -c1-500)"
+  # أخطاء كالاماريس نفسها: أول حاجة بنبص عليها.
+  ser "grep -iE 'error|critical|fatal|not |cannot|could not|missing' /tmp/calamares.log | tail -8 > /tmp/calerr.txt; cat /tmp/calerr.txt"; sleep 6
+  echo "::error::calamares errors: $(tail -c 1500 "$LOG" | tr -d '\r' | tr '\n' ' ' | cut -c1-700)"
+  ser "wc -l < /tmp/calamares.log; tail -4 /tmp/calamares.log"; sleep 5
+  echo "::error::calamares tail: $(tail -c 1200 "$LOG" | tr -d '\r' | tr '\n' ' ' | cut -c1-500)"
   ser "DISPLAY=:0 wmctrl -a calamares"; sleep 3
   ser "DISPLAY=:0 wmctrl -l > /tmp/wl.txt 2>&1; cat /tmp/wl.txt"; sleep 5
   echo "::error::windows: $(tail -c 800 "$LOG" | tr -d '\r' | tr '\n' ' ' | cut -c1-400)"
