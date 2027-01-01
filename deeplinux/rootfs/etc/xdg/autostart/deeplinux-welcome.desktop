@@ -2,7 +2,9 @@
 Type=Application
 Name=DEEPLINUX Welcome
 Comment=Opens the der3 Arabic toolkit UI at login
-Exec=/usr/local/bin/deeplinux-welcome
+# في وضع التثبيت (مدخل Install) مش بنفتح المتصفح: بياخد التركيز من نافذة
+# صلاحيات المثبّت، والمستخدم مش جاي يتفرج على الأدوات.
+Exec=sh -c 'grep -qw deeplinux.installer=1 /proc/cmdline && exit 0; exec /usr/local/bin/deeplinux-welcome'
 OnlyShowIn=XFCE;
 NoDisplay=true
 X-GNOME-Autostart-enabled=true
