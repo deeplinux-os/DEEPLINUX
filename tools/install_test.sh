@@ -208,9 +208,9 @@ drive() {  # $1 = اسم اللقطة، $2 = وصف
   sleep 2
   h=$(md5sum "$OUT/$name.ppm" 2>/dev/null | cut -d' ' -f1)
   if [ -n "${prev_hash:-}" ] && [ "$h" = "$prev_hash" ]; then
-    echo "::notice::خطوة $what: الشاشة مابتغيّرتش (المثبّت واقف)"
+    echo "   خطوة $what: الشاشة مابتغيّرتش (المثبّت واقف)"
   else
-    echo "::notice::خطوة $what: الشاشة اتغيّرت"
+    echo "   خطوة $what: الشاشة اتغيّرت"
   fi
   prev_hash="$h"
 }
@@ -231,7 +231,7 @@ advance() {  # $1 = اسم اللقطة، $2 = وصف
   send "screendump $OUT/.adv-after.ppm" >/dev/null 2>&1; sleep 1
   after=$(md5sum "$OUT/.adv-after.ppm" 2>/dev/null | cut -d' ' -f1)
   if [ "$before" = "$after" ]; then
-    echo "::notice::خطوة $what: Enter ماعملش حاجة — بنجرب Tab ثم Enter"
+    echo "   خطوة $what: Enter ماعملش حاجة — بنجرب Tab ثم Enter"
     key tab 1; key ret 2
   fi
   drive "$name" "$what"
@@ -251,7 +251,7 @@ drive step-04-license "license"
 drive step-05-partition "partition: as it opens"
 key ret 2
 if ! page_changed_since step-05-partition; then
-  echo "::notice::صفحة القرص ماعملتش حاجة بـEnter — بننزل على اختيار المسح"
+  echo "   صفحة القرص ماعملتش حاجة بـEnter — بننزل على اختيار المسح"
   key down 1; key ret 2
 fi
 drive step-05a-partition "partition: erase disk"
@@ -295,6 +295,15 @@ if [ "$big" -lt 3 ]; then
   verdict=1
 else
   echo "   ✓ المثبّت ظهر في $big لقطة"
+fi
+
+echo "== 4c-1) ملخص واحد للأخطاء: صفحات المثبّت + آخر سطور السيريال"
+# الـannotations ليها سقف ١٠ لكل خطوة، وكانت بتتملي بملاحظات كل صفحة فمافيش
+# مكان للسيريال — اللي هو الدليل الحقيقي. بقى فيه سطر واحد فيه الاتنين.
+pages=$(ls "$OUT"/step-*.ppm 2>/dev/null | wc -l)
+echo "::error::المثبّت: $pages صفحة اتلقطت — $(ls "$OUT"/step-*.ppm 2>/dev/null | xargs -r -n1 basename | tr '\n' ' ')"
+if [ -s "$LOG" ]; then
+  echo "::error::سيريال (آخر 6 سطور): $(tail -6 "$LOG" | tr '\n' ' | ' | cut -c1-600)"
 fi
 
 echo "== 4c) مخرج المثبّت من السيريال (لو فيه)"
