@@ -131,8 +131,23 @@ wait_and_login() {
       for ch in d e e p l i n u x; do send "sendkey $ch"; sleep 0.25; done
       sleep 1
       send "sendkey ret"
-      sleep 15
-      return 0
+      sleep 10
+      # بنستنى الجلسة ترسم فعلاً: الشاشة كانت بتفضل سودة دقيقة كاملة بعد الدخول،
+      # وكل المفاتيح اللي بتبعتها في الوقت ده بتروح للفراغ.
+      local j
+      for j in $(seq 1 30); do
+        send "sendkey shift"; sleep 1
+        send "screendump $OUT/after-login.ppm"; sleep 2
+        if frame_ok "$OUT/after-login.ppm"; then
+          _h=$(md5sum "$OUT/after-login.ppm" | cut -d' ' -f1)
+          if [ "$_h" != "$(md5sum "$OUT/greeter.ppm" | cut -d' ' -f1)" ]; then
+            echo "   الجلسة رسمت بعد $((j*8)) ثانية"
+            return 0
+          fi
+        fi
+        sleep 8
+      done
+      return 1
     fi
     sleep 8
   done
