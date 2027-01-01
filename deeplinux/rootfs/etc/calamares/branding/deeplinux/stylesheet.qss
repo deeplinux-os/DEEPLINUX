@@ -1,33 +1,139 @@
-/* DEEPLINUX — مظهر المثبّت: أسود قريب، بنفسجي/سماوي، نفس لغة درع. */
+/* DEEPLINUX — مظهر المثبّت: أسود قريب، بنفسجي/سماوي، نفس لغة درع.
+ *
+ * أسماء الكائنات هنا مش تخمين: دي أسماء كالاماريس نفسه في
+ * src/calamares/CalamaresWindow.cpp — sidebarApp, logoApp, aboutButton,
+ * debugButton, view-button-back, view-button-next, view-button-cancel.
+ *
+ * قاعدة التصميم: كل زرار في صف واحد بنفس المقاس بالظبط، والمسافة بين أي
+ * زرارين هي نفسها، ومفيش زرار ملزوق في التاني.
+ */
+
 QWidget {
     background-color: #0B0912;
     color: #EDEBF7;
     font-family: "Cairo", "Noto Sans Arabic", "Noto Sans", "DejaVu Sans", sans-serif;
     font-size: 14px;
 }
+
 QPushButton {
     background-color: #5B3DF5;
     color: #FFFFFF;
-    border: none;
-    border-radius: 8px;
-    padding: 9px 20px;
+    border: 1px solid #5B3DF5;
+    border-radius: 10px;
+    padding: 9px 18px;
     font-weight: 600;
 }
-QPushButton:hover    { background-color: #6E55FF; }
-QPushButton:disabled { background-color: #2A2540; color: #7A7590; }
-QPushButton#quitButton { background-color: transparent; color: #B9B4D0; }
+QPushButton:hover    { background-color: #6E55FF; border-color: #6E55FF; }
+QPushButton:disabled { background-color: #14101F; color: #5E5876; border-color: #1E1936; }
+
+/* ---------- الشريط الجانبي ---------- */
+#sidebarApp {
+    background-color: #0B0912;
+    border-right: 1px solid #1E1936;
+}
+#logoApp { padding: 14px 0 10px 0; }
+#sidebarApp QTreeView {
+    background: transparent;
+    border: none;
+    outline: none;
+    padding: 6px 8px;
+}
+#sidebarApp QTreeView::item {
+    padding: 10px 12px;
+    margin: 3px 0;
+    border-radius: 9px;
+    color: #A9A3C2;
+}
+#sidebarApp QTreeView::item:selected {
+    background-color: #5B3DF5;
+    color: #FFFFFF;
+}
+
+/* ---------- About وDebug أسفل الشريط ----------
+ * كالاماريس بيحطهم في QHBoxLayout مسافاته صفر (unmarginLayout)، فكانوا
+ * طالعين ملزوقين في بعض كأنهم زرار واحد مقطوع. المسافة بقت من margin كل
+ * زرار، والمقاس ثابت وصغير عشان ماينافسوش أزرار التنقل.
+ */
+#aboutButton, #debugButton {
+    qproperty-minimumWidth: 76px;
+    qproperty-maximumWidth: 76px;
+    qproperty-minimumHeight: 28px;
+    qproperty-maximumHeight: 28px;
+    margin: 0 6px;
+    padding: 0 4px;
+    border: 1px solid #241E3C;
+    border-radius: 8px;
+    background-color: transparent;
+    color: #8B85A6;
+    font-size: 12px;
+    font-weight: 500;
+}
+#aboutButton:hover, #debugButton:hover {
+    background-color: #171233;
+    color: #EDEBF7;
+    border-color: #2A2540;
+}
+#aboutButton:checked, #debugButton:checked {
+    background-color: #171233;
+    color: #EDEBF7;
+    border-color: #5B3DF5;
+}
+
+/* ---------- أزرار التنقل ----------
+ * تلات أزرار بنفس العرض والارتفاع بالظبط (qproperty-maximumWidth بيثبّت
+ * العرض، مش بس بيحطّه حد أدنى)، و12px بين كل زرارين: margin 6px لكل واحد
+ * + مسافة كالاماريس الثابتة قبل Cancel.
+ */
+#view-button-back, #view-button-next, #view-button-cancel {
+    qproperty-minimumWidth: 120px;
+    qproperty-maximumWidth: 120px;
+    qproperty-minimumHeight: 42px;
+    qproperty-maximumHeight: 42px;
+    margin: 0 6px;
+    padding: 0 12px;
+    border-radius: 10px;
+    font-weight: 600;
+}
+#view-button-next {
+    background-color: #5B3DF5;
+    color: #FFFFFF;
+    border: 1px solid #5B3DF5;
+}
+#view-button-next:hover { background-color: #6E55FF; border-color: #6E55FF; }
+#view-button-back {
+    background-color: #171233;
+    color: #EDEBF7;
+    border: 1px solid #2A2540;
+}
+#view-button-back:hover { background-color: #1E1936; border-color: #3A3360; }
+#view-button-cancel {
+    background-color: transparent;
+    color: #B9B4D0;
+    border: 1px solid #2A2540;
+}
+#view-button-cancel:hover { color: #EDEBF7; border-color: #5B3DF5; }
+/* المعطّل لازم يبان معطّل من أول نظرة: من غير لون، وحد باهت */
+#view-button-back:disabled, #view-button-next:disabled, #view-button-cancel:disabled {
+    background-color: #14101F;
+    color: #5E5876;
+    border: 1px solid #1E1936;
+}
+
+/* ---------- الحقول والقوائم ---------- */
 QLineEdit, QComboBox, QSpinBox, QTextEdit, QPlainTextEdit {
     background-color: #14111F;
     border: 1px solid #2A2540;
-    border-radius: 8px;
+    border-radius: 9px;
     padding: 7px 10px;
     selection-background-color: #5B3DF5;
 }
 QLineEdit:focus, QComboBox:focus { border: 1px solid #22D3EE; }
+QComboBox::drop-down { border: none; width: 26px; }
 QComboBox QAbstractItemView {
     background-color: #14111F;
     border: 1px solid #2A2540;
     selection-background-color: #5B3DF5;
+    padding: 4px;
 }
 QProgressBar {
     background-color: #14111F;
