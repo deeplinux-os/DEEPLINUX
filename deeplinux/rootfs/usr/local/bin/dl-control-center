@@ -438,7 +438,7 @@ class ControlCentre:
         self.set_state("airplane", self.t["unavailable"] if plane is None else
                        (self.t["on"] if plane else self.t["off"]), bool(plane), plane is None)
 
-        ok, out = run(["4t-firewall", "status"])
+        ok, out = run(["4t-firewall", "status", "--short"])
         fw = parse_firewall_state(out) if ok else None
         self.set_state("firewall", self.t["unavailable"] if fw is None else
                        (self.t["on"] if fw else self.t["off"]), bool(fw), fw is None)
@@ -531,10 +531,18 @@ class ControlCentre:
             run(["rfkill", "unblock" if current else "block", "all"])
 
     def toggle_firewall(self):
-        ok, out = run(["4t-firewall", "status"])
+        ok, out = run(["4t-firewall", "status", "--short"])
         current = parse_firewall_state(out) if ok else None
-        if current is not None:
-            run(["4t-firewall", "off" if current else "on"])
+        if current is None:
+            return
+        action = "off" if current else "on"
+        # تغيير القواعد محتاج root. من غير pkexec كان الزرار يضغط ومفيش حاجة
+        # بتحصل (المستخدم بيشوف "Off" زي ما هو ومش فاهم ليه).
+        if os.geteuid() == 0:
+            run(["4t-firewall", action], timeout=20)
+        else:
+            run(["pkexec", "4t-firewall", action], timeout=60)
+        self.refresh()
 
     def toggle_dark(self):
         ok, out = run(["gsettings", "get", "org.gnome.desktop.interface", "color-scheme"])

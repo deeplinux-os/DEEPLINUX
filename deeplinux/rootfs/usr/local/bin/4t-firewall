@@ -20,6 +20,21 @@ need_nft()  { [ -n "$NFT" ] || die "nft مش متثبّت على النظام"; 
 
 reload() { "$NFT" -f /etc/nftables.conf || die "فشل تحميل القواعد — الجدار لسه على القواعد القديمة"; }
 
+# الحالة للقراءة الآلية: كلمة واحدة على الشاشة، وبتشتغل من غير root
+# (systemctl is-active مقروء للكل). مركز التحكم كان بياخد مخرجات cmd_status
+# كلها — نص عربي كامل — ويحاول يقراها كلمة واحدة، فكان لازم يقول "Unavailable"
+# حتى والجدار شغال.
+cmd_status_short() {
+    local svc
+    svc=$(systemctl is-active nftables.service 2>/dev/null || echo unknown)
+    case "$svc" in
+        active)   printf 'active\n' ;;
+        inactive|failed|unknown|deactivating) printf 'inactive\n' ;;
+        *)        printf '%s\n' "$svc" ;;
+    esac
+    exit 0
+}
+
 cmd_status() {
     need_nft
     local prof svc aa
@@ -142,7 +157,7 @@ EOF
 }
 
 case "${1:-status}" in
-    status)  cmd_status ;;
+    status)  [ "${2:-}" = "--short" ] && cmd_status_short; cmd_status ;;
     profile) shift; cmd_profile "$@" ;;
     block)   shift; cmd_block "$@" ;;
     unblock) shift; cmd_unblock "$@" ;;

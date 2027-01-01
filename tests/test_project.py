@@ -867,6 +867,20 @@ class FirewallTest(Prepared):
         # مفيش قاعدة بتتغير في الذاكرة بس: كل تبديل بيرجع يحمّل الملف اللي بيقرى وقت الإقلاع
         self.assertIn("nft", txt)
         self.assertIn("/etc/nftables.conf", txt)
+        # حالة مقروءة للآلة: كلمة واحدة، من غير root — مركز التحكم بيعرض
+        # "Unavailable" لما ياخد نص عربي كامل ويحاول يقراه كلمة واحدة.
+        self.assertIn("--short", txt)
+        self.assertIn("cmd_status_short", txt)
+        out = subprocess.run(["bash", cli, "status", "--short"],
+                             capture_output=True, text=True, timeout=20)
+        self.assertEqual(out.stdout.strip(), "inactive")
+
+    def test_control_center_reads_the_short_firewall_state(self):
+        src = open(os.path.join(CHROOT, "usr/local/bin/dl-control-center"),
+                   encoding="utf-8").read()
+        self.assertIn('run(["4t-firewall", "status", "--short"])', src)
+        # التبديل محتاج root: من غير pkexec الزرار كان بيضغط ومفيش حاجة بتحصل
+        self.assertIn('"pkexec", "4t-firewall"', src)
 
     def test_services_and_packages(self):
         hook = open(os.path.join(ROOT, "kali-config/variant-deeplinux/hooks/live/zz-deeplinux.chroot"),

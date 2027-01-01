@@ -29,3 +29,11 @@ label live-encrypted-persistence
         initrd @INITRD@
         append boot=live persistent=cryptsetup persistence-encryption=luks username=deeplinux hostname=deeplinux persistence
 
+## مدخل التثبيت: نفس الجلسة الحية بباراميتر deeplinux.installer=1، واللي بيخلي
+## autostart يفتح المثبّت بعد الدخول. GRUB كان عنده المدخل ده، وsyslinux (BIOS)
+## مكانش — يعني اللي بيقلع من فلاشة على BIOS مكانش شايف "تثبيت" في القائمة.
+label install
+        menu label ^Install DEEPLINUX OS
+        linux @LINUX@
+        initrd @INITRD@
+        append @APPEND_LIVE@ deeplinux.installer=1
