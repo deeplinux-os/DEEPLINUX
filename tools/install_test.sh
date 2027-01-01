@@ -16,6 +16,8 @@ SIZE="${3:-14G}"
 mkdir -p "$OUT"
 
 MON=/tmp/deeplinux-install-mon.sock
+SER=/tmp/deeplinux-install-ser.sock
+SERIN=/tmp/deeplinux-install-ser.in
 LOG="$OUT/serial.log"
 PIDF=/tmp/deeplinux-install-qemu.pid
 DISK="$OUT/disk.qcow2"
@@ -33,11 +35,19 @@ qemu-system-x86_64 \
   -cdrom "$ISO" -boot d \
   -display none \
   -monitor "unix:$MON,server,nowait" \
-  -serial "file:$LOG" \
+  -serial "unix:$SER,server=on,wait=off" \
   -netdev user,id=n0 -device e1000,netdev=n0 \
   -no-reboot -daemonize -pidfile "$PIDF" || { echo "!! QEMU فشل يبدأ"; exit 1; }
 
 sleep 3
+# السيريال بقى قابل للكتابة كمان: بنقرا مخرجاته في اللوج، وبنكتب فيه أوامر.
+# ده اللي بيخلّينا نشوف جوه الجهاز (ps, journalctl) بدل التخمين من اللقطات.
+rm -f "$SERIN"; mkfifo "$SERIN"
+( socat UNIX-CONNECT:"$SER" - < "$SERIN" >> "$LOG" 2>/dev/null ) &
+SER_PID=$!
+exec 9>"$SERIN"
+ser() { printf '%s\r' "$1" >&9; }
+
 send() { printf '%s\n' "$1" | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1; }
 shot() { send "sendkey shift"; sleep 0.6; send "screendump $OUT/$1.ppm"; sleep 1.5; }
 key()  { send "sendkey $1"; sleep "${2:-0.5}"; }
@@ -83,6 +93,7 @@ finish() {
   sleep 2
   alive && kill "$(cat "$PIDF")" 2>/dev/null
   ls -la "$OUT"
+  [ -n "${SER_PID:-}" ] && kill "$SER_PID" 2>/dev/null
 }
 trap 'alive && kill "$(cat "$PIDF")" 2>/dev/null' EXIT
 
@@ -195,6 +206,37 @@ echo "== 2c) تنظيف أي نافذة تحذير قبل ما نبدأ"
 for _ in 1 2 3; do key esc 1; done
 shot 04b-clean
 
+echo "== 3a) كونسول السيريال: نشوف جوه الجهاز بدل التخمين من اللقطات"
+serial_login() {
+  local i
+  for i in $(seq 1 25); do
+    alive || return 1
+    ser ""
+    sleep 2
+    if tail -c 4000 "$LOG" | grep -qi 'login:'; then
+      echo "   كونسول السيريال بيسأل عن اسم المستخدم"
+      ser "deeplinux"; sleep 2
+      ser "deeplinux"; sleep 4
+      ser "echo SERIAL-OK"; sleep 3
+      tail -c 4000 "$LOG" | grep -q 'SERIAL-OK' && return 0
+      return 1
+    fi
+    sleep 3
+  done
+  return 1
+}
+SERIAL=0
+if serial_login; then
+  SERIAL=1
+  echo "   ✓ عندنا شل على السيريال"
+  ser "systemctl is-active nftables.service apparmor.service > /tmp/svc.txt 2>&1; cat /tmp/svc.txt"; sleep 4
+  echo "::notice::services: $(tail -c 600 "$LOG" | tr -d '\r' | tr '\n' ' ' | cut -c1-200)"
+  ser "pgrep -a calamares | head -3 > /tmp/cal.txt; cat /tmp/cal.txt"; sleep 4
+  echo "::notice::calamares running: $(tail -c 400 "$LOG" | tr -d '\r' | tr '\n' ' ' | cut -c1-160)"
+else
+  echo "::warning::مفيش شل على السيريال — هنكمل بالـpolkit زي الأول"
+fi
+
 echo "== 3) المثبّت بيفتح لوحده (مدخل Install) — بنكتب كلمة السر في polkit"
 # مدخل Install بيبعت deeplinux.installer=1، والصورة فيها autostart بيشغّل
 # pkexec calamares. فمحتاجين بس نكتب كلمة السر في نافذة polkit.
@@ -213,6 +255,17 @@ sleep 1
 send "sendkey ret"
 sleep 30
 shot 06-installer-1
+
+# لو المثبّت مافتحش من مسار المنتج (pkexec)، وبنشوف شل على السيريال، بنشغّله
+# منه عشان نعرف نكمّل الاختبار — وبنقول بصراحة إن ده مسار احتياطي.
+if [ "${SERIAL:-0}" = 1 ] && ! window_open_hint 04b-clean.ppm; then
+  echo "   المثبّت مافتحش من pkexec — بنشغّله من السيريال"
+  ser "export DISPLAY=:0 XAUTHORITY=/home/deeplinux/.Xauthority"; sleep 2
+  ser "sudo -S /usr/bin/calamares -d > /tmp/calamares.log 2>&1 &"; sleep 3
+  ser "deeplinux"; sleep 25
+  echo "::warning::المثبّت اتشغّل من السيريال مش من pkexec"
+  shot 06b-installer-serial
+fi
 
 echo "== 4) المثبّت: لقطات أولى — هل فتح؟"
 for i in 1 2 3; do
