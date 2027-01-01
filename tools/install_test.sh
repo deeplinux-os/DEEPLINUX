@@ -96,6 +96,9 @@ wait_for_menu() {
   local i prev="" cur
   for i in $(seq 1 40); do
     alive || return 1
+    # أي ضغطة بتصفّر عدّاد القائمة (5 ثواني)، فبنبعت Down+Up (صافي صفر) كل دورة
+    # عشان القائمة ما تقلعش لوحدها وإحنا بنستنى.
+    send "sendkey Down"; sleep 0.2; send "sendkey Up"; sleep 0.2
     send "screendump $OUT/.menu-probe.ppm" >/dev/null 2>&1; sleep 2
     cur=$(md5sum "$OUT/.menu-probe.ppm" 2>/dev/null | cut -d' ' -f1)
     if [ -n "$prev" ] && [ "$cur" = "$prev" ] && frame_ok "$OUT/.menu-probe.ppm"; then
