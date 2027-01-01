@@ -1,0 +1,29 @@
+#!/bin/sh
+# DEEPLINUX — بيضمن اختصارات لوحة المفاتيح في كل دخول.
+#
+# الملف الافتراضي (/etc/xdg/xfce4/xfconf/.../xfce4-keyboard-shortcuts.xml) مش
+# مضمون إنه يتقرا: لو المستخدم عنده إعداد محفوظ، أو xfconfd بدأ قبل ما الملف
+# يتقرا، الاختصار بيضيع والمستخدم بيضغط Ctrl+Alt+T ومفيش حاجة بتحصل.
+# هنا بنكتب الاختصارين مباشرة في قناة xfconf بعد ما الجلسة تبدأ.
+set -u
+
+bind() {  # $1 = المفتاح، $2 = الأمر
+    xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/$1" \
+        -n -t string -s "$2" 2>/dev/null && return 0
+    xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/$1" \
+        -s "$2" 2>/dev/null && return 0
+    return 1
+}
+
+# الجلسة بتبدأ قبل ما xfconfd يبقى جاهز في بعض الأحيان
+i=0
+while [ "$i" -lt 20 ]; do
+    if xfconf-query -c xfce4-keyboard-shortcuts -l >/dev/null 2>&1; then break; fi
+    i=$((i + 1))
+    sleep 0.5
+done
+
+bind "<Primary><Alt>t" "dl-terminal"
+bind "<Super>c" "dl-control-center"
+bind "<Alt>F2" "xfce4-appfinder"
+exit 0

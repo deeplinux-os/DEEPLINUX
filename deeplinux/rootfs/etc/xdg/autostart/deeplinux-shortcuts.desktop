@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=DEEPLINUX keyboard shortcuts
+Name[ar]=اختصارات DEEPLINUX
+Comment=Keeps Ctrl+Alt+T and Super+C working in every session
+Comment[ar]=بيخلّي Ctrl+Alt+T وSuper+C شغالين في كل جلسة
+Exec=/usr/local/bin/dl-shortcuts
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

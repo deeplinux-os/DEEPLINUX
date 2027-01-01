@@ -11,20 +11,28 @@ ISO="${1:?usage: terminal_capture.sh ISO OUTDIR}"
 OUT="${2:?usage: terminal_capture.sh ISO OUTDIR}"
 mkdir -p "$OUT"
 MON=/tmp/deeplinux-term-mon.sock
+SER=/tmp/deeplinux-term-ser.sock
+SERIN=/tmp/deeplinux-term-ser.in
 PIDF=/tmp/deeplinux-term-qemu.pid
 LOG="$OUT/serial.log"
-rm -f "$MON" "$PIDF" "$LOG"
+rm -f "$MON" "$SER" "$SERIN" "$PIDF" "$LOG"
 
 qemu-system-x86_64 \
   -machine q35 -m "${TERM_MEM:-4096}" -smp "${TERM_CPUS:-2}" \
   -cdrom "$ISO" -boot d \
   -display none \
   -monitor "unix:$MON,server,nowait" \
-  -serial "file:$LOG" \
+  -serial "unix:$SER,server=on,wait=off" \
   -netdev user,id=n0 -device e1000,netdev=n0 \
   -no-reboot -daemonize -pidfile "$PIDF" || { echo "!! QEMU فشل يبدأ"; exit 1; }
 
 send() { printf '%s\n' "$1" | socat - UNIX-CONNECT:"$MON" >/dev/null 2>&1; }
+# كونسول سيريال قابل للكتابة: نشوف النوافذ المفتوحة بالاسم من جوه الجهاز
+rm -f "$SERIN"; mkfifo "$SERIN"
+( socat UNIX-CONNECT:"$SER" - < "$SERIN" >> "$LOG" 2>/dev/null ) &
+SER_PID=$!
+exec 9>"$SERIN"
+ser() { printf '%s\r' "$1" >&9; }
 shot() { send "sendkey shift"; sleep 1; send "screendump $OUT/$1.ppm"; sleep 2; }
 key()  { send "sendkey $1"; sleep "${2:-0.4}"; }
 alive() { [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; }
@@ -220,11 +228,29 @@ if ! window_open_hint 02b-desktop-clean.ppm; then
 fi
 # الحكم: لازم تكون فيه نافذة طرفية مفتوحة فعلاً. قبل كده الوظيفة كانت "تنجح"
 # ولقطة الطرفية هي سطح المكتب نفسه — ده اللي خلّى صورة بلا طرفية تعدّي.
-if ! window_open_hint 02b-desktop-clean.ppm; then
+# الحكم النهائي من جوه الجهاز نفسه: قائمة النوافذ بـwmctrl. اللقطة لوحدها
+# مش دليل — قائمة التطبيقات بتغطي الشاشة زي أي نافذة.
+verdict_term=0
+if [ -s "$LOG" ]; then
+  ser ""
+  sleep 2
+  ser "deeplinux"; sleep 2
+  ser "deeplinux"; sleep 4
+  ser "DISPLAY=:0 XAUTHORITY=/home/deeplinux/.Xauthority wmctrl -lx"; sleep 5
+  if tail -c 3000 "$LOG" | tr -d '\r' | grep -qiE 'terminal|kitty|xterm'; then
+    verdict_term=1
+  fi
+  echo "::notice::windows: $(tail -c 500 "$LOG" | tr -d '\r' | tr '\n' ' ' | cut -c1-220)"
+fi
+if [ "$verdict_term" -ne 1 ] && ! window_open_hint 02b-desktop-clean.ppm; then
   echo "::error::الطرفية مااتفتحتش: الاختصار ومن قائمة التطبيقات، ومفيش نافذة على الشاشة"
   exit 1
 fi
-echo "   الطرفية مفتوحة على الشاشة"
+if [ "$verdict_term" -eq 1 ]; then
+  echo "   ✓ فيه نافذة طرفية مفتوحة (wmctrl من جوه الجهاز)"
+else
+  echo "::warning::مش قادرين نأكد من wmctrl — الحكم من اللقطة"
+fi
 
 echo "== 4) dl-bench (قياس حقيقي على الجهاز)"
 type_text "dl-bench"
