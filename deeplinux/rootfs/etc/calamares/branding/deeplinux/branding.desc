@@ -1,5 +1,10 @@
 ---
 componentName: deeplinux
+# كالاماريس 3.4 بيقف وبيخرج بكود 1 من غير المفتاح ده:
+#   "key not found: slideshow"
+# وده كان سبب إن المثبّت ماكانش بيفتح خالص. الملف نفسه بينسخه الخطاف من
+# نسخة كالاماريس الافتراضية (مفيش عندنا سلايدشو خاص).
+slideshow: "show.qml"
 welcomeStyleCalamares: true
 welcomeExpandingLogo: true
 windowExpanding: normal

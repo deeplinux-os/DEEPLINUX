@@ -112,6 +112,21 @@ else
   echo "[deeplinux] WARN: no logo at $logo_png" >&2
 fi
 
+## 3e) سلايدشو المثبّت: كالاماريس بيرفض يبدأ من غير ملف show.qml
+## (الرسالة الحقيقية: "key not found: slideshow" وبعدها exit 1).
+## بننسخ النسخة الافتراضية بتاعة الحزمة لو إحنا مش شايبين واحدة.
+brand_dir=/etc/calamares/branding/deeplinux
+if [ -d "$brand_dir" ] && [ ! -f "$brand_dir/show.qml" ]; then
+  for cand in /usr/share/calamares/branding/default/show.qml \
+              /usr/share/calamares/branding/debian/show.qml; do
+    if [ -f "$cand" ]; then
+      cp -f "$cand" "$brand_dir/show.qml" && echo "[deeplinux] calamares slideshow from $cand" >&2
+      break
+    fi
+  done
+  [ -f "$brand_dir/show.qml" ] || echo "[deeplinux] WARN: no calamares show.qml available" >&2
+fi
+
 ## 4) ملفات المستخدم الحيّ (خلفية + أيقونات على سطح المكتب)
 for home in /home/*; do
   [ -d "$home" ] || continue
