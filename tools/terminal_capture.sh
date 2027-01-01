@@ -163,8 +163,13 @@ if [ "$reached" -ne 1 ]; then
   exit 1
 fi
 
-echo "== 3) الطرفية: Ctrl+Alt+T"
-key ctrl-alt-t 6
+echo "== 3) الطرفية: كليك على أيقونة الطرفية في البانل"
+# الاختصار Ctrl+Alt+T ماكانش بيفتح حاجة (kitty محتاجة OpenGL)، فبنستخدم نفس
+# مسار المستخدم: كليك على أيقونة الطرفية في البانل.
+send "mouse_move -2000 -2000"; sleep 0.4
+send "mouse_move 167 18"; sleep 0.6
+send "mouse_button 1"; sleep 0.1; send "mouse_button 0"
+sleep 8
 shot 03-terminal
 
 echo "== 4) dl-bench (قياس حقيقي على الجهاز)"
