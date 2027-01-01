@@ -227,6 +227,12 @@ key ret 1
 sleep 12
 shot 04-dl-bench
 
+echo "== 4b) قائمة التطبيقات: المفضلة لازم تكون أدواتنا مش روابط كالي"
+send "sendkey super_l"
+sleep 5
+shot 04b-menu
+send "sendkey esc"
+
 echo "== 5) تقسيم الشاشة: Ctrl+Shift+minus + der3"
 key ctrl-shift-minus 3
 type_text "der3 doctor"
