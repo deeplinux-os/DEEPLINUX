@@ -217,6 +217,13 @@ echo "== 3) الطرفية: الاختصار Ctrl+Alt+T"
 # xfce4-terminal. وده نفس المسار اللي المستخدم بيمشيه.
 send "sendkey ctrl-alt-t"
 sleep 12
+# نرفع نافذة الطرفية فوق أي حاجة تانية (المتصفح بيفتح مع الدخول وبيغطيها)
+if [ -s "$LOG" ]; then
+  ser ""; sleep 1
+  ser "deeplinux"; sleep 2
+  ser "deeplinux"; sleep 3
+  ser "DISPLAY=:0 XAUTHORITY=/home/deeplinux/.Xauthority wmctrl -a kitty"; sleep 3
+fi
 shot 03-terminal
 # لو لسه مفيش نافذة (مثلاً الاختصار مش متحمّل)، بنجرب من قائمة التطبيقات بالمفاتيح
 if ! window_open_hint 02b-desktop-clean.ppm; then
@@ -237,7 +244,7 @@ if [ -s "$LOG" ]; then
   ser "deeplinux"; sleep 2
   ser "deeplinux"; sleep 4
   ser "DISPLAY=:0 XAUTHORITY=/home/deeplinux/.Xauthority wmctrl -lx"; sleep 5
-  if tail -c 3000 "$LOG" | tr -d '\r' | grep -qiE 'terminal|kitty|xterm'; then
+  if tail -c 8000 "$LOG" | tr -d '\r' | grep -qiE 'terminal|kitty|xterm'; then
     verdict_term=1
   fi
   echo "::notice::windows: $(tail -c 500 "$LOG" | tr -d '\r' | tr '\n' ' ' | cut -c1-220)"

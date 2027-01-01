@@ -256,6 +256,7 @@ if [ "${SERIAL:-0}" = 1 ] && ! window_open_hint 04b-clean.ppm; then
   # بنقرا لوج كالاماريس نفسه: ده اللي بيقول ليه المثبّت مافتحش/وقف.
   ser "tail -12 /tmp/calamares.log > /tmp/cal_tail.txt 2>&1; cat /tmp/cal_tail.txt"; sleep 6
   echo "::error::calamares log: $(tail -c 1200 "$LOG" | tr -d '\r' | tr '\n' ' ' | cut -c1-500)"
+  ser "DISPLAY=:0 wmctrl -a calamares"; sleep 3
   ser "DISPLAY=:0 wmctrl -l > /tmp/wl.txt 2>&1; cat /tmp/wl.txt"; sleep 5
   echo "::error::windows: $(tail -c 800 "$LOG" | tr -d '\r' | tr '\n' ' ' | cut -c1-400)"
   shot 06b-installer-serial
