@@ -5,6 +5,8 @@
     <property name="custom" type="empty">
       <property name="&lt;Primary&gt;&lt;Alt&gt;t" type="string" value="dl-terminal"/>
       <property name="&lt;Primary&gt;&lt;Alt&gt;Return" type="string" value="dl-terminal"/>
+      <!-- Super+C = مركز التحكم (اللوحة كانت بتقول Super+C ومفيش اختصار مربوط) -->
+      <property name="&lt;Super&gt;c" type="string" value="dl-control-center"/>
       <!-- Alt+F2 = بحث التطبيقات (زي أي سطح مكتب) -->
       <property name="&lt;Alt&gt;F2" type="string" value="xfce4-appfinder"/>
     </property>

@@ -178,6 +178,12 @@ def GLib_escape(text):
 def in_live_session():
     """الجلسة الحية مش نظام المستخدم — تقرير العتاد بيفيده بعد التسطيب بس،
     وفي الجلسة الحية بيبقى نافذة زيادة بتاخد التركيز من المثبّت."""
+    try:
+        with open("/proc/cmdline", encoding="utf-8") as fh:
+            if "boot=live" in fh.read():
+                return True
+    except OSError:
+        pass
     return os.path.isdir("/run/live/medium") or os.path.exists("/lib/live/mount/medium")
 
 

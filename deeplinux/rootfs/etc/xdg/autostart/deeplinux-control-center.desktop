@@ -4,7 +4,8 @@ Name=Control Centre
 Name[ar]=مركز التحكم
 Comment=Wi-Fi, sound, brightness, firewall and updates in one glass panel
 Comment[ar]=واي فاي وصوت وسطوع وجدار ناري وتحديثات في لوحة واحدة
-Exec=/usr/local/bin/dl-control-center
+# في وضع التثبيت مش بنفتح اللوحة: بتاخد التركيز من نافذة صلاحيات المثبّت.
+Exec=sh -c 'grep -qw deeplinux.installer=1 /proc/cmdline && exit 0; exec /usr/local/bin/dl-control-center'
 Icon=preferences-system
 Terminal=false
 NoDisplay=true
