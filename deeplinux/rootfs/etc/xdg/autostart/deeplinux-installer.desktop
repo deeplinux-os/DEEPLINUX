@@ -4,7 +4,9 @@ Name=Install DEEPLINUX OS
 Name[ar]=تثبيت DEEPLINUX OS
 Comment=Opens the installer when the system was started with "Install DEEPLINUX OS"
 Comment[ar]=بيفتح المثبّت لما يكون الجهاز اقلع من اختيار "Install DEEPLINUX OS"
-# السطر اللي تحت بيتأكد من باراميتر الإقلاع قبل ما يفتح أي حاجة
-Exec=sh -c 'grep -qw deeplinux.installer=1 /proc/cmdline && exec pkexec calamares'
+# السطر اللي تحت بيتأكد من باراميتر الإقلاع قبل ما يفتح أي حاجة.
+# pkexec محتاج وكيل polkit شغال في الجلسة، وإلا بيرجع "No authentication agent
+# found" من غير أي نافذة. عشان كده بنستنى الوكيل لحد 10 ثواني قبل ما ننادي عليه.
+Exec=sh -c 'grep -qw deeplinux.installer=1 /proc/cmdline || exit 0; i=0; while [ $i -lt 20 ]; do pgrep -x lxpolkit >/dev/null 2>&1 && break; i=$((i+1)); sleep 0.5; done; exec pkexec calamares'
 X-GNOME-Autostart-enabled=true
 NoDisplay=true

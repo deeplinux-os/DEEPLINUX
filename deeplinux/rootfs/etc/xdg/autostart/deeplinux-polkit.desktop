@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=DEEPLINUX polkit agent
+Name[ar]=وكيل صلاحيات DEEPLINUX
+Comment=Asks for the password when an app needs admin rights (installer, firewall)
+Comment[ar]=بيطلب كلمة السر لما تطبيق يحتاج صلاحيات (المثبّت، الجدار الناري)
+# من غير وكيل polkit شغال، pkexec بيفشل من غير أي نافذة — والمستخدم بيشوف
+# الزرار "مش شغال" من غير سبب. الحزمة بتحط وكيلها بنفسها في بعض الحالات،
+# فبنتأكد الأول إن مفيش واحد شغال قبل ما نشغّل بتاعنا.
+Exec=sh -c 'sleep 2; pgrep -x lxpolkit >/dev/null 2>&1 || exec lxpolkit'
+X-GNOME-Autostart-enabled=true
+NoDisplay=true

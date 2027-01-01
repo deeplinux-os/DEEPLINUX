@@ -1285,6 +1285,17 @@ class PartitionAndUsbTests(unittest.TestCase):
                    "deeplinux-installer.desktop")
         self.assertIn("deeplinux.installer=1", txt)
         self.assertIn("pkexec calamares", txt)
+        # pkexec من غير وكيل polkit بيرجع "No authentication agent found" من غير
+        # أي نافذة، فالمثبّت كان مش هيفتح أصلاً. لازم يستنى الوكيل الأول.
+        self.assertIn("lxpolkit", txt)
+
+    def test_a_polkit_agent_is_running_in_the_session(self):
+        txt = read("kali-config/variant-deeplinux/includes.chroot/etc/xdg/autostart",
+                   "deeplinux-polkit.desktop")
+        self.assertIn("lxpolkit", txt)
+        pkgs = open(os.path.join(VARIANT, "package-lists/deeplinux.list.chroot"),
+                    encoding="utf-8").read().split()
+        self.assertIn("lxpolkit", pkgs)
 
     def test_partition_previews_present(self):
         d = os.path.join(PAYLOAD, "branding", "installer-previews")
