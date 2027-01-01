@@ -176,7 +176,15 @@ shot 04b-clean
 echo "== 3) المثبّت بيفتح لوحده (مدخل Install) — بنكتب كلمة السر في polkit"
 # مدخل Install بيبعت deeplinux.installer=1، والصورة فيها autostart بيشغّل
 # pkexec calamares. فمحتاجين بس نكتب كلمة السر في نافذة polkit.
-sleep 5
+# بنستنى نافذة polkit تظهر فعلاً (الشاشة تتغيّر عن سطح المكتب) قبل ما نكتب،
+# بدل ما نكتب في الفراغ لو الجهاز اتأخر.
+base=$(md5sum "$OUT/04b-clean.ppm" 2>/dev/null | cut -d' ' -f1)
+for i in $(seq 1 12); do
+  sleep 5
+  send "screendump $OUT/05-polkit.ppm"; sleep 1
+  now=$(md5sum "$OUT/05-polkit.ppm" | cut -d' ' -f1)
+  [ "$now" != "$base" ] && { echo "   نافذة ظهرت بعد $((i*6)) ثانية"; break; }
+done
 shot 05-polkit
 for ch in d e e p l i n u x; do send "sendkey $ch"; sleep 0.25; done
 sleep 1
