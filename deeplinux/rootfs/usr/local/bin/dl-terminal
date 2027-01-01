@@ -1,17 +1,26 @@
 #!/bin/sh
-# DEEPLINUX — فتح الطرفية.
+# DEEPLINUX — فتح الطرفية (الاختصار Ctrl+Alt+T وأيقونة سطح المكتب).
 #
 # kitty هي طرفيتنا الأساسية (شكلها هو واجهة النظام)، لكنها محتاجة OpenGL.
-# على جهاز افتراضي من غير تسريع رسومي بترفض تبدأ، ولازم المستخدم يلاقي طرفية
-# في كل الأحوال — مش اختصار بيضغطه ومفيش حاجة بتحصل.
+# على جهاز افتراضي من غير تسريع رسومي kitty ممكن ترفض تبدأ — أو الأسوأ: تعلّق
+# من غير ما تفتح نافذة. النسخة القديمة كانت بتستنى kitty تخلص، فالمستخدم كان
+# بيضغط Ctrl+Alt+T ومفيش حاجة بتحصل أبداً.
+#
+# الحل: بنشغّل kitty في الخلفية، بنستنى 3 ثواني، ولو العملية عايشة يعني النافذة
+# فتحت. لو ماتت أو علّقت بنقع على xfce4-terminal فورًا.
 set -u
 
 if command -v kitty >/dev/null 2>&1; then
-    kitty "$@" && exit 0
-    LIBGL_ALWAYS_SOFTWARE=1 kitty "$@" && exit 0
+    kitty "$@" &
+    pid=$!
+    sleep 3
+    if kill -0 "$pid" 2>/dev/null; then
+        exit 0
+    fi
+    wait "$pid" 2>/dev/null || true
 fi
 
-for term in qterminal xfce4-terminal x-terminal-emulator xterm; do
+for term in qterminal xfce4-terminal xterm; do
     if command -v "$term" >/dev/null 2>&1; then
         exec "$term" "$@"
     fi

@@ -1166,12 +1166,19 @@ class TerminalShowpieceTest(Prepared):
         self.assertIn("/usr/local/bin/deeplinux-terminal", hook)
 
     def test_the_terminal_launcher_falls_back_when_kitty_cannot_start(self):
-        p = os.path.join(CHROOT, "usr/local/bin/deeplinux-terminal")
+        # المشغّل الحقيقي هو dl-terminal (الاختصار وأيقونة سطح المكتب بيستخدموه)،
+        # وdeeplinux-terminal بيمر عليه. لازم kitty تتشغّل في الخلفية بمهلة،
+        # وإلا لو علّقت من غير نافذة المستخدم بيفضل من غير طرفية.
+        p = os.path.join(CHROOT, "usr/local/bin/dl-terminal")
         self.assertTrue(os.path.exists(p), p)
         body = open(p, encoding="utf-8").read()
         self.assertTrue(body.startswith("#!/bin/sh"))
         self.assertIn("kitty", body)
-        self.assertIn("exec xfce4-terminal", body)
+        self.assertIn("kill -0", body)
+        self.assertIn("exec \"$term\"", body)
+        wrap = os.path.join(CHROOT, "usr/local/bin/deeplinux-terminal")
+        self.assertTrue(os.path.exists(wrap), wrap)
+        self.assertIn("dl-terminal", open(wrap, encoding="utf-8").read())
 
     def test_kitty_config_has_the_features(self):
         conf = open(os.path.join(CHROOT, "etc/xdg/kitty/kitty.conf"), encoding="utf-8").read()
