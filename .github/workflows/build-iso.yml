@@ -15,7 +15,10 @@ on:
         required: false
         default: "1.0"
   push:
-    branches: [main]
+    # ci/* فروع بناء متوازي: الطابور على main بيبقى واحد بس، ولو رن اتعلّق
+    # (زي ما حصل في تحميل الـartifact) كل اللي بعده بيستنى. فرع منفصل بياخد
+    # مجموعة concurrency تانية فبيبدأ فورًا.
+    branches: [main, "ci/**"]
     paths:
       # GitHub مايسمحش بـpaths وpaths-ignore مع بعض في نفس الحدث،
       # فالاستثناءات بتتكتب بنفس الشكل بنفي (!) جوه paths.
