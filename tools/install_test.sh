@@ -275,7 +275,7 @@ for i in 1 2 3; do
   alive || break
 done
 
-echo "== 4a) تحريك المثبّت خطوة بخطوة"
+echo "== 4) تحريك المثبّت خطوة بخطوة"
 # Calamares: كل صفحة ليها زرار Next افتراضي، فـEnter بيكمّل. الصفحات اللي فيها
 # اختيار (الترخيص/القرص/المستخدم) بتحتاج Tab/مسافات/كتابة.
 drive() {  # $1 = اسم اللقطة، $2 = وصف
@@ -298,88 +298,107 @@ page_changed_since() {  # $1 = لقطة سابقة
   ! screen_same "$OUT/$1.ppm" "$OUT/.page-now.ppm"
 }
 
-screen_same() {  # $1,$2 = لقطتين PPM — نفس الشيء لو وسط الشاشة متطابق
-  python3 - "$1" "$2" <<'PYEOF'
+# ---- كشف الصفحة من الشريط الجانبي ----
+# القائمة الشمال في كالاماريس بتلوّن الصفحة الحالية بالبنفسجي. بنقرا اللون ده
+# من اللقطة، فبنعرف إحنا في أي صفحة بالظبط. قبل كده كان المشي بعدد ضغطات ثابت،
+# وفي رن 183 طلعت 9 لقطات وآخر واحدة لسه على Location — يعني الخطوات خلصت
+# وإحنا لسه في أول المثبّت.
+page_index() {  # $1 = ملف PPM — بيطبع اسم الصفحة الحالية
+  python3 - "$1" <<'PYEOF'
 import sys
-def load(p):
-    d = open(p, 'rb').read()
-    parts = d.split(b'\n', 3)
-    w, h = map(int, parts[1].split())
-    return w, h, parts[3]
-try:
-    w1, h1, a = load(sys.argv[1]); w2, h2, b = load(sys.argv[2])
-except Exception:
-    sys.exit(1)
-if (w1, h1) != (w2, h2):
-    sys.exit(1)
-x0, x1 = int(w1*0.15), int(w1*0.85)
-y0, y1 = int(h1*0.12), int(h1*0.95)
-diff = tot = 0
-for y in range(y0, y1, 4):
-    for x in range(x0, x1, 4):
-        i = 3*(y*w1 + x)
-        if abs(a[i]-b[i]) + abs(a[i+1]-b[i+1]) + abs(a[i+2]-b[i+2]) > 40:
-            diff += 1
-        tot += 1
-sys.exit(0 if tot and diff / tot < 0.01 else 1)
+ROWS = [(230, "welcome"), (267, "location"), (303, "keyboard"),
+        (343, "license"), (383, "partitions"), (423, "users"),
+        (463, "summary"), (503, "install"), (541, "finish")]
+d = open(sys.argv[1], 'rb').read()
+parts = d.split(b'\n', 3)
+w, h = map(int, parts[1].split())
+px = parts[3]
+best, bestfrac = "unknown", 0.0
+for cy, name in ROWS:
+    vio = tot = 0
+    for y in range(cy - 7, cy + 8, 2):
+        for x in range(140, 320, 4):
+            i = 3 * (y * w + x)
+            r, g, b = px[i], px[i + 1], px[i + 2]
+            tot += 1
+            if b > 150 and b - r > 60 and b - g > 80:
+                vio += 1
+    frac = (vio / tot) if tot else 0
+    if frac > bestfrac:
+        best, bestfrac = name, frac
+print(best if bestfrac > 0.5 else "unknown")
 PYEOF
 }
 
-advance() {  # $1 = اسم اللقطة، $2 = وصف
-  local name="$1" what="$2" before after
-  send "screendump $OUT/.adv-before.ppm" >/dev/null 2>&1; sleep 1
-  key ret 2
-  send "screendump $OUT/.adv-after.ppm" >/dev/null 2>&1; sleep 1
-  # المقارنة بوسط الشاشة: الساعة في البانل بتتغيّر كل دقيقة، فمقارنة md5
-  # كانت بتقول "الشاشة اتغيّرت" دايمًا والـfallback (Tab) ماكانش بيشتغل أبدًا.
-  if screen_same "$OUT/.adv-before.ppm" "$OUT/.adv-after.ppm"; then
-    echo "   خطوة $what: Enter ماعملش حاجة — بنجرب Tab ثم Enter"
-    key tab 1; key ret 2
-  fi
-  drive "$name" "$what"
+page_now() {  # بيطبع اسم الصفحة اللي المثبّت واقف عليها دلوقتي
+  send "sendkey shift" >/dev/null 2>&1; sleep 0.4
+  send "screendump $OUT/.pg.ppm" >/dev/null 2>&1; sleep 1.2
+  page_index "$OUT/.pg.ppm"
 }
 
-# 1) welcome
-advance step-01-welcome "welcome → next"
-# 2) locale
-advance step-02-locale "locale → next"
-# 3) keyboard
-advance step-03-keyboard "keyboard → next"
-# 4) license: Tab للـcheckbox، مسافة، بعدها Next
-key tab 1; key space 1; key tab 1; key ret 3
-drive step-04-license "license"
-# 5) partition: بنشوف الصفحة الأول قبل أي ضغطة. لو فيه اختيار متحدد بالفعل،
-# Enter بيكمّل؛ لو مفيش، Down بينزل على "امسح القرص".
-drive step-05-partition "partition: as it opens"
-key ret 2
-if ! page_changed_since step-05-partition; then
-  echo "   صفحة القرص ماعملتش حاجة بـEnter — بننزل على اختيار المسح"
-  key down 1; key ret 2
+next_page() {  # $1 = الصفحة الحالية. بيدوس لحد ما الصفحة تتغيّر فعلاً
+  local before="$1" now
+  for try in 1 2 3 4; do
+    case "$try" in
+      1) key ret 2 ;;
+      2) key tab 1; key ret 2 ;;
+      3) key tab 1; key space 1; key tab 1; key ret 2 ;;
+      4) key tab 1; key space 1; key ret 2 ;;
+    esac
+    now=$(page_now)
+    if [ "$now" != "$before" ] && [ "$now" != "unknown" ]; then
+      echo "   $before → $now"
+      return 0
+    fi
+  done
+  return 1
+}
+
+# صفحات فيها حاجة لازم تتعمل قبل Next: الترخيص محتاج موافقة، القرص محتاج
+# اختيار، والمستخدمين محتاجين اسم وكلمة سر.
+users_page() {
+  key tab 1
+  type_text "Deeplinux User"; key tab 1
+  type_text "deeplinux"; key tab 1
+  type_text "deeplinux"; key tab 1
+  type_text "deeplinux"; key tab 1
+  key ret 3
+}
+
+echo "== 4a) المشي على صفحات المثبّت (الصفحة بتتقرا من الشريط الجانبي)"
+walk=0
+page=$(page_now)
+echo "   بدأنا من صفحة: $page"
+while [ "$walk" -lt 12 ]; do
+  walk=$((walk + 1))
+  shot "step-$(printf '%02d' "$walk")-$page"
+  case "$page" in
+    summary|install|finish) break ;;
+    license) key tab 1; key space 1; key tab 1 ;;
+    partitions) key down 1; key space 1 ;;
+    users) users_page ;;
+  esac
+  if ! next_page "$page"; then
+    echo "::error::المثبّت واقف على صفحة $page — ماعرفناش نتقدم بعد 4 محاولات"
+    break
+  fi
+  page=$(page_now)
+done
+echo "::notice::صفحات المثبّت: $(ls "$OUT"/step-*.ppm 2>/dev/null | xargs -r -n1 basename | tr '\n' ' ')"
+
+# من صفحة الملخص: Enter بيبدأ التسطيب فعلاً
+if [ "$page" = "summary" ]; then
+  echo "== 4b) صفحة الملخص: بنبدأ التسطيب"
+  key ret 5
+  p2=$(page_now)
+  echo "   بعد Enter على الملخص: $p2"
 fi
-drive step-05a-partition "partition: erase disk"
-# تأكيد المسح (نافذة تحذير) — Enter
-key ret 3
-drive step-05b-partition "partition: confirm"
-# 6) users: الاسم، المستخدم، كلمة السر، التأكيد
-type_text "Deeplinux User"
-key tab 1
-type_text "deeplinux"
-key tab 1
-type_text "deeplinux"
-key tab 1
-type_text "deeplinux"
-key tab 1
-key ret 4
-drive step-06-users "users"
-# 7) summary → install
-key ret 5
-drive step-07-summary "summary/install"
 # 8) التسطيب نفسه: كالاماريس بيكتب النظام على القرص، وده بياخد 10–25 دقيقة في
 # QEMU. النسخة القديمة كانت بتاخد ٦ لقطات في دقيقتين وبعدها تقلع من القرص —
 # يعني بتقطع التسطيب في نصه وتسأل بعدها "ليه القرص فاضي". بقى بنستنى بجد:
 # بنراقب الحجم المحجوز فعليًا في ملف القرص، وبنعتبره خلص لما يبقى كبير
 # وواقف مش بيكبر، أو لما السيريال يقول إن كالاماريس قفل.
-echo "== 3c) التسطيب: بنستنى لحد ما نظام يتكتب على القرص فعلاً"
+echo "== 4c) التسطيب: بنستنى لحد ما نظام يتكتب على القرص فعلاً"
 inst_start=$(date +%s)
 prev_alloc=0; stable=0; i=18; shot_done=0
 while :; do
@@ -412,7 +431,7 @@ while :; do
 done
 shot 24-install-done
 
-echo "== 4b) الحكم: هل المثبّت فتح فعلاً؟"
+echo "== 4d) الحكم: هل المثبّت فتح فعلاً؟"
 login_hash=$(md5sum "$OUT/05-greeter.ppm" 2>/dev/null | cut -d" " -f1)
 desk_hash=$(md5sum "$OUT/06-desktop.ppm" 2>/dev/null | cut -d" " -f1)
 big=0
