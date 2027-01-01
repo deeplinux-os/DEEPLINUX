@@ -328,13 +328,15 @@ jobs:
           else
             echo "::warning::logo MISSING at usr/share/pixmaps/deeplinux.png"
           fi
-          panel="$root/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
-          if [ -f "$panel" ]; then
-            n=$(grep -c 'button-icon' "$panel" || true)
-            v=$(grep -o 'button-icon[^/]*' "$panel" | head -1 | cut -c1-160 || true)
-            echo "::notice::panel button-icon entries: $n -> $v"
+          # اسم أيقونة زرار القائمة بيتقرا من ملف بلجن القائمة (whiskermenu-N.rc)
+          # مش من xfce4-panel.xml — بنطلّع كل ملف فيه button-icon وقيمته.
+          hits=$(grep -rl 'button-icon' "$root/etc/xdg" "$root/usr/share/kali-themes" "$root/etc/skel" 2>/dev/null | head -6 || true)
+          if [ -n "$hits" ]; then
+            for f in $hits; do
+              echo "::notice::button-icon in ${f#$root/}: $(grep -o 'button-icon[=/][^/]*' "$f" | head -1 | cut -c1-120)"
+            done
           else
-            echo "::warning::no system panel xml at etc/xdg/xfce4/xfconf (panel comes from the package)"
+            echo "::warning::no file with button-icon under etc/xdg, usr/share/kali-themes or etc/skel"
           fi
           kali_files=$(find "$root/usr/share/icons" "$root/usr/share/pixmaps" -iname '*kali*' -type f 2>/dev/null | head -40 || true)
           cnt=$(printf '%s\n' "$kali_files" | grep -c . || true)

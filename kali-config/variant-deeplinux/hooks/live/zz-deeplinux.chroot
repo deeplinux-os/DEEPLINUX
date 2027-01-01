@@ -46,14 +46,23 @@ fi
 ## إعدادات البانل بتيجي من حزمة سطح المكتب وبتحدد button-icon، وده اللي بيظهر
 ## أول حاجة على الشمال. بنغيّره في ملف النظام نفسه (مش وقت التشغيل) عشان يبقى
 ## مضمون من أول ثانية.
-panel=/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml
-if [ -f "$panel" ]; then
-  sed -i 's|name="button-icon" type="string" value="[^"]*"|name="button-icon" type="string" value="deeplinux"|g' "$panel"
-  echo "[deeplinux] panel button icon -> deeplinux" >&2
-  grep -o 'button-icon[^/]*' "$panel" | head -3 >&2 || true
-else
-  echo "[deeplinux] WARN: no system panel config found" >&2
-fi
+## ملاحظة مهمة: كالي بتحط اسم الأيقونة في ملف إعداد بلجن القائمة (whiskermenu-N.rc)
+## مش في xfce4-panel.xml — القيمة هناك `button-icon=kali-panel-menu`. عشان كده
+## تعديل الـxml لوحده ماغيّرش حاجة، والدراجون فضل زي ما هو. بنعدّل الاتنين،
+## وبندوّر في كل مكان ممكن إعدادات البانل تكون فيه (kali-themes بتعمل dpkg-divert
+## وبتنسخ ملفاتها من /usr/share/kali-themes/etc).
+panel_found=0
+for f in $(find /etc/xdg/xfce4 /etc/skel/.config/xfce4 /usr/share/kali-themes \
+                /usr/share/xfce4 -type f \( -name '*.rc' -o -name '*.xml' \) 2>/dev/null); do
+  if grep -q 'button-icon' "$f" 2>/dev/null; then
+    sed -i -e 's|^button-icon=.*|button-icon=deeplinux|' \
+           -e 's|name="button-icon" type="string" value="[^"]*"|name="button-icon" type="string" value="deeplinux"|g' "$f" \
+           2>/dev/null || true
+    echo "[deeplinux] panel button-icon -> deeplinux in $f" >&2
+    panel_found=1
+  fi
+done
+[ "$panel_found" -eq 1 ] || echo "[deeplinux] WARN: no file with button-icon found (panel default icon stays)" >&2
 
 ## 3c) أيقونات كالي اللي البانل/القائمة بيطلبوها بالاسم
 ## حتى بعد تعديل إعدادات البانل، لسه فيه أماكن بتطلب أيقونة باسم كالي (زرار
@@ -63,7 +72,7 @@ for theme in hicolor Papirus Papirus-Dark Adwaita; do
   for size in 16x16 22x22 24x24 32x32 48x48 64x64 128x128; do
     d="/usr/share/icons/$theme/$size/apps"
     [ -d "$d" ] || continue
-    for name in kali-menu distributor-logo-kali start-here-kali kali-linux kali; do
+    for name in kali-menu kali-panel-menu distributor-logo-kali start-here-kali kali-linux kali; do
       cp -f /usr/share/pixmaps/deeplinux.png "$d/$name.png" 2>/dev/null || true
     done
   done
@@ -76,7 +85,8 @@ done
 logo_png=/usr/share/pixmaps/deeplinux.png
 if [ -f "$logo_png" ]; then
   logo_b64=$(base64 -w0 "$logo_png" 2>/dev/null || true)
-  find /usr/share/icons /usr/share/pixmaps -iname '*kali*' -type f 2>/dev/null | while read -r f; do
+  find /usr/share -iname '*kali*' -type f \
+       \( -name '*.png' -o -name '*.svg' -o -name '*.xpm' -o -name '*.jpg' \) 2>/dev/null | while read -r f; do
     case "$f" in
       *.png|*.jpg|*.jpeg)
         cp -f "$logo_png" "$f" 2>/dev/null || true
