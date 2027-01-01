@@ -325,7 +325,14 @@ waitfor 180
 shot 31-installed-boot
 waitfor 120
 shot 32-installed-login
-waitfor 60
+# الدخول على النظام المثبّت: نفس اسم المستخدم وكلمة السر اللي كتبناهم في صفحة
+# المستخدمين (deeplinux/deeplinux). من غير دخول، "أقلع من القرص" معناه شاشة
+# دخول بس — وإحنا عايزين نشوف سطح مكتب حقيقي من النظام المسطّب.
+if wait_and_login; then
+  echo "   ✓ دخلنا على النظام المثبّت"
+else
+  echo "::warning::ماقدرناش ندخل على النظام المثبّت — اللقطة اللي بعده هي اللي موجودة"
+fi
 shot 33-installed-desktop
 
 echo "== 6) الحكم النهائي: النظام المثبَّت أقلع؟"
@@ -339,6 +346,13 @@ if [ "$installed" -lt 1 ]; then
   verdict=1
 else
   echo "   ✓ النظام المثبَّت أقلع من القرص"
+fi
+# سطح المكتب المسطّب لازم يختلف عن شاشة الدخول، وإلا إحنا شايفين شاشة دخول بس.
+if [ -f "$OUT/32-installed-login.ppm" ] && [ -f "$OUT/33-installed-desktop.ppm" ] && \
+   [ "$(md5sum "$OUT/32-installed-login.ppm" | cut -d' ' -f1)" = \
+     "$(md5sum "$OUT/33-installed-desktop.ppm" | cut -d' ' -f1)" ]; then
+  echo "::error::فشل: لقطة النظام المثبَّت هي شاشة الدخول نفسها — مفيش سطح مكتب مسطّب"
+  verdict=1
 fi
 
 finish
