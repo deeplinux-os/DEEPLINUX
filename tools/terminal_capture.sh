@@ -165,9 +165,9 @@ fi
 
 # هل في نافذة اتفتحت؟ بنقارن وسط الشاشة دلوقتي بسطح المكتب اللي اتلقط قبلها.
 # (الخلفية عندنا غامقة أصلاً، فقياس "نسبة السواد" كان هيقول أي كلام.)
-window_open_hint() {
+window_open_hint() {  # $1 = لقطة الأساس (قبل الضغط)
   send "screendump $OUT/.term-probe.ppm" >/dev/null 2>&1 || return 1
-  python3 - "$OUT/02-desktop.ppm" "$OUT/.term-probe.ppm" <<'PYEOF'
+  python3 - "$OUT/${1:-02-desktop.ppm}" "$OUT/.term-probe.ppm" <<'PYEOF'
 import sys
 def load(p):
     d = open(p, 'rb').read()
@@ -197,6 +197,11 @@ sys.exit(0 if tot and diff / tot > 0.20 else 1)
 PYEOF
 }
 
+echo "== 2b) نقفل أي لوحة مفتوحة، وبعدها بنقيس التغيير على أساسها"
+for _ in 1 2; do key esc 1; done
+sleep 3
+shot 02b-desktop-clean
+
 echo "== 3) الطرفية: الاختصار Ctrl+Alt+T"
 # الكليك بالماوس مكانش بيوصل للجست أصلاً (الكرسر بيفضل في نص الشاشة في كل
 # اللقطات)، فالتست كان بيقول "الطرفية مفتحتش" وهو أصلاً ماضغطش. الاختصار
@@ -206,7 +211,7 @@ send "sendkey ctrl-alt-t"
 sleep 12
 shot 03-terminal
 # لو لسه مفيش نافذة (مثلاً الاختصار مش متحمّل)، بنجرب من قائمة التطبيقات بالمفاتيح
-if ! window_open_hint; then
+if ! window_open_hint 02b-desktop-clean.ppm; then
   echo "   الاختصار ما فتحش نافذة — بنجرب من قائمة التطبيقات"
   send "sendkey alt-f2"; sleep 3
   type_text "x-terminal-emulator"; key ret 1
@@ -215,7 +220,7 @@ if ! window_open_hint; then
 fi
 # الحكم: لازم تكون فيه نافذة طرفية مفتوحة فعلاً. قبل كده الوظيفة كانت "تنجح"
 # ولقطة الطرفية هي سطح المكتب نفسه — ده اللي خلّى صورة بلا طرفية تعدّي.
-if ! window_open_hint; then
+if ! window_open_hint 02b-desktop-clean.ppm; then
   echo "::error::الطرفية مااتفتحتش: الاختصار ومن قائمة التطبيقات، ومفيش نافذة على الشاشة"
   exit 1
 fi
