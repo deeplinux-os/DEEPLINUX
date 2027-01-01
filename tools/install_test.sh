@@ -259,7 +259,10 @@ if [ "${SERIAL:-0}" = 1 ] && ! window_open_hint 04b-clean.ppm; then
   echo "::error::calamares errors: $(tail -c 1500 "$LOG" | tr -d '\r' | tr '\n' ' ' | cut -c1-700)"
   ser "wc -l < /tmp/calamares.log; tail -4 /tmp/calamares.log"; sleep 5
   echo "::error::calamares tail: $(tail -c 1200 "$LOG" | tr -d '\r' | tr '\n' ' ' | cut -c1-500)"
-  ser "DISPLAY=:0 wmctrl -a calamares"; sleep 3
+  # نقفل اللي بيغطي المثبّت ونرفعه هو — العنوان "DEEPLINUX OS Installer"،
+  # فـwmctrl -a calamares ماكانش بيلاقيه، والمفاتيح كانت بتروح لمركز التحكم.
+  ser "pkill -f dl-control-center; pkill -f firefox-esr"; sleep 2
+  ser "DISPLAY=:0 /usr/local/bin/dl-raise Installer"; sleep 4
   ser "DISPLAY=:0 wmctrl -l > /tmp/wl.txt 2>&1; cat /tmp/wl.txt"; sleep 5
   echo "::error::windows: $(tail -c 800 "$LOG" | tr -d '\r' | tr '\n' ' ' | cut -c1-400)"
   shot 06b-installer-serial
