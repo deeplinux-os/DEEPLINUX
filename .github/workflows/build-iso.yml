@@ -783,3 +783,5 @@ jobs:
           if-no-files-found: warn
 
 # ci/next: بناء متوازي بالكود الأحدث (تعليق فقط، بيحرّك الـtrigger)
+
+# ci/next2: بناء متوازي — تحريك الـtrigger
