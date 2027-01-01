@@ -607,6 +607,17 @@ class ControlCentre:
             return ratio < 1.0
 
         GLib.timeout_add(16, animate)
+
+        # تحديث دوري: الجدار الناري بيبدأ مع الإقلاع، فلو اللوحة اتفتحت قبله
+        # كانت بتفضل تقول Unavailable للأبد لحد ما تقفلها وتفتحها.
+        def auto_refresh():
+            try:
+                self.refresh()
+            except Exception:
+                pass
+            return True
+
+        GLib.timeout_add_seconds(5, auto_refresh)
         Gtk.main()
 
 
