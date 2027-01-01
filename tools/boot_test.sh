@@ -35,6 +35,29 @@ key()  { send "sendkey $1"; sleep "${2:-0.5}"; }
 alive() { [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; }
 waitfor() { local n="$1"; while [ "$n" -gt 0 ]; do alive || { echo "  !! الجهاز وقف"; return 1; }; sleep 10; n=$((n-10)); done; }
 
+frame_ok() {
+  python3 - "$1" <<'PYEOF'
+import sys
+try:
+    d = open(sys.argv[1], 'rb').read()
+    parts = d.split(b'\n', 3)
+    w, h = map(int, parts[1].split())
+    pix = parts[3]
+except Exception:
+    sys.exit(1)
+if w < 1024:
+    sys.exit(1)
+n = len(pix) // 3
+step = max(1, n // 20000)
+nb = tot = 0
+for i in range(0, n, step):
+    if pix[3*i] + pix[3*i+1] + pix[3*i+2] > 30:
+        nb += 1
+    tot += 1
+sys.exit(0 if tot and nb / tot > 0.02 else 1)
+PYEOF
+}
+
 wait_for_menu() {
   local i prev="" cur
   for i in $(seq 1 40); do
@@ -79,29 +102,6 @@ for i in 5 6 7 8 9 10; do
   shot "0$i-later-$i"
   alive || break
 done
-
-frame_ok() {
-  python3 - "$1" <<'PYEOF'
-import sys
-try:
-    d = open(sys.argv[1], 'rb').read()
-    parts = d.split(b'\n', 3)
-    w, h = map(int, parts[1].split())
-    pix = parts[3]
-except Exception:
-    sys.exit(1)
-if w < 1024:
-    sys.exit(1)
-n = len(pix) // 3
-step = max(1, n // 20000)
-nb = tot = 0
-for i in range(0, n, step):
-    if pix[3*i] + pix[3*i+1] + pix[3*i+2] > 30:
-        nb += 1
-    tot += 1
-sys.exit(0 if tot and nb / tot > 0.02 else 1)
-PYEOF
-}
 
 echo "== 5) الحكم: هل الإقلاع وصل فعلاً؟"
 # السيريال مالوش علاقة بالجلسة الرسومية، والحجم مش دليل (PPM دايمًا بنفس الحجم).

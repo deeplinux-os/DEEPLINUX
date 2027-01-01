@@ -92,6 +92,29 @@ echo "== 1) قائمة الإقلاع: اختيار Install"
 # القائمة بتظهر بعد ثواني من إقلاع الـBIOS. لو ضغطنا قبل ما تظهر، الضغطات
 # بتروح للفراغ وEnter بيقلع المدخل الافتراضي (live) — وده اللي كان بيحصل:
 # الجلسة الحية بتفتح، المثبّت مايفتحش، والقرص يفضل فاضي.
+frame_ok() {
+  python3 - "$1" <<'PYEOF'
+import sys
+try:
+    d = open(sys.argv[1], 'rb').read()
+    parts = d.split(b'\n', 3)
+    w, h = map(int, parts[1].split())
+    pix = parts[3]
+except Exception:
+    sys.exit(1)
+if w < 1024:
+    sys.exit(1)
+n = len(pix) // 3
+step = max(1, n // 20000)
+nb = tot = 0
+for i in range(0, n, step):
+    if pix[3*i] + pix[3*i+1] + pix[3*i+2] > 30:
+        nb += 1
+    tot += 1
+sys.exit(0 if tot and nb / tot > 0.02 else 1)
+PYEOF
+}
+
 wait_for_menu() {
   local i prev="" cur
   for i in $(seq 1 40); do
@@ -119,28 +142,6 @@ shot 02-grub-install
 key ret 1
 
 # لقطة فيها محتوى مرسوم وبدقة رسومية
-frame_ok() {
-  python3 - "$1" <<'PYEOF'
-import sys
-try:
-    d = open(sys.argv[1], 'rb').read()
-    parts = d.split(b'\n', 3)
-    w, h = map(int, parts[1].split())
-    pix = parts[3]
-except Exception:
-    sys.exit(1)
-if w < 1024:
-    sys.exit(1)
-n = len(pix) // 3
-step = max(1, n // 20000)
-nb = tot = 0
-for i in range(0, n, step):
-    if pix[3*i] + pix[3*i+1] + pix[3*i+2] > 30:
-        nb += 1
-    tot += 1
-sys.exit(0 if tot and nb / tot > 0.02 else 1)
-PYEOF
-}
 
 # استنى شاشة الدخول تظهر فعلاً، وبعدها اكتب كلمة سر المستخدم الحي.
 wait_and_login() {
