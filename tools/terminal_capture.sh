@@ -190,7 +190,10 @@ for y in range(y0, y1, 4):
         if abs(a[i] - b[i]) + abs(a[i+1] - b[i+1]) + abs(a[i+2] - b[i+2]) > 60:
             diff += 1
         tot += 1
-sys.exit(0 if tot and diff / tot > 0.05 else 1)
+# نافذة طرفية بتغطي مساحة كبيرة. نافذة خطأ صغيرة (~٦٪ من الشاشة) مش طرفية —
+# وده اللي خلّى الوظيفة "تنجح" ونافذة "authentication agent already exists"
+# هي اللي على الشاشة.
+sys.exit(0 if tot and diff / tot > 0.20 else 1)
 PYEOF
 }
 

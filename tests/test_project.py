@@ -1289,10 +1289,12 @@ class PartitionAndUsbTests(unittest.TestCase):
         # أي نافذة، فالمثبّت كان مش هيفتح أصلاً. لازم يستنى الوكيل الأول.
         self.assertIn("lxpolkit", txt)
 
-    def test_a_polkit_agent_is_running_in_the_session(self):
-        txt = read("kali-config/variant-deeplinux/includes.chroot/etc/xdg/autostart",
-                   "deeplinux-polkit.desktop")
-        self.assertIn("lxpolkit", txt)
+    def test_we_do_not_start_a_second_polkit_agent(self):
+        # lxpolkit بتبدأ من autostart بتاع الحزمة نفسها. لما شغّلنا وكيل تاني
+        # طلعت نافذة "An authentication agent already exists for the given
+        # subject" فوق الجلسة كلها وبلعت كل المفاتيح — والمثبّت مااتفتحش.
+        path = os.path.join(CHROOT, "etc/xdg/autostart/deeplinux-polkit.desktop")
+        self.assertFalse(os.path.exists(path), path)
         pkgs = open(os.path.join(VARIANT, "package-lists/deeplinux.list.chroot"),
                     encoding="utf-8").read().split()
         self.assertIn("lxpolkit", pkgs)
