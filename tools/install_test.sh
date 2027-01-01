@@ -374,11 +374,43 @@ drive step-06-users "users"
 # 7) summary → install
 key ret 5
 drive step-07-summary "summary/install"
-for i in $(seq 18 24); do
-  shot "$(printf '%02d' "$i")-installer"
-  sleep 20
-  alive || break
+# 8) التسطيب نفسه: كالاماريس بيكتب النظام على القرص، وده بياخد 10–25 دقيقة في
+# QEMU. النسخة القديمة كانت بتاخد ٦ لقطات في دقيقتين وبعدها تقلع من القرص —
+# يعني بتقطع التسطيب في نصه وتسأل بعدها "ليه القرص فاضي". بقى بنستنى بجد:
+# بنراقب الحجم المحجوز فعليًا في ملف القرص، وبنعتبره خلص لما يبقى كبير
+# وواقف مش بيكبر، أو لما السيريال يقول إن كالاماريس قفل.
+echo "== 3c) التسطيب: بنستنى لحد ما نظام يتكتب على القرص فعلاً"
+inst_start=$(date +%s)
+prev_alloc=0; stable=0; i=18; shot_done=0
+while :; do
+  el=$(( $(date +%s) - inst_start ))
+  alloc=$(du -m "$DISK" 2>/dev/null | cut -f1); alloc=${alloc:-0}
+  echo "   +${el}s — المحجوز على القرص: ${alloc}MB"
+  if [ "$shot_done" -lt 2 ] && { [ "$el" -lt 90 ] || [ "$alloc" -gt 2000 ]; }; then
+    shot "$(printf '%02d' "$i")-installer"; i=$((i+1)); shot_done=$((shot_done+1))
+  fi
+  if [ "$alloc" -gt 3000 ] && [ "$((alloc - prev_alloc))" -lt 80 ]; then
+    stable=$((stable+1))
+  else
+    stable=0
+  fi
+  prev_alloc=$alloc
+  if [ "$stable" -ge 2 ]; then
+    echo "   القرص وقف يكبر عند ${alloc}MB — التسطيب خلص"
+    break
+  fi
+  if [ "$el" -gt 480 ] && [ "$alloc" -lt 300 ]; then
+    echo "::error::بعد 8 دقايق القرص لسه ${alloc}MB — التسطيب مابدأش أصلاً"
+    break
+  fi
+  if [ "$el" -gt 3000 ]; then
+    echo "::error::التسطيب ماخلصش في 50 دقيقة — القرص ${alloc}MB"
+    break
+  fi
+  alive || { echo "!! الجهاز وقف في نص التسطيب"; break; }
+  sleep 60
 done
+shot 24-install-done
 
 echo "== 4b) الحكم: هل المثبّت فتح فعلاً؟"
 login_hash=$(md5sum "$OUT/05-greeter.ppm" 2>/dev/null | cut -d" " -f1)
@@ -426,13 +458,17 @@ if [ "$alloc_mb" -lt 1000 ]; then
 fi
 
 echo "== 5) إعادة التشغيل من القرص نفسه (مش من الـISO)"
+# مابنضغطش زرار الإنهاء في كالاماريس: QEMU شغال بـ-no-reboot، فأي إعادة تشغيل
+# من جوه الجهاز بتقفل العملية كلها وبعدها مفيش جهاز نصوره. بنطلع الـISO من
+# المشغّل وبنعمل reset من المونيتور — نفس النتيجة والجهاز بيفضل شغال.
 send "eject cdrom"
-sleep 5
+sleep 4
 send "boot_set -boot c"
+sleep 2
+send "system_reset"
 sleep 3
 shot 30-reboot
-key ret 2
-waitfor 180
+waitfor 240
 shot 31-installed-boot
 waitfor 120
 shot 32-installed-login
