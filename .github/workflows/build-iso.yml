@@ -736,3 +736,5 @@ jobs:
           name: install-screenshots
           path: /tmp/install-shots
           if-no-files-found: warn
+
+# ci/next: بناء متوازي بالكود الأحدث (تعليق فقط، بيحرّك الـtrigger)
