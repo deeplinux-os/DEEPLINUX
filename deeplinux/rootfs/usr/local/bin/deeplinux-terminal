@@ -1,0 +1,19 @@
+#!/bin/sh
+# DEEPLINUX — مشغّل الطرفية
+# kitty هي طرفيتنا الأساسية (GPU، تابات، تقسيم شاشة)، بس على جهاز افتراضي من
+# غير تسريع رسومي kitty بتخرج فوراً من غير ما تفتح نافذة — والمستخدم بيشوف
+# الاختصار "مش شغال". فبنشغّلها، ولو خرجت بفشل بندي المستخدم xfce4-terminal
+# بدل ما يفضل من غير طرفية خالص.
+if ! command -v kitty >/dev/null 2>&1; then
+  exec xfce4-terminal "$@"
+fi
+
+kitty "$@" &
+pid=$!
+sleep 2
+if kill -0 "$pid" 2>/dev/null; then
+  wait "$pid"
+  exit 0
+fi
+wait "$pid"
+exec xfce4-terminal "$@"

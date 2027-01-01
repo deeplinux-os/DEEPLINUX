@@ -157,9 +157,14 @@ done
 
 echo "[deeplinux] hook: done"
 
-# الطرفية الافتراضية: kitty (GPU + تابات + تقسيم شاشة + صور داخل الطرفية)
-if [ -x /usr/bin/kitty ]; then
-    update-alternatives --set x-terminal-emulator /usr/bin/kitty >/dev/null 2>&1 || true
+# الطرفية الافتراضية: مشغّلنا، اللي بيفتح kitty ولو فشلت (VM من غير OpenGL)
+# بيفتح xfce4-terminal. الاختصار وأيقونة البانل بيمرّوا كلهم على x-terminal-emulator.
+if [ -x /usr/local/bin/deeplinux-terminal ]; then
+    update-alternatives --install /usr/bin/x-terminal-emulator x-terminal-emulator \
+        /usr/local/bin/deeplinux-terminal 100 >/dev/null 2>&1 || true
+    update-alternatives --set x-terminal-emulator /usr/local/bin/deeplinux-terminal \
+        >/dev/null 2>&1 || true
+    echo "[deeplinux] x-terminal-emulator -> $(readlink -f /usr/bin/x-terminal-emulator 2>/dev/null)" >&2
 fi
 
 # مجموعة الأيقونات: المظهر الافتراضي للمستخدمين + كاش الأيقونات

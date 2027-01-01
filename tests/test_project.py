@@ -1146,7 +1146,18 @@ class TerminalShowpieceTest(Prepared):
         self.assertNotIn("terminator", pkgs)
         hook = open(os.path.join(VARIANT, "hooks/live/zz-deeplinux.chroot"),
                     encoding="utf-8").read()
-        self.assertIn("update-alternatives --set x-terminal-emulator /usr/bin/kitty", hook)
+        # الطرفية بتمر على مشغّلنا: kitty الأول، ولو فشلت (VM من غير OpenGL)
+        # xfce4-terminal. الاختصار وأيقونة البانل بيستخدموا x-terminal-emulator.
+        self.assertIn("update-alternatives --install /usr/bin/x-terminal-emulator", hook)
+        self.assertIn("/usr/local/bin/deeplinux-terminal", hook)
+
+    def test_the_terminal_launcher_falls_back_when_kitty_cannot_start(self):
+        p = os.path.join(CHROOT, "usr/local/bin/deeplinux-terminal")
+        self.assertTrue(os.path.exists(p), p)
+        body = open(p, encoding="utf-8").read()
+        self.assertTrue(body.startswith("#!/bin/sh"))
+        self.assertIn("kitty", body)
+        self.assertIn("exec xfce4-terminal", body)
 
     def test_kitty_config_has_the_features(self):
         conf = open(os.path.join(CHROOT, "etc/xdg/kitty/kitty.conf"), encoding="utf-8").read()
