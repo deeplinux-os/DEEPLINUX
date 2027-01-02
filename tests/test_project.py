@@ -962,6 +962,11 @@ class InstallerTests(unittest.TestCase):
         self.assertIn("#debugButton", qss)
         self.assertIn("margin: 0 6px", qss)
         self.assertIn(":disabled", qss)
+        # صفحة الترخيص: النص كان أسود على خلفية غامقة (مربع فاضي)، والمربّع
+        # اللي بتوافق عليه كان نص من غير مؤشّر.
+        self.assertIn("QTextBrowser", qss)
+        self.assertIn("QCheckBox::indicator", qss)
+        self.assertIn("QRadioButton::indicator", qss)
         # المثبّت لازم ياخد الستايل ده من غير ما نغيّر كالاماريس نفسه
         self.assertIn("stylesheet.qss", open(os.path.join(self.CAL, "branding", "deeplinux",
                                                          "branding.desc"), encoding="utf-8").read()

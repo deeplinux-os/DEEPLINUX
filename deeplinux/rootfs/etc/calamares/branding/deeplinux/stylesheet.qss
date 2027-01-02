@@ -120,6 +120,41 @@ QPushButton:disabled { background-color: #14101F; color: #5E5876; border-color: 
 }
 
 /* ---------- الحقول والقوائم ---------- */
+/* نص الترخيص: QTextBrowser بيرسم المستند بلون الـpalette، ولما الستايل
+ * بيحطّ خلفية غامقة والنص بيفضل أسود، الصفحة بتطلع فاضية (رن 210: صفحة
+ * الترخيص كانت مربع فاضي تمامًا). اللون هنا للنص نفسه.
+ */
+QTextBrowser, QTextEdit, QPlainTextEdit {
+    background-color: #14111F;
+    color: #EDEBF7;
+    border: 1px solid #2A2540;
+    border-radius: 9px;
+    selection-background-color: #5B3DF5;
+}
+/* مربّع الموافقة: كان بيطلع نص من غير مربع — المؤشّر نفسه مالوش ستايل */
+QCheckBox { color: #EDEBF7; spacing: 9px; }
+QCheckBox::indicator {
+    width: 18px; height: 18px;
+    border: 1px solid #3A3360;
+    border-radius: 5px;
+    background-color: #14111F;
+}
+QCheckBox::indicator:hover { border-color: #5B3DF5; }
+QCheckBox::indicator:checked {
+    background-color: #5B3DF5;
+    border-color: #5B3DF5;
+}
+QRadioButton { color: #EDEBF7; spacing: 9px; }
+QRadioButton::indicator {
+    width: 18px; height: 18px;
+    border: 1px solid #3A3360;
+    border-radius: 9px;
+    background-color: #14111F;
+}
+QRadioButton::indicator:checked {
+    background-color: #5B3DF5;
+    border: 4px solid #0B0912;
+}
 QLineEdit, QComboBox, QSpinBox, QTextEdit, QPlainTextEdit {
     background-color: #14111F;
     border: 1px solid #2A2540;
