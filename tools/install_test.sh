@@ -261,8 +261,8 @@ fi
 # أول مرة كتبت "eraseDisk" ودي قيمة مش موجودة، فكالاماريس تجاهلها.
 if [ "$SERIAL" = "1" ]; then
   ser "sed -i 's/^initialPartitioningChoice:.*/initialPartitioningChoice: erase/' /etc/calamares/modules/partition.conf"; sleep 2
-  ser "grep -n initialPartitioningChoice /etc/calamares/modules/partition.conf"; sleep 3
-  echo "::notice::partition choice: $(tail -c 300 "$LOG" | tr -d '\r' | tr '\n' ' ' | cut -c1-140)"
+  ser "grep -n initialPartitioningChoice /etc/calamares/modules/partition.conf > /tmp/pc.txt 2>&1; echo PCLINE; cat /tmp/pc.txt; echo PCEND"; sleep 4
+  echo "::notice::partition choice: $(tr -d '\r' < "$LOG" | grep -A2 'PCLINE' | tail -3 | tr '\n' ' ' | cut -c1-160)"
 fi
 
 echo "== 3) المثبّت بيفتح لوحده (مدخل Install) — بنكتب كلمة السر في polkit"
@@ -483,18 +483,19 @@ while [ "$walk" -lt 14 ]; do
     # وده معناه إن ضغطة غلط على Cancel تقفل المثبّت. الأسهم بتغيّر الاختيار
     # في القوايم من غير ما تشغّل أي زرار. فبنمشي على ترتيب الفوكس (Tab)
     # وبننزل بسهم في كل موقف، وبنشوف Next نوّر ولا لأ.
+    # صفحة القرص في كالاماريس مش قائمة: الخيارات أزرار (PrettyRadioButton)
+    # في تخطيط، فالمفتاح اللي بيختارها هو Tab للفوكس ثم مسافة/Enter —
+    # والأسهم مابتختارش حاجة. بنجرّب الفوكس من أول الصفحة لآخرها، وبنقف
+    # أول ما Next ينوّر (الفحص في أول اللفة الجاية).
     case "$rung" in
-      # صفحة المستخدمين أولًا: لو إحنا عليها، الفوكس في حقل الاسم وبنكتب
-      # ونكمّل. على أي صفحة تانية الكتابة بتضيع (مفيش حقول) فمفيش ضرر.
       1) users_page ;;
-      2) key down 1 ;;
-      3) key tab 1; key down 1 ;;
-      4) key tab 1; key tab 1; key down 1 ;;
-      5) key tab 1; key tab 1; key tab 1; key down 1 ;;
-      6) key tab 1; key tab 1; key tab 1; key tab 1; key down 1 ;;
-      # آخر محاولة: كليك بالماوس على دايرة "Erase disk" نفسها. النافذة
-      # بمقاس ثابت (1120×700 عند 80,50) فالمكان معروف.
-      *) mouse_to 295 165; mouse_click ;;
+      2) key tab 1; key space 1 ;;
+      3) key tab 1; key tab 1; key space 1 ;;
+      4) key tab 1; key tab 1; key tab 1; key space 1 ;;
+      5) key tab 1; key tab 1; key tab 1; key tab 1; key space 1 ;;
+      6) key tab 1; key tab 1; key tab 1; key tab 1; key tab 1; key space 1 ;;
+      7) key shift-tab 1; key space 1 ;;
+      *) key down 1; key space 1 ;;
     esac
   done
   cp -f "$OUT/.walk-now.ppm" "$prev" 2>/dev/null || frame "$prev"
