@@ -782,7 +782,12 @@ jobs:
         if: always()
         with:
           name: install-screenshots
-          path: /tmp/install-shots
+          # الصور والسيريال بس. قبل كده كان بيرفع الفولدر كله ومعاه
+          # disk.qcow2 (جيجابايتات بعد التسطيب) فرفع الـartifact كان بيقعد
+          # نص ساعة والوظيفة شكلها معلّقة.
+          path: |
+            /tmp/install-shots/*.png
+            /tmp/install-shots/serial.log
           if-no-files-found: warn
 
 # ci/next: بناء متوازي بالكود الأحدث (تعليق فقط، بيحرّك الـtrigger)
