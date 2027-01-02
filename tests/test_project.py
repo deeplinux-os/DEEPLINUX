@@ -623,6 +623,15 @@ class NotifyDaemonTest(Prepared):
         self.assertIn("calamares", body)
         self.assertIn("DISPLAY", body)
 
+    def test_install_test_helpers_are_defined(self):
+        # رن 200: screen_same اتمسحت من السكربت وهي مستخدمة في المشي، وbash -n
+        # مابيكشفش ده — السكربت بيمشي 14 خطوة وكل واحدة بتقول "الصفحة اتقدمت"
+        # لأن الأمر مش موجود فبيرجع فشل. الاختبار ده بيمنع تكرارها.
+        body = open(os.path.join(ROOT, "tools/install_test.sh"), encoding="utf-8").read()
+        for fn in ("screen_same", "frame", "users_page", "focus_installer",
+                   "shot", "key", "ser", "type_text", "waitfor"):
+            self.assertRegex(body, r"(?m)^" + fn + r"\(\)", fn + " لازم تكون معرّفة")
+
     def test_control_center_parsers(self):
         import importlib.util, shutil, tempfile
         src = os.path.join(CHROOT, "usr/local/bin/dl-control-center")

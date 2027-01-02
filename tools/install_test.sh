@@ -291,6 +291,36 @@ drive() {  # $1 = اسم اللقطة، $2 = وصف
   prev_hash="$h"
 }
 
+# screen_same: هل اللقطتين لنفس الصفحة؟ بنقارن وسط الشاشة بسماحية 8% عشان
+# حلقات الفوكس (زرار بيتحدد، حقل بيلقط فوكس) ماتتحسبش "صفحة اتغيّرت" — وده
+# اللي خلّى رن 200 يمشي 14 خطوة وهو لسه على صفحة الترحيب.
+screen_same() {  # $1,$2 = لقطتين PPM
+  python3 - "$1" "$2" <<'PYEOF'
+import sys
+def load(p):
+    d = open(p, 'rb').read()
+    parts = d.split(b'\n', 3)
+    w, h = map(int, parts[1].split())
+    return w, h, parts[3]
+try:
+    w1, h1, a = load(sys.argv[1]); w2, h2, b = load(sys.argv[2])
+except Exception:
+    sys.exit(1)
+if (w1, h1) != (w2, h2):
+    sys.exit(1)
+x0, x1 = int(w1*0.15), int(w1*0.85)
+y0, y1 = int(h1*0.12), int(h1*0.95)
+diff = tot = 0
+for y in range(y0, y1, 4):
+    for x in range(x0, x1, 4):
+        i = 3*(y*w1 + x)
+        if abs(a[i]-b[i]) + abs(a[i+1]-b[i+1]) + abs(a[i+2]-b[i+2]) > 40:
+            diff += 1
+        tot += 1
+sys.exit(0 if tot and diff / tot < 0.08 else 1)
+PYEOF
+}
+
 # advance: Enter، ولو الصفحة ماغيّرتش بنجرب Tab ثم Enter (زرار Next مش دايماً
 # هو الافتراضي). كده الخطوة مش بتعلق على صفحة واحدة وبنشوفها في اللقطة.
 page_changed_since() {  # $1 = لقطة سابقة
@@ -314,12 +344,20 @@ users_page() {  # صفحة المستخدمين: اسم، مستخدم، كلم�
   key ret 3
 }
 
+focus_installer() {  # بنضمن إن المفاتيح رايحة للمثبّت مش لنافذة تانية
+  ser "DISPLAY=:0 XAUTHORITY=/home/deeplinux/.Xauthority wmctrl -a Installer"; sleep 2
+}
+
 frame() {  # $1 = ملف — لقطة نظيفة لوسط الشاشة
   send "sendkey shift" >/dev/null 2>&1; sleep 0.3
   send "screendump $1" >/dev/null 2>&1; sleep 1.5
 }
 
 echo "== 4a) المشي على صفحات المثبّت"
+focus_installer
+# مين اللي ماسك الفوكس دلوقتي؟ لو المفاتيح مش بتوصل للمثبّت، ده بيبان من هنا.
+ser "DISPLAY=:0 XAUTHORITY=/home/deeplinux/.Xauthority xprop -root _NET_ACTIVE_WINDOW"; sleep 3
+echo "   الفوكس: $(tail -c 400 "$LOG" | tr -d '\r' | tr '\n' ' ' | cut -c1-200)"
 walk=0
 prev="$OUT/.walk-prev.ppm"
 frame "$prev"
@@ -332,14 +370,15 @@ while [ "$walk" -lt 14 ]; do
     break
   fi
   progressed=0
-  for rung in 1 2 3 4 5 6; do
+  for rung in 1 2 3 4 5; do
     case "$rung" in
-      1) key ret 2 ;;
-      2) key tab 1; key ret 2 ;;
-      3) key tab 1; key space 1; key tab 1; key ret 2 ;;
-      4) key down 1; key space 1; key ret 2 ;;
-      5) users_page ;;
-      6) key tab 1; key space 1; key ret 2 ;;
+      # زرار Next في كالاماريس نصّه "&Next" في الكود، فـAlt+N بيشغّله من أي
+      # مكان في الصفحة. Enter كان بيفتح قائمة اللغة بدل ما يدوس Next.
+      1) key alt-n 2 ;;
+      2) key tab 1; key space 1; key alt-n 2 ;;
+      3) key down 1; key space 1; key alt-n 2 ;;
+      4) users_page; key alt-n 2 ;;
+      5) key tab 1; key space 1; key tab 1; key space 1; key alt-n 2 ;;
     esac
     frame "$OUT/.walk-now.ppm"
     if ! screen_same "$prev" "$OUT/.walk-now.ppm"; then
@@ -350,7 +389,24 @@ while [ "$walk" -lt 14 ]; do
   done
   cp -f "$OUT/.walk-now.ppm" "$prev" 2>/dev/null || frame "$prev"
   if [ "$progressed" -ne 1 ]; then
-    echo "::error::المثبّت واقف عند الخطوة $walk: وسط الشاشة ماغيّرش بعد ٦ محاولات"
+    # ممكن المفاتيح كانت رايحة لنافذة تانية — بنرجّع الفوكس وبنعيد نفس السلّم
+    echo "   مافيش تقدّم عند الخطوة $walk — بنرجّع الفوكس للمثبّت وبنعيد"
+    focus_installer
+    for rung in 1 2 3 4 5; do
+      case "$rung" in
+        1) key alt-n 2 ;;
+        2) key tab 1; key space 1; key alt-n 2 ;;
+        3) key down 1; key space 1; key alt-n 2 ;;
+        4) users_page; key alt-n 2 ;;
+        5) key tab 1; key space 1; key tab 1; key space 1; key alt-n 2 ;;
+      esac
+      frame "$OUT/.walk-now.ppm"
+      if ! screen_same "$prev" "$OUT/.walk-now.ppm"; then progressed=1; break; fi
+    done
+    cp -f "$OUT/.walk-now.ppm" "$prev" 2>/dev/null || true
+  fi
+  if [ "$progressed" -ne 1 ]; then
+    echo "::error::المثبّت واقف عند الخطوة $walk: وسط الشاشة ماغيّرش حتى بعد إرجاع الفوكس"
     break
   fi
 done
