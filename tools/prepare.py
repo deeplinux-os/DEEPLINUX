@@ -81,6 +81,7 @@ EXPECTED = [
     "includes.chroot/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-screensaver.xml",
     "includes.chroot/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/thunar-volman.xml",
     "includes.chroot/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml",
+    "includes.chroot/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-terminal.xml",
     "includes.chroot/etc/ssh/ssh_config.d/10-deeplinux.conf",
     "includes.chroot/usr/local/bin/4t-bench",
     "includes.chroot/usr/local/bin/4t-engage",

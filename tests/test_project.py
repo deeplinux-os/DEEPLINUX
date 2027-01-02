@@ -623,6 +623,19 @@ class NotifyDaemonTest(Prepared):
         self.assertIn("calamares", body)
         self.assertIn("DISPLAY", body)
 
+    def test_fallback_terminal_uses_the_der3_palette(self):
+        # kitty محتاجة OpenGL؛ على جهاز من غيرها المشغّل بيسلّم على
+        # xfce4-terminal. لازم الطرفية دي كمان تبقى بهوية درع مش ألوان فاتحة.
+        path = os.path.join(CHROOT, "etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-terminal.xml")
+        self.assertTrue(os.path.isfile(path), path)
+        xml = open(path, encoding="utf-8").read()
+        self.assertIn('name="color-background"', xml)
+        self.assertIn("#0a0810", xml)
+        self.assertIn('name="color-palette"', xml)
+        self.assertIn("#22d3ee", xml)
+        self.assertIn('value="false"', xml)   # color-use-theme لازم تبقى false
+        self.assertIn("JetBrains Mono", xml)
+
     def test_install_test_helpers_are_defined(self):
         # رن 200: screen_same اتمسحت من السكربت وهي مستخدمة في المشي، وbash -n
         # مابيكشفش ده — السكربت بيمشي 14 خطوة وكل واحدة بتقول "الصفحة اتقدمت"

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DEEPLINUX — ألوان الطرفية البديلة (xfce4-terminal).
+     kitty هي طرفيتنا الأساسية، لكن على جهاز من غير OpenGL المشغّل بيسلّم على
+     xfce4-terminal، وكانت بتطلع بألوانها الافتراضية الفاتحة وسط نظام غامق.
+     الأسماء هنا من كود xfce4-terminal نفسه (terminal/terminal-preferences.c):
+     color-use-theme, color-background, color-foreground, color-palette,
+     color-cursor, color-selection-background, font-name, font-use-system,
+     background-mode. -->
+<channel name="xfce4-terminal" version="1.0">
+  <property name="color-use-theme" type="bool" value="false"/>
+  <property name="color-foreground" type="string" value="#e8e6f2"/>
+  <property name="color-background" type="string" value="#0a0810"/>
+  <property name="color-background-vary" type="bool" value="false"/>
+  <property name="color-cursor" type="string" value="#7c5cff"/>
+  <property name="color-cursor-use-default" type="bool" value="false"/>
+  <property name="color-selection-use-default" type="bool" value="false"/>
+  <property name="color-selection-background" type="string" value="#2a2540"/>
+  <property name="color-palette" type="string" value="#14101f;#ff5f56;#3ddc97;#ffd166;#22d3ee;#a78bfa;#38bdf8;#d7d3e6;#4a4460;#ff7b72;#6ee7b7;#fde68a;#67e8f9;#c4b5fd;#7dd3fc;#ffffff"/>
+  <property name="font-use-system" type="bool" value="false"/>
+  <property name="font-name" type="string" value="JetBrains Mono 11"/>
+  <property name="background-mode" type="string" value="TERMINAL_BACKGROUND_SOLID"/>
+</channel>
