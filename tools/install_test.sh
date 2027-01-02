@@ -317,7 +317,7 @@ for y in range(y0, y1, 4):
         if abs(a[i]-b[i]) + abs(a[i+1]-b[i+1]) + abs(a[i+2]-b[i+2]) > 40:
             diff += 1
         tot += 1
-sys.exit(0 if tot and diff / tot < 0.08 else 1)
+sys.exit(0 if tot and diff / tot < 0.03 else 1)
 PYEOF
 }
 
@@ -353,6 +353,30 @@ frame() {  # $1 = ملف — لقطة نظيفة لوسط الشاشة
   send "screendump $1" >/dev/null 2>&1; sleep 1.5
 }
 
+# next_enabled: هل زرار Next شغال؟ زرار Next بنفسجي فاتح لما يبقى شغال، وغامق
+# لما يبقى مقفول. بنقيس اللون ده من اللقطة نفسها — كده نعرف الصفحة عايزة
+# إدخال (موافقة/اختيار/بيانات) ولا خلصت، من غير أي تخمين عن مكان الزرار.
+next_enabled() {
+  frame "$OUT/.next.ppm"
+  python3 - "$OUT/.next.ppm" <<'PYEOF'
+import sys
+d = open(sys.argv[1], 'rb').read()
+parts = d.split(b'\n', 3)
+w, h = map(int, parts[1].split())
+px = parts[3]
+x0, x1 = int(w*0.72), int(w*0.86)
+y0, y1 = int(h*0.88), int(h*0.98)
+vio = 0
+for y in range(y0, y1, 2):
+    for x in range(x0, x1, 2):
+        i = 3*(y*w + x)
+        r, g, b = px[i], px[i+1], px[i+2]
+        if b > 180 and 60 < r < 160 and g < 140:
+            vio += 1
+sys.exit(0 if vio > 80 else 1)
+PYEOF
+}
+
 echo "== 4a) المشي على صفحات المثبّت"
 focus_installer
 # مين اللي ماسك الفوكس دلوقتي؟ لو المفاتيح مش بتوصل للمثبّت، ده بيبان من هنا.
@@ -370,21 +394,37 @@ while [ "$walk" -lt 14 ]; do
     break
   fi
   progressed=0
-  for rung in 1 2 3 4 5; do
-    case "$rung" in
-      # زرار Next في كالاماريس نصّه "&Next" في الكود، فـAlt+N بيشغّله من أي
-      # مكان في الصفحة. Enter كان بيفتح قائمة اللغة بدل ما يدوس Next.
-      1) key alt-n 2 ;;
-      2) key tab 1; key space 1; key alt-n 2 ;;
-      3) key down 1; key space 1; key alt-n 2 ;;
-      4) users_page; key alt-n 2 ;;
-      5) key tab 1; key space 1; key tab 1; key space 1; key alt-n 2 ;;
-    esac
-    frame "$OUT/.walk-now.ppm"
-    if ! screen_same "$prev" "$OUT/.walk-now.ppm"; then
-      progressed=1
-      echo "   صفحة $walk اتقدمت (محاولة $rung)"
-      break
+  # الصفحات اللي محتاجة إدخال (موافقة الترخيص، اختيار القرص، بيانات المستخدم)
+  # زرار Next فيها مقفول. بنلف على عناصر الصفحة بـTab وندوس مسافة لحد ما Next
+  # ينوّر، وبعدها بنشغّله بـAlt+N (نصّه في الكود "&Next").
+  for rung in 1 2 3 4 5 6 7 8; do
+    if next_enabled; then
+      key alt-n 2
+      frame "$OUT/.walk-now.ppm"
+      if ! screen_same "$prev" "$OUT/.walk-now.ppm"; then
+        progressed=1
+        echo "   صفحة $walk اتقدمت (Next كان شغال، محاولة $rung)"
+        break
+      fi
+    fi
+    # مرة بننقل الفوكس (Tab) ومرة بننزل في القائمة (Down) — صفحة القرص
+    # بتختار بـDown/مسافة جوه قائمة، وصفحة الترخيص بـTab على الـcheckbox.
+    if [ $((rung % 2)) -eq 1 ]; then
+      key tab 1
+    else
+      key down 1
+    fi
+    key space 1
+    if [ "$rung" -eq 6 ]; then
+      # يمكن دي صفحة المستخدمين: مافيش عنصر بنختاره، فيه حقول بنكتبها
+      users_page
+      key alt-n 2
+      frame "$OUT/.walk-now.ppm"
+      if ! screen_same "$prev" "$OUT/.walk-now.ppm"; then
+        progressed=1
+        echo "   صفحة $walk اتقدمت (صفحة المستخدمين)"
+        break
+      fi
     fi
   done
   cp -f "$OUT/.walk-now.ppm" "$prev" 2>/dev/null || frame "$prev"
@@ -392,14 +432,8 @@ while [ "$walk" -lt 14 ]; do
     # ممكن المفاتيح كانت رايحة لنافذة تانية — بنرجّع الفوكس وبنعيد نفس السلّم
     echo "   مافيش تقدّم عند الخطوة $walk — بنرجّع الفوكس للمثبّت وبنعيد"
     focus_installer
-    for rung in 1 2 3 4 5; do
-      case "$rung" in
-        1) key alt-n 2 ;;
-        2) key tab 1; key space 1; key alt-n 2 ;;
-        3) key down 1; key space 1; key alt-n 2 ;;
-        4) users_page; key alt-n 2 ;;
-        5) key tab 1; key space 1; key tab 1; key space 1; key alt-n 2 ;;
-      esac
+    for rung in 1 2 3 4 5 6; do
+      if next_enabled; then key alt-n 2; else key tab 1; key space 1; fi
       frame "$OUT/.walk-now.ppm"
       if ! screen_same "$prev" "$OUT/.walk-now.ppm"; then progressed=1; break; fi
     done
