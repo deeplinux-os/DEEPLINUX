@@ -277,6 +277,24 @@ if [ "${SERIAL:-0}" = 1 ] && ! window_open_hint 04b-clean.ppm; then
   shot 06b-installer-serial
 fi
 
+# ---- أداة كتابة نص مباشرة في X ----
+# sendkey بتاع QEMU بيرمي حروف على جهاز مشغول (رن 212: حقول المستخدم فضلت
+# فاضية). بنكتب سكربت صغير في الجهاز بيستخدم XTEST من Gdk — نفس مسار الكيبورد
+# بس من غير وسيط QEMU. python3-gi موجود أصلاً (مركز التحكم مكتوب بيه).
+if [ -s "$LOG" ]; then
+  ser "printf %s 'IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwojIERFRVBMSU5VWCDigJQg2YPYqtin2KjYqSDZhti1INmB2Yog2KfZhNmG2KfZgdiw2Kkg2KfZhNmE2Yog2LnZhNmK2YfYpyDYp9mE2YHZiNmD2LMg2LnZhiDYt9ix2YrZgiBYVEVTVC4KIyDYqNmG2LPYqtiu2K/ZhdmHINmB2Yog2KfYrtiq2KjYp9ixINin2YTYqtiz2LfZitioOiBzZW5ka2V5INio2KrYp9i5IFFFTVUg2KjZitix2YXZiiDYrdix2YjZgSDZhNmIINin2YTYrNmH2KfYsiDZhdi02LrZiNmELgppbXBvcnQgc3lzCmltcG9ydCBnaQpnaS5yZXF1aXJlX3ZlcnNpb24oIkdkayIsICIzLjAiKQpmcm9tIGdpLnJlcG9zaXRvcnkgaW1wb3J0IEdkawoKdGV4' | base64 -d > /tmp/xtype.py"
+  sleep 1
+  ser "printf %s 'dCA9IHN5cy5hcmd2WzFdIGlmIGxlbihzeXMuYXJndikgPiAxIGVsc2UgIiIKZGlzcCA9IEdkay5EaXNwbGF5LmdldF9kZWZhdWx0KCkKaWYgZGlzcCBpcyBOb25lOgogICAgc3lzLmV4aXQoMikKZm9yIGNoIGluIHRleHQ6CiAgICBrdiA9IEdkay51bmljb2RlX3RvX2tleXZhbChvcmQoY2gpKQogICAgaWYgbm90IGt2OgogICAgICAgIGNvbnRpbnVlCiAgICBHZGsudGVzdF9zaW11bGF0ZV9rZXkoZGlzcCwgMCwgMCwga3YsIDAsIEdkay5FdmVudFR5cGUuS0VZX1BSRVNTKQogICAgR2RrLnRlc3Rfc2ltdWxhdGVfa2V5KGRpc3AsIDAsIDAsIGt2LCAwLCBHZGsuRXZlbnRUeXBlLktFWV9SRUxFQVNFKQo=' | base64 -d >> /tmp/xtype.py"
+  sleep 1
+  ser "wc -c < /tmp/xtype.py"
+  sleep 2
+fi
+
+xtype() {  # $1 = النص
+  ser "DISPLAY=:0 XAUTHORITY=/home/deeplinux/.Xauthority python3 /tmp/xtype.py '$1'"
+  sleep 1.2
+}
+
 echo "== 4) المثبّت: لقطات أولى — هل فتح؟"
 for i in 1 2 3; do
   shot "$(printf '%02d' $((8 + i)))-installer"
@@ -347,16 +365,16 @@ page_changed_since() {  # $1 = لقطة سابقة
 users_page() {  # صفحة المستخدمين: ٥ حقول بالترتيب اللي على الشاشة
   # الاسم → اسم الدخول → اسم الجهاز → كلمة السر → تأكيد كلمة السر
   # مافيش Tab في الأول: الصفحة بتفتح والفوكس في حقل الاسم (باين في اللقطة).
-  type_text "Deeplinux User"; key tab 1
-  type_text "deeplinux"; key tab 1
-  type_text "deeplinux-pc"; key tab 1
-  type_text "deeplinux"; key tab 1
-  type_text "deeplinux"; key tab 1
+  xtype "Deeplinux User"; key tab 1
+  xtype "deeplinux"; key tab 1
+  xtype "deeplinux-pc"; key tab 1
+  xtype "deeplinux"; key tab 1
+  xtype "deeplinux"; key tab 1
   # لو Next لسه مقفول، يبقى فيه حروف ضاعت: بنعيد كلمة السر والتأكيد
   # بـCtrl+A (تحديد الكل في الحقل) وبعدها كتابة تانية.
   if ! next_enabled; then
-    key shift-tab 1; key ctrl-a 1; type_text "deeplinux"
-    key tab 1; key ctrl-a 1; type_text "deeplinux"
+    key shift-tab 1; key ctrl-a 1; xtype "deeplinux"
+    key tab 1; key ctrl-a 1; xtype "deeplinux"
     key tab 1
   fi
   key alt-n 3
