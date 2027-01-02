@@ -77,12 +77,21 @@ type_text() {
       "*") name=shift-8 ;;
       "|") name=shift-backslash ;;
       "_") name=shift-minus ;;
-      *)   name="$ch" ;;
+      *)
+        # الحروف الكبيرة: QEMU مابيعرفش "D"، بيعرف "shift-d". قبل كده كانت
+        # بتتبعت بالشكل الغلط فكانت بتضيع.
+        case "$ch" in
+          [A-Z]) name="shift-$(printf '%s' "$ch" | tr 'A-Z' 'a-z')" ;;
+          *)     name="$ch" ;;
+        esac
+        ;;
     esac
     send "sendkey $name"
-    sleep 0.06
+    # ٢٠٠ مللي بين الحروف: QEMU بيحجز ~١٠٠ مللي لكل ضغطة، والفاصل الصغير
+    # كان بيخلي حروف تضيع (رن 212: الحقول فضلت فاضية).
+    sleep 0.2
   done
-  sleep 0.3
+  sleep 0.5
 }
 alive() { [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; }
 waitfor() { local n="$1"; while [ "$n" -gt 0 ]; do alive || { echo "  !! الجهاز وقف"; return 1; }; sleep 10; n=$((n-10)); done; }
@@ -335,13 +344,22 @@ page_changed_since() {  # $1 = لقطة سابقة
 # بنجرّب المفاتيح اللي إيد المستخدم بتعملها بالترتيب، وبنعتبر الصفحة اتقدمت
 # لما الصورة تتغيّر فعلاً — من غير أي افتراض عن مكان النافذة أو مقاسها.
 
-users_page() {  # صفحة المستخدمين: اسم، مستخدم، كلمة سر، تأكيد
-  key tab 1
+users_page() {  # صفحة المستخدمين: ٥ حقول بالترتيب اللي على الشاشة
+  # الاسم → اسم الدخول → اسم الجهاز → كلمة السر → تأكيد كلمة السر
+  # مافيش Tab في الأول: الصفحة بتفتح والفوكس في حقل الاسم (باين في اللقطة).
   type_text "Deeplinux User"; key tab 1
   type_text "deeplinux"; key tab 1
+  type_text "deeplinux-pc"; key tab 1
   type_text "deeplinux"; key tab 1
   type_text "deeplinux"; key tab 1
-  key ret 3
+  # لو Next لسه مقفول، يبقى فيه حروف ضاعت: بنعيد كلمة السر والتأكيد
+  # بـCtrl+A (تحديد الكل في الحقل) وبعدها كتابة تانية.
+  if ! next_enabled; then
+    key shift-tab 1; key ctrl-a 1; type_text "deeplinux"
+    key tab 1; key ctrl-a 1; type_text "deeplinux"
+    key tab 1
+  fi
+  key alt-n 3
 }
 
 focus_installer() {  # بنضمن إن المفاتيح رايحة للمثبّت مش لنافذة تانية
