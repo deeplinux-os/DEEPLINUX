@@ -284,8 +284,13 @@ sleep 12
 shot 04-dl-bench
 
 echo "== 4b) قائمة التطبيقات: المفضلة لازم تكون أدواتنا مش روابط كالي"
-send "sendkey super_l"
-sleep 5
+# sendkey super_l لوحده مش بيفتح القائمة (xfce محتاج الضغط والتحرير كاختصار)،
+# فاللقطة كانت بتطلع سطح المكتب. بنفتحها بأمرها — نفس القائمة اللي المستخدم
+# بيشوفها — وبعدها بنقفلها.
+if [ -s "$LOG" ]; then
+  ser "pkill -f dl-control-center"; sleep 1
+  ser "DISPLAY=:0 XAUTHORITY=/home/deeplinux/.Xauthority xfce4-popup-whiskermenu"; sleep 5
+fi
 shot 04b-menu
 send "sendkey esc"
 
