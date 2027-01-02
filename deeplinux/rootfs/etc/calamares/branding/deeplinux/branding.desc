@@ -8,7 +8,10 @@ slideshow: "show.qml"
 welcomeStyleCalamares: true
 welcomeExpandingLogo: true
 windowExpanding: normal
-windowSize: 1000px,640px
+# 1000×640 كان بيطلّع النافذة 1034×588 فعليًا، وصفحة لوحة المفاتيح
+# كانت بتتقص من تحت ("Switch Keyboard" مقطوع). 1120×700 بيدخل في
+# شاشة 1280×800 وبيخلي الصفحات تتنفس.
+windowSize: 1120px,700px
 windowPlacement: center
 
 strings:
