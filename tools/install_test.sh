@@ -477,32 +477,23 @@ while [ "$walk" -lt 14 ]; do
         break
       fi
     fi
-    # الترتيب مهم: أول حاجة مسافة لوحدها. صفحة القرص بتفتح والفوكس على قائمة
-    # الاختيارات، فمسافة بتختار "Erase disk" فورًا. قبل كده كان أول حاجة Tab
-    # بتنقل الفوكس بعيد عن القائمة، وبعدها كل الضغطات بتضيع على أزرار تانية.
+    # مابنضغطش مسافة على طول: في Qt المسافة بتشغّل الزرار اللي عليه الفوكس،
+    # وده معناه إن ضغطة غلط على Cancel تقفل المثبّت. الأسهم بتغيّر الاختيار
+    # في القوايم من غير ما تشغّل أي زرار. فبنمشي على ترتيب الفوكس (Tab)
+    # وبننزل بسهم في كل موقف، وبنشوف Next نوّر ولا لأ.
     case "$rung" in
-      1) key space 1 ;;
-      2) key down 1; key space 1 ;;
-      3) key tab 1; key space 1 ;;
-      4) key down 1; key down 1; key space 1 ;;
-      5) key shift-tab 1; key space 1 ;;
-      6) key tab 1; key tab 1; key space 1 ;;
-      7) key space 1; key space 1 ;;
-      # آخر محاولة: كليك بالماوس على صف "Erase disk". النافذة مقاسها ثابت
-      # (1120×700 عند 80,50) فالصف ده في نفس المكان في كل تشغيل.
-      *) mouse_to 330 155; mouse_click ;;
+      # صفحة المستخدمين أولًا: لو إحنا عليها، الفوكس في حقل الاسم وبنكتب
+      # ونكمّل. على أي صفحة تانية الكتابة بتضيع (مفيش حقول) فمفيش ضرر.
+      1) users_page ;;
+      2) key down 1 ;;
+      3) key tab 1; key down 1 ;;
+      4) key tab 1; key tab 1; key down 1 ;;
+      5) key tab 1; key tab 1; key tab 1; key down 1 ;;
+      6) key tab 1; key tab 1; key tab 1; key tab 1; key down 1 ;;
+      # آخر محاولة: كليك بالماوس على دايرة "Erase disk" نفسها. النافذة
+      # بمقاس ثابت (1120×700 عند 80,50) فالمكان معروف.
+      *) mouse_to 295 165; mouse_click ;;
     esac
-    if [ "$rung" -eq 6 ]; then
-      # يمكن دي صفحة المستخدمين: مافيش عنصر بنختاره، فيه حقول بنكتبها
-      users_page
-      key alt-n 2
-      frame "$OUT/.walk-now.ppm"
-      if ! screen_same "$prev" "$OUT/.walk-now.ppm"; then
-        progressed=1
-        echo "   صفحة $walk اتقدمت (صفحة المستخدمين)"
-        break
-      fi
-    fi
   done
   cp -f "$OUT/.walk-now.ppm" "$prev" 2>/dev/null || frame "$prev"
   if [ "$progressed" -ne 1 ]; then
@@ -510,7 +501,7 @@ while [ "$walk" -lt 14 ]; do
     echo "   مافيش تقدّم عند الخطوة $walk — بنرجّع الفوكس للمثبّت وبنعيد"
     focus_installer
     for rung in 1 2 3 4 5 6; do
-      if next_enabled; then key alt-n 2; else key tab 1; key space 1; fi
+      if next_enabled; then key alt-n 2; else key tab 1; key down 1; fi
       frame "$OUT/.walk-now.ppm"
       if ! screen_same "$prev" "$OUT/.walk-now.ppm"; then progressed=1; break; fi
     done
