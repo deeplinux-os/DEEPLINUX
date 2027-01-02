@@ -235,6 +235,17 @@ else
   echo "::warning::مفيش شل على السيريال — هنكمل بالـpolkit زي الأول"
 fi
 
+# ---- إعداد الاختبار: اختيار القرص مسبقًا ----
+# صفحة القرص هي أطول وقفة: لازم "Erase disk" يتحدد بالكيبورد جوه قائمة،
+# وده كان بيتأرجح بين تشغيل وتشغيل (رن 212 عدّاها، ورن 215 وقف عليها).
+# كالاماريس بيقرا initialPartitioningChoice وقت التشغيل، فبنعدّله في الجلسة
+# الحية قبل ما نفتح المثبّت — الاختبار بس، الصورة نفسها بتفضل على none.
+if [ "$SERIAL" = "1" ]; then
+  ser "sed -i 's/^initialPartitioningChoice:.*/initialPartitioningChoice: eraseDisk/' /etc/calamares/modules/partition.conf"; sleep 2
+  ser "grep -n initialPartitioningChoice /etc/calamares/modules/partition.conf"; sleep 3
+  echo "::notice::partition choice: $(tail -c 300 "$LOG" | tr -d '\r' | tr '\n' ' ' | cut -c1-140)"
+fi
+
 echo "== 3) المثبّت بيفتح لوحده (مدخل Install) — بنكتب كلمة السر في polkit"
 # مدخل Install بيبعت deeplinux.installer=1، والصورة فيها autostart بيشغّل
 # pkexec calamares. فمحتاجين بس نكتب كلمة السر في نافذة polkit.
