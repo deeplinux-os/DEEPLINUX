@@ -413,14 +413,21 @@ while [ "$walk" -lt 14 ]; do
         break
       fi
     fi
-    # مرة بننقل الفوكس (Tab) ومرة بننزل في القائمة (Down) — صفحة القرص
-    # بتختار بـDown/مسافة جوه قائمة، وصفحة الترخيص بـTab على الـcheckbox.
-    if [ $((rung % 2)) -eq 1 ]; then
-      key tab 1
-    else
-      key down 1
-    fi
-    key space 1
+    # الترتيب مهم: أول حاجة مسافة لوحدها. صفحة القرص بتفتح والفوكس على قائمة
+    # الاختيارات، فمسافة بتختار "Erase disk" فورًا. قبل كده كان أول حاجة Tab
+    # بتنقل الفوكس بعيد عن القائمة، وبعدها كل الضغطات بتضيع على أزرار تانية.
+    case "$rung" in
+      1) key space 1 ;;
+      2) key down 1; key space 1 ;;
+      3) key tab 1; key space 1 ;;
+      4) key down 1; key down 1; key space 1 ;;
+      5) key shift-tab 1; key space 1 ;;
+      6) key tab 1; key tab 1; key space 1 ;;
+      7) key space 1; key space 1 ;;
+      # آخر محاولة: كليك بالماوس على صف "Erase disk". النافذة مقاسها ثابت
+      # (1120×700 عند 80,50) فالصف ده في نفس المكان في كل تشغيل.
+      *) mouse_to 330 155; mouse_click ;;
+    esac
     if [ "$rung" -eq 6 ]; then
       # يمكن دي صفحة المستخدمين: مافيش عنصر بنختاره، فيه حقول بنكتبها
       users_page
