@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=DEEPLINUX · درع (ترمنال)
+Name=DEEPLINUX · درع (الطرفية)
 Comment=أدوات درع في سطر الأوامر
 Exec=x-terminal-emulator -e /usr/local/bin/der3
 Icon=deeplinux
