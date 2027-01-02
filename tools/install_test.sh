@@ -257,8 +257,10 @@ fi
 # وده كان بيتأرجح بين تشغيل وتشغيل (رن 212 عدّاها، ورن 215 وقف عليها).
 # كالاماريس بيقرا initialPartitioningChoice وقت التشغيل، فبنعدّله في الجلسة
 # الحية قبل ما نفتح المثبّت — الاختبار بس، الصورة نفسها بتفضل على none.
+# القيمة الصح "erase" (من partition.conf نفسه: erase/replace/alongside/manual).
+# أول مرة كتبت "eraseDisk" ودي قيمة مش موجودة، فكالاماريس تجاهلها.
 if [ "$SERIAL" = "1" ]; then
-  ser "sed -i 's/^initialPartitioningChoice:.*/initialPartitioningChoice: eraseDisk/' /etc/calamares/modules/partition.conf"; sleep 2
+  ser "sed -i 's/^initialPartitioningChoice:.*/initialPartitioningChoice: erase/' /etc/calamares/modules/partition.conf"; sleep 2
   ser "grep -n initialPartitioningChoice /etc/calamares/modules/partition.conf"; sleep 3
   echo "::notice::partition choice: $(tail -c 300 "$LOG" | tr -d '\r' | tr '\n' ' ' | cut -c1-140)"
 fi
