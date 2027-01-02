@@ -126,6 +126,12 @@ if [ -d "$brand_dir" ] && [ ! -f "$brand_dir/show.qml" ]; then
   done
   [ -f "$brand_dir/show.qml" ] || echo "[deeplinux] WARN: no calamares show.qml available" >&2
 fi
+## السلايدشو الافتراضي بيشاور على صور كالي (squid.png وغيره) اللي مش عندنا،
+## فكان بيطلع مربع صورة مكسور في صفحة التثبيت. بنوجّه كل صورة لعلامتنا.
+if [ -f "$brand_dir/show.qml" ] && [ -f "$brand_dir/logo.png" ]; then
+  sed -i 's|image: "[^"]*"|image: "logo.png"|g' "$brand_dir/show.qml" 2>/dev/null || true
+  echo "[deeplinux] slideshow images point at logo.png" >&2
+fi
 
 ## 4) ملفات المستخدم الحيّ (خلفية + أيقونات على سطح المكتب)
 for home in /home/*; do

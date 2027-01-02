@@ -345,6 +345,12 @@ users_page() {  # صفحة المستخدمين: اسم، مستخدم، كلم�
 }
 
 focus_installer() {  # بنضمن إن المفاتيح رايحة للمثبّت مش لنافذة تانية
+  # رن 204: فايرفوكس (بصفحة دخول جوجل!) طلع فوق المثبّت ومسك الفوكس، فالمفاتيح
+  # راحت له، وكاشف زرار Next قرا بكسلات فايرفوكس فافتكر إن Next مقفول، والسلّم
+  # دوس في قائمة اللغة وغيّر لغة المثبّت للألماني. بنقفل فايرفوكس، وبنثبّت
+  # مقاس النافذة عشان منطقة قراءة زرار Next تبقى معروفة.
+  ser "pkill -f firefox-esr"; sleep 2
+  ser "DISPLAY=:0 XAUTHORITY=/home/deeplinux/.Xauthority wmctrl -r Installer -e 0,80,50,1120,700"; sleep 2
   ser "DISPLAY=:0 XAUTHORITY=/home/deeplinux/.Xauthority wmctrl -a Installer"; sleep 2
 }
 
