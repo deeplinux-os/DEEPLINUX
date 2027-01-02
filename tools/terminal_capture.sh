@@ -237,6 +237,9 @@ raise_term() {
 ser "pgrep -a xfsettingsd | head -1"; sleep 1
 ser "pgrep -a xfconfd | head -1"; sleep 1
 ser "xfconf-query -c xfce4-keyboard-shortcuts -p '/commands/custom/<Primary><Alt>t' -v"; sleep 3
+  # أسماء خصائص xfce4-terminal في xfconf (النسخة اللي في الصورة بتستخدم xfconf
+  # مش terminalrc) — بنقراها من الجهاز نفسه عشان نظبّط ألوانها على هوية درع.
+  ser "xfconf-query -c xfce4-terminal -l | head -40"; sleep 4
 send "sendkey ctrl-alt-t"
 sleep 14
 n_term=$(termwin_count)
@@ -278,9 +281,11 @@ if [ "${verdict_term:-0}" -lt 1 ] 2>/dev/null; then
 fi
 echo "   ✓ فيه نافذة طرفية مفتوحة (wmctrl من جوه الجهاز)"
 echo "== 4) dl-bench (قياس حقيقي على الجهاز)"
+# dl-bench بيقيس ٥ تشغيلات للصدفة والطرفية، فبياخد أكتر من ١٢ ثانية — اللقطة
+# كانت بتطلع والأمر لسه ماخلصش وده كان شكله إنه مابيعملش حاجة.
 type_text "dl-bench"
 key ret 1
-sleep 12
+sleep 28
 shot 04-dl-bench
 
 echo "== 4b) قائمة التطبيقات: المفضلة لازم تكون أدواتنا مش روابط كالي"
