@@ -161,10 +161,27 @@ wait_and_login() {
     send "screendump $OUT/greeter.ppm"; sleep 2
     if frame_ok "$OUT/greeter.ppm"; then
       echo "   شاشة الدخول ظهرت (محاولة $i)"
-      for ch in d e e p l i n u x; do send "sendkey $ch"; sleep 0.25; done
-      sleep 1
-      send "sendkey ret"
-      sleep 10
+      # كلمة السر بحروف مفصولة ٤٥٠ مللي (QEMU بيحجز ~١٠٠ لكل ضغطة، والفاصل
+      # الصغير كان بيخلي حروف تضيع). وبنعيد المحاولة مع Ctrl+A لو الشاشة
+      # ماغيّرتش — قبل كده محاولة واحدة فاشلة كانت بتخلي الاختبار يقول
+      # "ماقدرناش ندخل" وهو أصلاً مادخلش كلمة السر كاملة.
+      local attempt
+      for attempt in 1 2 3; do
+        send "sendkey ctrl-a"; sleep 0.5
+        for ch in d e e p l i n u x; do send "sendkey $ch"; sleep 0.45; done
+        sleep 1
+        send "sendkey ret"
+        sleep 12
+        send "sendkey shift"; sleep 1
+        send "screendump $OUT/after-login.ppm"; sleep 2
+        if frame_ok "$OUT/after-login.ppm" && \
+           [ "$(md5sum "$OUT/after-login.ppm" | cut -d' ' -f1)" != \
+             "$(md5sum "$OUT/greeter.ppm" | cut -d' ' -f1)" ]; then
+          echo "   الدخول نجح (محاولة $attempt)"
+          return 0
+        fi
+        echo "   محاولة دخول $attempt ماغيّرتش الشاشة — بنعيد"
+      done
       # بنستنى الجلسة ترسم فعلاً: الشاشة كانت بتفضل سودة دقيقة كاملة بعد الدخول،
       # وكل المفاتيح اللي بتبعتها في الوقت ده بتروح للفراغ.
       local j
