@@ -298,65 +298,14 @@ page_changed_since() {  # $1 = لقطة سابقة
   ! screen_same "$OUT/$1.ppm" "$OUT/.page-now.ppm"
 }
 
-# ---- كشف الصفحة من الشريط الجانبي ----
-# القائمة الشمال في كالاماريس بتلوّن الصفحة الحالية بالبنفسجي. بنقرا اللون ده
-# من اللقطة، فبنعرف إحنا في أي صفحة بالظبط. قبل كده كان المشي بعدد ضغطات ثابت،
-# وفي رن 183 طلعت 9 لقطات وآخر واحدة لسه على Location — يعني الخطوات خلصت
-# وإحنا لسه في أول المثبّت.
-page_index() {  # $1 = ملف PPM — بيطبع اسم الصفحة الحالية
-  python3 - "$1" <<'PYEOF'
-import sys
-ROWS = [(230, "welcome"), (267, "location"), (303, "keyboard"),
-        (343, "license"), (383, "partitions"), (423, "users"),
-        (463, "summary"), (503, "install"), (541, "finish")]
-d = open(sys.argv[1], 'rb').read()
-parts = d.split(b'\n', 3)
-w, h = map(int, parts[1].split())
-px = parts[3]
-best, bestfrac = "unknown", 0.0
-for cy, name in ROWS:
-    vio = tot = 0
-    for y in range(cy - 7, cy + 8, 2):
-        for x in range(140, 320, 4):
-            i = 3 * (y * w + x)
-            r, g, b = px[i], px[i + 1], px[i + 2]
-            tot += 1
-            if b > 150 and b - r > 60 and b - g > 80:
-                vio += 1
-    frac = (vio / tot) if tot else 0
-    if frac > bestfrac:
-        best, bestfrac = name, frac
-print(best if bestfrac > 0.5 else "unknown")
-PYEOF
-}
+# ---- المشي على الصفحات ----
+# كشف الصفحة بأسمائها (الشريط الجانبي) كان بيتعتمد على إحداثيات ثابتة، ولما
+# ستايل الأزرار الجديد غيّر مقاس النافذة، الكشف رجع "unknown" والمشي وقف عند
+# أول صفحة (رن 195). بقى المعيار هو اللي بيهم فعلاً: هل وسط الشاشة اتغيّر؟
+# بنجرّب المفاتيح اللي إيد المستخدم بتعملها بالترتيب، وبنعتبر الصفحة اتقدمت
+# لما الصورة تتغيّر فعلاً — من غير أي افتراض عن مكان النافذة أو مقاسها.
 
-page_now() {  # بيطبع اسم الصفحة اللي المثبّت واقف عليها دلوقتي
-  send "sendkey shift" >/dev/null 2>&1; sleep 0.4
-  send "screendump $OUT/.pg.ppm" >/dev/null 2>&1; sleep 1.2
-  page_index "$OUT/.pg.ppm"
-}
-
-next_page() {  # $1 = الصفحة الحالية. بيدوس لحد ما الصفحة تتغيّر فعلاً
-  local before="$1" now
-  for try in 1 2 3 4; do
-    case "$try" in
-      1) key ret 2 ;;
-      2) key tab 1; key ret 2 ;;
-      3) key tab 1; key space 1; key tab 1; key ret 2 ;;
-      4) key tab 1; key space 1; key ret 2 ;;
-    esac
-    now=$(page_now)
-    if [ "$now" != "$before" ] && [ "$now" != "unknown" ]; then
-      echo "   $before → $now"
-      return 0
-    fi
-  done
-  return 1
-}
-
-# صفحات فيها حاجة لازم تتعمل قبل Next: الترخيص محتاج موافقة، القرص محتاج
-# اختيار، والمستخدمين محتاجين اسم وكلمة سر.
-users_page() {
+users_page() {  # صفحة المستخدمين: اسم، مستخدم، كلمة سر، تأكيد
   key tab 1
   type_text "Deeplinux User"; key tab 1
   type_text "deeplinux"; key tab 1
@@ -365,34 +314,48 @@ users_page() {
   key ret 3
 }
 
-echo "== 4a) المشي على صفحات المثبّت (الصفحة بتتقرا من الشريط الجانبي)"
+frame() {  # $1 = ملف — لقطة نظيفة لوسط الشاشة
+  send "sendkey shift" >/dev/null 2>&1; sleep 0.3
+  send "screendump $1" >/dev/null 2>&1; sleep 1.5
+}
+
+echo "== 4a) المشي على صفحات المثبّت"
 walk=0
-page=$(page_now)
-echo "   بدأنا من صفحة: $page"
-while [ "$walk" -lt 12 ]; do
+prev="$OUT/.walk-prev.ppm"
+frame "$prev"
+while [ "$walk" -lt 14 ]; do
   walk=$((walk + 1))
-  shot "step-$(printf '%02d' "$walk")-$page"
-  case "$page" in
-    summary|install|finish) break ;;
-    license) key tab 1; key space 1; key tab 1 ;;
-    partitions) key down 1; key space 1 ;;
-    users) users_page ;;
-  esac
-  if ! next_page "$page"; then
-    echo "::error::المثبّت واقف على صفحة $page — ماعرفناش نتقدم بعد 4 محاولات"
+  shot "step-$(printf '%02d' "$walk")"
+  # لو القرص بدأ يكبر، يبقى التسطيب بدأ خلاص ومش محتاجين نمشي أكتر
+  if [ "$(du -m "$DISK" 2>/dev/null | cut -f1)" -gt 300 ]; then
+    echo "   التسطيب بدأ عند الخطوة $walk — وقفنا المشي"
     break
   fi
-  page=$(page_now)
+  progressed=0
+  for rung in 1 2 3 4 5 6; do
+    case "$rung" in
+      1) key ret 2 ;;
+      2) key tab 1; key ret 2 ;;
+      3) key tab 1; key space 1; key tab 1; key ret 2 ;;
+      4) key down 1; key space 1; key ret 2 ;;
+      5) users_page ;;
+      6) key tab 1; key space 1; key ret 2 ;;
+    esac
+    frame "$OUT/.walk-now.ppm"
+    if ! screen_same "$prev" "$OUT/.walk-now.ppm"; then
+      progressed=1
+      echo "   صفحة $walk اتقدمت (محاولة $rung)"
+      break
+    fi
+  done
+  cp -f "$OUT/.walk-now.ppm" "$prev" 2>/dev/null || frame "$prev"
+  if [ "$progressed" -ne 1 ]; then
+    echo "::error::المثبّت واقف عند الخطوة $walk: وسط الشاشة ماغيّرش بعد ٦ محاولات"
+    break
+  fi
 done
 echo "::notice::صفحات المثبّت: $(ls "$OUT"/step-*.ppm 2>/dev/null | xargs -r -n1 basename | tr '\n' ' ')"
 
-# من صفحة الملخص: Enter بيبدأ التسطيب فعلاً
-if [ "$page" = "summary" ]; then
-  echo "== 4b) صفحة الملخص: بنبدأ التسطيب"
-  key ret 5
-  p2=$(page_now)
-  echo "   بعد Enter على الملخص: $p2"
-fi
 # 8) التسطيب نفسه: كالاماريس بيكتب النظام على القرص، وده بياخد 10–25 دقيقة في
 # QEMU. النسخة القديمة كانت بتاخد ٦ لقطات في دقيقتين وبعدها تقلع من القرص —
 # يعني بتقطع التسطيب في نصه وتسأل بعدها "ليه القرص فاضي". بقى بنستنى بجد:
